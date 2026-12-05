@@ -1,0 +1,139 @@
+  .weather-page {
+    padding: 12px;
+  }
+
+  .filter-card {
+    margin-bottom: 12px;
+  }
+
+  /* Element Plus 初始化时会给已选标签写入 max-width:0，导致标签只剩关闭按钮 */
+  .filter-card :deep(.el-select__selected-item .el-tag) {
+    max-width: none !important;
+  }
+
+  .weather-alert {
+    margin-bottom: 12px;
+  }
+
+  .empty-card {
+    min-height: 260px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .weather-summary {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .weather-summary__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    background: var(--el-fill-color-lighter);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 8px;
+  }
+
+  .weather-summary__label {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .weather-summary__value {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--el-text-color-primary);
+  }
+
+  .weather-summary__value--amount {
+    color: var(--el-color-primary);
+  }
+
+  .weather-summary__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .chart-card {
+    margin-top: 12px;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+
+    h3 {
+      margin: 0 0 2px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+    }
+
+    span {
+      font-size: 12px;
+      color: var(--el-text-color-secondary);
+    }
+  }
+
+  .range-text {
+    padding-top: 2px;
+    white-space: nowrap;
+  }
+
+  .weather-chart {
+    width: 100%;
+    height: 320px;
+  }
+
+  .weather-chart--combined {
+    height: 380px;
+  }
+
+  .weather-daily-table {
+    width: 100%;
+    margin: 0 auto;
+
+    :deep(th .cell),
+    :deep(td .cell) {
+      text-align: center;
+    }
+
+    :deep(.el-table__header th .cell) {
+      padding: 0 2px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    :deep(.el-table__body td .cell) {
+      padding: 0 2px;
+      font-size: 11px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+  }
+
+  .weather-source-tip {
+    margin-top: 12px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--el-text-color-secondary);
+  }
+
+  @media (max-width: 1200px) {
+    .weather-summary {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }

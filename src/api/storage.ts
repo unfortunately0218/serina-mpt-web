@@ -1,0 +1,192 @@
+import request from '@/utils/http'
+
+/**
+ * 分片上传 / 存储相关接口
+ *
+ * 与后端 /api/storage/upload 对齐（需登录 + 签名，http 已处理）。
+ */
+
+/** 初始化上传请求体 */
+export interface UploadInitRequest {
+  /** 整文件 MD5（前端逐片增量计算） */
+  hash: string
+  /** 原始文件名（含扩展名） */
+  fileName: string
+  /** 文件总大小（字节） */
+  fileSize: number
+  /** 每片大小（字节） */
+  chunkSize: number
+  /** 业务类型：archive/excel、archive/zip、product-image 等 */
+  bizType?: string | null
+  /** 内容类型 */
+  contentType?: string | null
+}
+
+/** 初始化上传响应 */
+export interface UploadInitResponse {
+  /** true 即秒传，uploadId 为空，直接用 url/key */
+  instant: boolean
+  uploadId?: string | null
+  url?: string | null
+  key?: string | null
+  fileName: string
+  fileSize: number
+  chunkSize: number
+  totalChunks: number
+  /** 已上传分片下标（断点续传） */
+  uploadedChunks: number[]
+}
+
+/** 单片上传响应 */
+export interface ChunkUploadResponse {
+  uploadId: string
+  index: number
+  uploadedChunks: number[]
+  finished: boolean
+}
+
+/** 合并完成响应 */
+export interface UploadCompleteResponse {
+  key: string
+  url: string
+  hash: string
+  fileName: string
+  fileSize: number
+  provider: string
+  contentType?: string | null
+}
+
+/** 初始化上传会话（秒传判断 + 恢复断点） */
+export function initUpload(data: UploadInitRequest) {
+  return request.post<UploadInitResponse>({
+    url: '/api/storage/upload/init',
+    data
+  })
+}
+
+/**
+ * 上传单个分片（multipart）
+ *
+ * uploadId / index / chunkHash 作为表单字段随 file 一起提交，与后端 @RequestParam 对齐。
+ */
+export function uploadChunk(params: {
+  uploadId: string
+  index: number
+  chunkHash?: string
+  chunk: Blob
+}) {
+  const form = new FormData()
+  form.append('uploadId', params.uploadId)
+  form.append('index', String(params.index))
+  if (params.chunkHash) form.append('chunkHash', params.chunkHash)
+  form.append('file', params.chunk)
+  return request.post<ChunkUploadResponse>({
+    url: '/api/storage/upload/chunk',
+    data: form
+  })
+}
+
+/** 合并分片（uploadId 走 query，避免被 http 客户端误并入 body） */
+export function completeUpload(uploadId: string) {
+  return request.post<UploadCompleteResponse>({
+    url: `/api/storage/upload/complete?uploadId=${encodeURIComponent(uploadId)}`
+  })
+}
+
+/** 取消上传会话 */
+export function abortUpload(uploadId: string) {
+  return request.post<boolean>({
+    url: `/api/storage/upload/abort?uploadId=${encodeURIComponent(uploadId)}`
+  })
+}
+
+/** 查询上传会话状态（已上传分片） */
+export function getUploadStatus(uploadId: string) {
+  return request.get<UploadInitResponse>({
+    url: '/api/storage/upload/status',
+    params: { uploadId }
+  })
+}
+
+// ====================== 存储迁移 ======================
+
+/** 迁移请求 */
+export interface StorageMigrationRequest {
+  /** auto / local / aliyun / tencent；不传或 auto 表示自动识别 */
+  sourceProvider?: string | null
+  /** 目标存储；不传表示当前配置的存储 */
+  targetProvider?: string | null
+  deleteSource?: boolean
+  switchProvider?: boolean
+}
+
+/** 按源存储分组的预览统计 */
+export interface MigrationProviderStat {
+  provider: string
+  label: string
+  files: number
+  refs: number
+}
+
+/** 迁移预览 */
+export interface StorageMigrationPreview {
+  targetProvider: string
+  targetLabel: string
+  currentProvider: string
+  totalFiles: number
+  totalRefs: number
+  alreadyTarget: number
+  externalRefs: number
+  sources: MigrationProviderStat[]
+}
+
+/** 迁移任务进度 */
+export interface StorageMigrationStatus {
+  id: string
+  status: 'RUNNING' | 'COMPLETED' | 'FAILED'
+  targetProvider: string
+  targetLabel: string
+  currentProvider: string
+  percent: number
+  total: number
+  processed: number
+  migrated: number
+  skipped: number
+  failed: number
+  message: string
+  switched: boolean
+  startedAt: number
+  finishedAt?: number | null
+  errors: string[]
+}
+
+/** 扫描待迁移文件（只读） */
+export function previewStorageMigration(data: StorageMigrationRequest) {
+  return request.post<StorageMigrationPreview>({
+    url: '/api/storage/migration/preview',
+    data
+  })
+}
+
+/** 启动异步迁移 */
+export function startStorageMigration(data: StorageMigrationRequest) {
+  return request.post<StorageMigrationStatus>({
+    url: '/api/storage/migration/start',
+    data
+  })
+}
+
+/** 查询迁移进度 */
+export function getStorageMigrationStatus(id: string) {
+  return request.get<StorageMigrationStatus>({
+    url: '/api/storage/migration/status',
+    params: { id }
+  })
+}
+
+/** 最近一次迁移任务（页面刷新后恢复） */
+export function getLatestStorageMigration() {
+  return request.get<StorageMigrationStatus | null>({
+    url: '/api/storage/migration/latest'
+  })
+}

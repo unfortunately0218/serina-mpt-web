@@ -1,0 +1,190 @@
+{
+  "zh": {
+    "compChat": {
+      "assistant": "AI 助手",
+      "online": "在线",
+      "offline": "未配置",
+      "clear": "清空对话",
+      "emptyTitle": "你好，我是 MPT 的 AI 助手",
+      "emptyDesc": "可以帮你查询销售数据、商品信息、库存状况等",
+      "quickQuestions": {
+        "sales": "今天销售情况怎么样？",
+        "stock": "有哪些商品库存不足？",
+        "newProducts": "最近上架了哪些新品？"
+      },
+      "userFallback": "用户",
+      "webSearch": "联网搜索",
+      "searchCount": "{count} 次查询",
+      "searchQuery": "搜索：{query}",
+      "searchDone": "搜索完成",
+      "searching": "正在联网搜索…",
+      "searchStart": "开始联网搜索",
+      "searchUnavailable": "联网搜索不可用，已改用普通对话",
+      "deepThinking": "深度思考",
+      "toolCall": "工具调用",
+      "toolCount": "{count} 个工具",
+      "toolRunning": "执行中",
+      "toolDone": "已完成",
+      "toolFailed": "失败",
+      "stopped": "已停止生成",
+      "copy": "复制",
+      "resend": "编辑并重发",
+      "editing": "正在编辑并重发这条消息",
+      "parsing": "解析中…",
+      "placeholder": "输入问题，Enter 发送，Shift+Enter 换行（可直接粘贴图片/文档）",
+      "upload": "上传图片 / 文档",
+      "stop": "停止",
+      "send": "发送",
+      "tip": "AI数据仅供参考，请谨慎甄别 · 支持粘贴图片/文档",
+      "requestFailed": "请求失败",
+      "copyFailed": "复制失败",
+      "download": "下载",
+      "downloadStarted": "已开始下载",
+      "downloadFallback": "无法直接下载，已在新窗口打开",
+      "artifacts": "会话产物",
+      "artifactCount": "{count} 个产物",
+      "artifactEmpty": "本次会话还没有生成文件",
+      "artifactImage": "图片",
+      "artifactFile": "文件",
+      "artifactPlan": "计划",
+      "artifactTasks": "任务",
+      "artifactOverview": "概览",
+      "artifactDownloadFailed": "产物下载失败",
+      "artifactSyncFailed": "产物列表刷新失败",
+      "refresh": "刷新",
+      "noConversation": "当前没有对话",
+      "clearConfirm": "清空后将无法恢复，确定清空当前对话？",
+      "clearTitle": "清空对话",
+      "clearAction": "清空",
+      "cleared": "已清空",
+      "attachMax": "每条消息最多上传 {max} 个附件",
+      "attachUnsupported": "{name} 不是支持的图片或文档类型",
+      "attachImageTooLarge": "{name} 超过 5MB",
+      "attachFileTooLarge": "{name} 超过 20MB"
+    },
+    "compNotification": {
+      "items": {
+        "i18nAdded": "新增国际化",
+        "messageFrom": "{name}给你发了一条消息",
+        "followed": "{name}关注了你",
+        "docsAdded": "新增使用文档",
+        "emailFrom": "{name}给你发了一封邮件",
+        "menuMock": "菜单mock本地真实数据"
+      },
+      "names": {
+        "chi": "池不胖",
+        "tang": "唐不苦",
+        "zhong": "中小鱼",
+        "he": "何小荷",
+        "sui": "誶誶淰",
+        "leng": "冷月呆呆",
+        "xiaofei": "小肥猪"
+      }
+    },
+    "compScreenLock": {
+      "devTools": {
+        "title": "系统已锁定",
+        "line1": "检测到开发者工具已打开",
+        "line2": "为了系统安全，请关闭开发者工具后继续使用"
+      },
+      "avatarAlt": "用户头像"
+    },
+    "compLayout": {
+      "quickLinks": "快速链接"
+    }
+  },
+  "en": {
+    "compChat": {
+      "assistant": "AI Assistant",
+      "online": "Online",
+      "offline": "Not configured",
+      "clear": "Clear chat",
+      "emptyTitle": "Hi, I'm the MPT AI Assistant",
+      "emptyDesc": "I can help with sales data, product information, inventory status and more",
+      "quickQuestions": {
+        "sales": "How are sales today?",
+        "stock": "Which products are low on stock?",
+        "newProducts": "What products were added recently?"
+      },
+      "userFallback": "User",
+      "webSearch": "Web search",
+      "searchCount": "{count} searches",
+      "searchQuery": "Search: {query}",
+      "searchDone": "Search complete",
+      "searching": "Searching the web…",
+      "searchStart": "Starting web search",
+      "searchUnavailable": "Web search is unavailable; using standard chat instead",
+      "deepThinking": "Deep thinking",
+      "toolCall": "Tool calls",
+      "toolCount": "{count} tools",
+      "toolRunning": "Running",
+      "toolDone": "Done",
+      "toolFailed": "Failed",
+      "stopped": "Generation stopped",
+      "copy": "Copy",
+      "resend": "Edit & resend",
+      "editing": "Editing and resending this message",
+      "parsing": "Parsing…",
+      "placeholder": "Ask a question. Enter to send, Shift+Enter for a new line (paste images/documents directly)",
+      "upload": "Upload image / document",
+      "stop": "Stop",
+      "send": "Send",
+      "tip": "AI content is for reference only · Image/document paste supported",
+      "requestFailed": "Request failed",
+      "copyFailed": "Copy failed",
+      "download": "Download",
+      "downloadStarted": "Download started",
+      "downloadFallback": "Could not download directly; opened in a new window",
+      "artifacts": "Session artifacts",
+      "artifactCount": "{count} artifacts",
+      "artifactEmpty": "No files generated in this session yet",
+      "artifactImage": "Image",
+      "artifactFile": "File",
+      "artifactPlan": "Plan",
+      "artifactTasks": "Tasks",
+      "artifactOverview": "Overview",
+      "artifactDownloadFailed": "Failed to download the artifact",
+      "artifactSyncFailed": "Failed to refresh artifacts",
+      "refresh": "Refresh",
+      "noConversation": "No conversation to clear",
+      "clearConfirm": "This cannot be undone. Clear the current conversation?",
+      "clearTitle": "Clear chat",
+      "clearAction": "Clear",
+      "cleared": "Cleared",
+      "attachMax": "You can upload up to {max} attachments per message",
+      "attachUnsupported": "{name} is not a supported image or document type",
+      "attachImageTooLarge": "{name} exceeds 5MB",
+      "attachFileTooLarge": "{name} exceeds 20MB"
+    },
+    "compNotification": {
+      "items": {
+        "i18nAdded": "New i18n support",
+        "messageFrom": "{name} sent you a message",
+        "followed": "{name} followed you",
+        "docsAdded": "New usage docs",
+        "emailFrom": "{name} sent you an email",
+        "menuMock": "Menus use local mock data"
+      },
+      "names": {
+        "chi": "Chi Bupang",
+        "tang": "Tang Bukao",
+        "zhong": "Zhong Xiaoyu",
+        "he": "He Xiaohe",
+        "sui": "Sui Suinian",
+        "leng": "Lengyue Daidai",
+        "xiaofei": "Xiaofeizhu"
+      }
+    },
+    "compScreenLock": {
+      "devTools": {
+        "title": "System Locked",
+        "line1": "Developer tools detected",
+        "line2": "For system security, close developer tools to continue"
+      },
+      "avatarAlt": "User avatar"
+    },
+    "compLayout": {
+      "quickLinks": "Quick Links"
+    }
+  }
+}

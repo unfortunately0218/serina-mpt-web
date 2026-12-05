@@ -1,0 +1,332 @@
+// Apple HIG inspired theme for Element Plus
+// One accent, calm surfaces, precise type, 10–16px radii, restrained depth.
+
+:root {
+  --apple-accent: #0071e3;
+  --apple-accent-hover: #0077ed;
+
+  --shell-sidebar: rgb(245 245 247 / 94%);
+  --shell-surface: rgb(255 255 255 / 88%);
+  --shell-content: #f5f5f7;
+  --shell-text: #1d1d1f;
+  --shell-text-secondary: #6e6e73;
+  --shell-border: rgb(0 0 0 / 8%);
+  --shell-hover: rgb(0 0 0 / 4.5%);
+  --shell-selected: rgb(0 113 227 / 10%);
+
+  --default-bg-color: #f5f5f7;
+  --default-box-color: #ffffff;
+  --art-card-border: rgb(0 0 0 / 11%);
+  --art-hover-color: rgb(0 0 0 / 4.5%);
+  --art-active-color: rgb(0 0 0 / 6%);
+  --art-el-active-color: rgb(0 113 227 / 8%);
+  --site-footer-height: 38px;
+
+  --el-font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue',
+    'Microsoft YaHei', sans-serif;
+  --el-font-size-base: 13px;
+  --el-text-color-primary: #1d1d1f;
+  --el-text-color-regular: #424245;
+  --el-text-color-secondary: #6e6e73;
+  --el-text-color-placeholder: #86868b;
+  --el-border-color: #d2d2d7;
+  --el-border-color-light: #e5e5ea;
+  --el-border-color-lighter: #ededf0;
+  --el-fill-color-light: #f5f5f7;
+  --el-fill-color-lighter: #fafafa;
+  --el-fill-color-blank: #ffffff;
+  --el-bg-color: #ffffff;
+  --el-bg-color-overlay: #ffffff;
+  --el-mask-color: rgb(0 0 0 / 28%);
+
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 8px;
+  --el-border-radius-round: 999px;
+  --el-messagebox-border-radius: 18px;
+  --el-popover-border-radius: 14px;
+
+  --el-box-shadow-light: 0 1px 2px rgb(0 0 0 / 4%), 0 8px 24px rgb(0 0 0 / 6%);
+  --el-box-shadow: 0 12px 40px rgb(0 0 0 / 10%);
+}
+
+.dark {
+  --apple-accent: #0a84ff;
+  --apple-accent-hover: #409cff;
+
+  --shell-sidebar: rgb(28 28 30 / 94%);
+  --shell-surface: rgb(28 28 30 / 86%);
+  --shell-content: #1c1c1e;
+  --shell-text: #f5f5f7;
+  --shell-text-secondary: #a1a1a6;
+  --shell-border: rgb(255 255 255 / 9%);
+  --shell-hover: rgb(255 255 255 / 6%);
+  --shell-selected: rgb(10 132 255 / 18%);
+
+  --default-bg-color: #1c1c1e;
+  --default-box-color: #2c2c2e;
+  --art-card-border: rgb(255 255 255 / 14%);
+  --art-hover-color: rgb(255 255 255 / 6%);
+  --art-active-color: rgb(255 255 255 / 9%);
+  --art-el-active-color: rgb(10 132 255 / 16%);
+
+  --el-text-color-primary: #f5f5f7;
+  --el-text-color-regular: #d1d1d6;
+  --el-text-color-secondary: #a1a1a6;
+  --el-text-color-placeholder: #8e8e93;
+  --el-border-color: #3a3a3c;
+  --el-border-color-light: #38383a;
+  --el-border-color-lighter: #2f2f31;
+  --el-fill-color-light: #2c2c2e;
+  --el-fill-color-lighter: #242426;
+  --el-fill-color-blank: #2c2c2e;
+  --el-bg-color: #2c2c2e;
+  --el-bg-color-overlay: #2c2c2e;
+  --el-mask-color: rgb(0 0 0 / 55%);
+  --el-box-shadow-light: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 28px rgb(0 0 0 / 28%);
+}
+
+html {
+  font-family: var(--el-font-family);
+  font-size: 13px;
+  color: var(--shell-text);
+  background: var(--shell-content);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizelegibility;
+}
+
+body {
+  font-family: var(--el-font-family);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.el-loading-mask {
+  background-color: color-mix(in srgb, var(--default-bg-color) 58%, transparent) !important;
+  backdrop-filter: blur(2px);
+}
+
+.dark .el-loading-mask {
+  background-color: rgb(28 28 30 / 68%) !important;
+}
+
+// ------------------------------ Buttons ------------------------------
+.el-button {
+  min-height: 34px;
+  padding: 0 15px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 9px;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.08s ease;
+
+  &:active {
+    transform: scale(0.985);
+  }
+}
+
+.el-button--primary {
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+
+  &:hover {
+    background: var(--apple-accent-hover);
+    border-color: transparent;
+  }
+}
+
+.el-button.is-text,
+.el-button.is-link {
+  box-shadow: none;
+}
+
+.el-button--small {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+// ------------------------------ Fields ------------------------------
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner,
+.el-input-number .el-input__wrapper {
+  background: var(--el-fill-color-blank);
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px var(--shell-border) inset;
+  transition:
+    box-shadow 0.16s ease,
+    background-color 0.16s ease;
+
+  &:hover {
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 16%) inset;
+  }
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused,
+.el-textarea__inner:focus {
+  box-shadow:
+    0 0 0 1px var(--apple-accent) inset,
+    0 0 0 3px rgb(0 113 227 / 14%);
+}
+
+.el-form-item__label {
+  font-size: 12px !important;
+  font-weight: 500;
+  color: var(--shell-text-secondary) !important;
+}
+
+// ------------------------------ Surfaces ------------------------------
+.el-card,
+.art-card,
+.art-card-sm {
+  background: var(--default-box-color);
+  background-clip: padding-box;
+  border: 1px solid var(--art-card-border);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 3%),
+    0 8px 28px rgb(0 0 0 / 4%);
+
+  .el-card__header {
+    padding: 16px 20px;
+    border-bottom-color: var(--art-card-border);
+  }
+}
+
+.dark .el-card,
+.dark .art-card,
+.dark .art-card-sm {
+  border-color: var(--art-card-border);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 24%);
+}
+
+.el-dialog {
+  border: 1px solid var(--art-card-border);
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+
+  .el-dialog__header {
+    padding: 20px 22px 12px;
+  }
+
+  .el-dialog__body {
+    padding: 8px 22px 18px;
+  }
+
+  .el-dialog__footer {
+    padding: 8px 22px 20px;
+  }
+}
+
+.el-popover.el-popper,
+.el-dropdown__popper.el-popper,
+.el-select__popper.el-popper {
+  padding: 6px;
+  background: color-mix(in srgb, var(--el-bg-color-overlay) 94%, transparent);
+  border: 1px solid var(--art-card-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 44px rgb(0 0 0 / 14%);
+  backdrop-filter: saturate(160%) blur(16px);
+}
+
+.el-dropdown-menu__item {
+  min-height: 32px;
+  font-size: 13px;
+  border-radius: 7px;
+
+  &:not(.is-disabled):hover {
+    color: var(--shell-text);
+    background: var(--shell-hover);
+  }
+
+  &.is-current {
+    color: var(--apple-accent);
+    background: var(--shell-selected);
+  }
+}
+
+// ------------------------------ Data ------------------------------
+.el-table {
+  --el-table-header-bg-color: #f5f5f7;
+  --el-table-row-hover-bg-color: #f7f7f9;
+  --el-table-border-color: var(--art-card-border);
+  --el-table-text-color: var(--el-text-color-regular);
+  --el-table-header-text-color: var(--shell-text-secondary);
+
+  font-size: 12.5px;
+  border-radius: 12px;
+
+  th.el-table__cell {
+    height: 40px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  td.el-table__cell {
+    height: 44px;
+  }
+
+  .el-table__inner-wrapper::before {
+    display: none;
+  }
+}
+
+.dark .el-table {
+  --el-table-header-bg-color: #242426;
+  --el-table-row-hover-bg-color: #303032;
+}
+
+.el-tag {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  border-radius: 6px;
+}
+
+.el-pagination {
+  --el-pagination-button-bg-color: transparent;
+  --el-pagination-hover-color: var(--apple-accent);
+
+  font-size: 12px;
+
+  .el-pager li,
+  .btn-prev,
+  .btn-next {
+    border-radius: 7px;
+  }
+
+  .el-pager li.is-active {
+    font-weight: 600;
+    color: #fff;
+    background: var(--apple-accent);
+  }
+}
+
+.el-tabs__item {
+  font-size: 13px;
+}
+
+.el-message,
+.el-notification {
+  border: 1px solid var(--art-card-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 44px rgb(0 0 0 / 14%);
+}
+
+// ------------------------------ Legacy page shell ------------------------------
+.page-content {
+  padding: 24px;
+  background: var(--default-box-color);
+  border: 1px solid var(--art-card-border);
+  border-radius: 16px;
+}

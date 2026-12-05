@@ -1,0 +1,124 @@
+{
+  "zh": {
+    "compSearchBar": {
+      "search": "查询",
+      "reset": "重置",
+      "expand": "展开",
+      "collapse": "收起"
+    },
+    "compForm": {
+      "reset": "重置",
+      "submit": "提交"
+    },
+    "compTable": {
+      "noData": "暂无数据"
+    },
+    "compTableHeader": {
+      "selection": "选择",
+      "zebra": "斑马纹",
+      "border": "边框",
+      "headerBackground": "表头背景",
+      "sizeSmall": "紧凑",
+      "sizeDefault": "默认",
+      "sizeLarge": "宽松"
+    },
+    "compExcel": {
+      "importExcel": "导入 Excel",
+      "exportExcel": "导出 Excel",
+      "exporting": "导出中...",
+      "indexColumnTitle": "序号",
+      "invalidDataType": "数据必须是数组格式",
+      "noData": "没有可导出的数据",
+      "exceedMaxRows": "数据行数超过限制（{max} 行）",
+      "exportSuccess": "成功导出 {count} 条数据",
+      "exportFailed": "导出失败: {message}",
+      "excelExportFailed": "Excel 导出失败: {message}",
+      "workbookSubject": "数据导出",
+      "workbookCompany": "系统导出",
+      "workbookCategory": "数据",
+      "workbookComments": "由系统自动生成"
+    },
+    "compEditor": {
+      "placeholder": "请输入内容...",
+      "imageUploadSuccess": "图片上传成功",
+      "imageUploadFailed": "图片上传失败",
+      "uploadFailCheckServer": "上传失败，请检查服务端配置"
+    },
+    "compDragVerify": {
+      "dragText": "按住滑块拖动",
+      "successText": "验证通过"
+    },
+    "compIconPicker": {
+      "selectIcon": "选择图标",
+      "searchPlaceholder": "搜索图标，如 chart、user",
+      "iconCount": "{count} 个图标",
+      "loading": "图标加载中...",
+      "noMatch": "没有匹配的图标",
+      "limitTip": "仅展示前 {count} 个，请输入关键词缩小范围",
+      "notSelected": "未选择图标",
+      "clear": "清除",
+      "all": "全部"
+    }
+  },
+  "en": {
+    "compSearchBar": {
+      "search": "Search",
+      "reset": "Reset",
+      "expand": "Expand",
+      "collapse": "Collapse"
+    },
+    "compForm": {
+      "reset": "Reset",
+      "submit": "Submit"
+    },
+    "compTable": {
+      "noData": "No data"
+    },
+    "compTableHeader": {
+      "selection": "Select",
+      "zebra": "Zebra",
+      "border": "Border",
+      "headerBackground": "Header BG",
+      "sizeSmall": "Compact",
+      "sizeDefault": "Default",
+      "sizeLarge": "Loose"
+    },
+    "compExcel": {
+      "importExcel": "Import Excel",
+      "exportExcel": "Export Excel",
+      "exporting": "Exporting...",
+      "indexColumnTitle": "No.",
+      "invalidDataType": "Data must be an array",
+      "noData": "No data to export",
+      "exceedMaxRows": "Row count exceeds the limit ({max} rows)",
+      "exportSuccess": "Exported {count} rows successfully",
+      "exportFailed": "Export failed: {message}",
+      "excelExportFailed": "Excel export failed: {message}",
+      "workbookSubject": "Data Export",
+      "workbookCompany": "System Export",
+      "workbookCategory": "Data",
+      "workbookComments": "Generated automatically by the system"
+    },
+    "compEditor": {
+      "placeholder": "Enter content...",
+      "imageUploadSuccess": "Image uploaded successfully",
+      "imageUploadFailed": "Failed to upload image",
+      "uploadFailCheckServer": "Upload failed. Please check the server configuration."
+    },
+    "compDragVerify": {
+      "dragText": "Drag the slider",
+      "successText": "Verified"
+    },
+    "compIconPicker": {
+      "selectIcon": "Select icon",
+      "searchPlaceholder": "Search icons, e.g. chart, user",
+      "iconCount": "{count} icons",
+      "loading": "Loading icons...",
+      "noMatch": "No matching icons",
+      "limitTip": "Showing the first {count} only. Enter a keyword to narrow the results.",
+      "notSelected": "No icon selected",
+      "clear": "Clear",
+      "all": "All"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "zh": {
+    "shared": {
+      "exportSuccess": "导出成功",
+      "exportFailed": "导出失败",
+      "selectCustomDateRange": "请选择自定义日期区间",
+      "noData": "暂无数据",
+      "newVersionTitle": "发现新版本",
+      "newVersionMessage": "系统已更新，刷新页面后即可使用最新版本。",
+      "refreshNow": "立即刷新",
+      "aiLoginExpired": "登录已过期，请重新登录",
+      "aiNetworkError": "网络错误",
+      "aiRequestFailed": "请求失败",
+      "aiStreamUnreadable": "无法读取响应流",
+      "aiStreamFailed": "读取流失败",
+      "aiStreamInterrupted": "连接中断，回复可能不完整，请重试",
+      "aiStreamRetrying": "连接中断，正在自动重连（{attempt}/{max}）",
+      "aiUnknownError": "未知错误"
+    }
+  },
+  "en": {
+    "shared": {
+      "exportSuccess": "Export successful",
+      "exportFailed": "Export failed",
+      "selectCustomDateRange": "Please select a custom date range",
+      "noData": "No data",
+      "newVersionTitle": "New version available",
+      "newVersionMessage": "The system has been updated. Refresh the page to use the latest version.",
+      "refreshNow": "Refresh now",
+      "aiLoginExpired": "Session expired. Please sign in again",
+      "aiNetworkError": "Network error",
+      "aiRequestFailed": "Request failed",
+      "aiStreamUnreadable": "Unable to read response stream",
+      "aiStreamFailed": "Failed to read stream",
+      "aiStreamInterrupted": "Connection lost. The reply may be incomplete; please try again",
+      "aiStreamRetrying": "Connection lost. Reconnecting ({attempt}/{max})…",
+      "aiUnknownError": "Unknown error"
+    }
+  }
+}

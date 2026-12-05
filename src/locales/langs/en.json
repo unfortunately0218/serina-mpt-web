@@ -1,0 +1,401 @@
+{
+  "httpMsg": {
+    "unauthorized": "Unauthorized access, please login again",
+    "forbidden": "Access to this resource is forbidden",
+    "notFound": "The requested resource does not exist",
+    "methodNotAllowed": "Request method not allowed",
+    "requestTimeout": "Request timeout, please try again later",
+    "internalServerError": "Internal server error, please try again later",
+    "badGateway": "Bad gateway error, please try again later",
+    "serviceUnavailable": "Service temporarily unavailable, please try again later",
+    "gatewayTimeout": "Gateway timeout, please try again later",
+    "requestCancelled": "Request cancelled",
+    "networkError": "Network connection error, please check your connection",
+    "requestFailed": "Request failed",
+    "requestConfigError": "Request configuration error"
+  },
+  "siteFooter": {
+    "rights": "All rights reserved",
+    "webVersion": "Web v{version}",
+    "serviceVersion": "Service v{version}",
+    "poweredBy": "Powered by {author}"
+  },
+  "topBar": {
+    "refresh": "Refresh",
+    "fastEnter": "Quick access",
+    "chat": "AI Assistant",
+    "settings": "Interface settings",
+    "search": {
+      "title": "Search"
+    },
+    "user": {
+      "userCenter": "User center",
+      "docs": "Document",
+      "github": "Github",
+      "lockScreen": "Lock screen",
+      "logout": "Log out"
+    },
+    "guide": {
+      "title": "Click here to view",
+      "theme": "Theme style",
+      "menu": "Open top menu",
+      "description": "More configurations"
+    },
+    "chatGuide": {
+      "title": "AI Assistant",
+      "desc": "Ask about sales, stock and product data, or upload images and documents.",
+      "start": "Try it",
+      "dismiss": "Got it"
+    }
+  },
+  "common": {
+    "tips": "Prompt",
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "logOutTips": "Do you want to log out?"
+  },
+  "search": {
+    "placeholder": "Search page",
+    "historyTitle": "Search history",
+    "switchKeydown": "Navigate",
+    "selectKeydown": "Select",
+    "exitKeydown": "Close"
+  },
+  "setting": {
+    "menuType": {
+      "title": "Menu Layout",
+      "list": ["Vertical", "Horizontal", "Mixed", "Dual"]
+    },
+    "theme": {
+      "title": "Theme Style",
+      "list": ["Light", "Dark", "System"]
+    },
+    "menu": {
+      "title": "Menu Style"
+    },
+    "color": {
+      "title": "Theme Color"
+    },
+    "box": {
+      "title": "Box Style",
+      "list": ["Border", "Shadow"]
+    },
+    "container": {
+      "title": "Container Width",
+      "list": ["Full", "Boxed"]
+    },
+    "basics": {
+      "title": "Basic Config",
+      "list": {
+        "multiTab": "Show work tab",
+        "accordion": "Sidebar opens accordion",
+        "collapseSidebar": "Show sidebar button",
+        "reloadPage": "Show reload page button",
+        "fastEnter": "Show fast enter",
+        "breadcrumb": "Show crumb navigation",
+        "language": "Show multilingual selection",
+        "progressBar": "Show top progress bar",
+        "weakMode": "Color Weakness Mode",
+        "watermark": "Global watermark",
+        "menuWidth": "Menu width",
+        "tabStyle": "Tab style",
+        "pageTransition": "Page animation",
+        "borderRadius": "Custom radius"
+      }
+    },
+    "tabStyle": {
+      "default": "Default",
+      "card": "Card",
+      "google": "Chrome"
+    },
+    "transition": {
+      "list": {
+        "none": "None",
+        "fade": "Fade",
+        "slideLeft": "Slide Left",
+        "slideBottom": "Slide Bottom",
+        "slideTop": "Slide Top"
+      }
+    },
+    "actions": {
+      "resetConfig": "Reset Config",
+      "copyConfig": "Copy Config",
+      "copySuccess": "Configuration copied to clipboard, paste it into src/config/setting.ts file",
+      "copyFailed": "Copy failed, please try again",
+      "resetFailed": "Reset failed, please refresh the page and try again",
+      "resetConfirm": "Restore the default configuration? Current theme, menu and interface settings will be reset and the page will reload."
+    }
+  },
+  "notice": {
+    "title": "Notice",
+    "btnRead": "Mark as read",
+    "bar": ["Notice", "Message", "Todo"],
+    "text": ["No"],
+    "viewAll": "View all"
+  },
+  "worktab": {
+    "btn": {
+      "refresh": "Refresh",
+      "fixed": "Fixed",
+      "unfixed": "Unfixed",
+      "closeLeft": "Close left",
+      "closeRight": "Close right",
+      "closeOther": "Close other",
+      "closeAll": "Close all"
+    }
+  },
+  "login": {
+    "leftView": {
+      "title": "Apparel Product Management",
+      "subTitle": "Manage product data, images and SKU inventory in one place"
+    },
+    "title": "Welcome back",
+    "subTitle": "Please enter your account and password to login",
+    "tab": {
+      "password": "Password",
+      "code": "Code Login"
+    },
+    "roles": {
+      "super": "Super Admin",
+      "admin": "Admin",
+      "user": "User"
+    },
+    "placeholder": {
+      "username": "Please enter your account",
+      "password": "Please enter your password",
+      "contact": "Phone number / email",
+      "code": "Please enter the code",
+      "slider": "Please slide to verify"
+    },
+    "code": {
+      "sendBtn": "Send code",
+      "contactRequired": "Please enter phone/email",
+      "contactInvalid": "Please enter a valid phone number or email",
+      "phoneInvalid": "Please enter a valid 11-digit phone number",
+      "emailInvalid": "Please enter a valid email address",
+      "codeRequired": "Please enter the code",
+      "pleaseSendFirst": "Please request a code first",
+      "devTitle": "Dev mode",
+      "devMessage": "Code auto-filled"
+    },
+    "sliderText": "Please slide to verify",
+    "sliderSuccessText": "Verification successful",
+    "rememberPwd": "Remember password",
+    "forgetPwd": "Forgot password",
+    "btnText": "Login",
+    "noAccount": "No account yet?",
+    "register": "Register",
+    "success": {
+      "title": "Login successful",
+      "message": "Welcome back"
+    }
+  },
+  "forgetPassword": {
+    "title": "Forgot password?",
+    "subTitle": "Enter your email to reset your password",
+    "placeholder": "Please enter your email",
+    "submitBtnText": "Submit",
+    "backBtnText": "Back"
+  },
+  "register": {
+    "title": "Create account",
+    "subTitle": "Welcome to join us, please fill in the following information to complete the registration",
+    "placeholder": {
+      "username": "Please enter your account",
+      "password": "Please enter your password",
+      "confirmPassword": "Please enter your password again"
+    },
+    "rule": {
+      "confirmPasswordRequired": "Please enter your password again",
+      "passwordMismatch": "The two passwords are inconsistent!",
+      "usernameLength": "The length is 3 to 20 characters",
+      "passwordLength": "The password length cannot be less than 6 digits",
+      "agreementRequired": "Please agree to the privacy policy"
+    },
+    "agreeText": "I agree",
+    "privacyPolicy": "Privacy policy",
+    "submitBtnText": "Register",
+    "hasAccount": "Already have an account?",
+    "toLogin": "To login"
+  },
+  "lockScreen": {
+    "pwdError": "Password error",
+    "lock": {
+      "inputPlaceholder": "Please input lock screen password",
+      "btnText": "Lock",
+      "cancelBtnText": "Cancel lock"
+    },
+    "unlock": {
+      "inputPlaceholder": "Please input unlock password",
+      "btnText": "Unlock",
+      "backBtnText": "Back to login"
+    }
+  },
+  "greeting": {
+    "dawn": "Good morning!",
+    "morning": "Good morning!",
+    "afternoon": "Good afternoon!",
+    "evening": "Good evening!"
+  },
+  "exceptionPage": {
+    "403": "Sorry, you do not have permission to access this page",
+    "403Title": "Access denied",
+    "404": "Sorry, the page you are trying to access does not exist",
+    "404Title": "Page not found",
+    "500": "Sorry, there was an error on the server",
+    "500Title": "Service unavailable",
+    "gohome": "Go Home",
+    "back": "Go Back"
+  },
+  "menus": {
+    "login": {
+      "title": "Login"
+    },
+    "register": {
+      "title": "Register"
+    },
+    "forgetPassword": {
+      "title": "Forget Password"
+    },
+    "outside": {
+      "title": "Outside"
+    },
+    "dashboard": {
+      "title": "Home",
+      "console": "Workbench",
+      "inventory": "Inventory Board",
+      "welcome": {
+        "sub": "Track product sales, warehouse stock and stockout risks in real time.",
+        "goProduct": "Go to Products",
+        "goProfile": "User Center",
+        "greeting": {
+          "morning": "Good morning",
+          "forenoon": "Good morning",
+          "noon": "Good noon",
+          "afternoon": "Good afternoon",
+          "night": "Good evening"
+        }
+      }
+    },
+    "product": {
+      "title": "Products",
+      "list": "Product List",
+      "brand": "Brand Management",
+      "edit": "Product Edit",
+      "detail": "Product Detail",
+      "qualification": "Product Qualification",
+      "pricePlan": "VIP Price System"
+    },
+    "order": {
+      "title": "Orders",
+      "list": "Order List",
+      "aikucun": "Aikucun Orders",
+      "jst": "Jushuitan Orders",
+      "cashier": "Cashier"
+    },
+    "aikucunSales": {
+      "title": "Aikucun Sales",
+      "overview": "Sales Overview",
+      "category": "Category Analysis",
+      "region": "Region Analysis",
+      "product": "Product Analysis"
+    },
+    "compass": {
+      "title": "Vipshop Sales",
+      "sales": "SKU Sales Detail",
+      "activityPlan": "Activity Plan",
+      "warehousePrefix": "Prefix Warehouse",
+      "styleMonitor": "Style Monitor",
+      "styleMonitorDetail": "Style Monitor Detail",
+      "analysis": "Data Analysis",
+      "analysisOverview": "Sales Overview",
+      "analysisCategory": "Level-3 Category Analysis",
+      "analysisChannel": "Third-party Channels",
+      "analysisNewProduct": "New Product Sell-through",
+      "analysisProduct": "Product Sales Analysis",
+      "analysisWarehouseOnline": "Warehouse Online Styles",
+      "analysisWarehouseTimeline": "Warehouse Sales Timeline",
+      "analysisOsnCompare": "OSN Sales Comparison",
+      "analysisReject": "Reject Analysis",
+      "analysisWeather": "Weather Sales Analysis",
+      "analysisActivityGantt": "Activity Plan Gantt"
+    },
+    "inventory": {
+      "title": "Inventory",
+      "boxStock": "Box & Location Stock",
+      "cloudStock": "Cloud Warehouse Stock",
+      "stockoutForecast": "Stockout Forecast"
+    },
+    "monitor": {
+      "title": "Service Monitor",
+      "service": "Runtime Monitor"
+    },
+    "offlineRecon": {
+      "title": "Offline Reconciliation",
+      "overview": "Reconciliation Overview",
+      "detail": "Order Detail",
+      "commission": "Store Commission"
+    },
+    "ecommerce": {
+      "title": "E-commerce Data",
+      "tmallDaily": "Tmall Daily Sales",
+      "pddDaily": "Pinduoduo Daily Sales",
+      "platformTimeline": "Platform Sales Timeline",
+      "shopEdit": "Shop Management",
+      "shopDaily": "Other Shop Daily Sales",
+      "shopYearTarget": "Shop Annual Targets",
+      "shopTarget": "Shop Monthly Targets",
+      "dailyReport": "E-commerce Daily Report",
+      "vipExternalSales": "Vipshop External Sales Detail"
+    },
+    "result": {
+      "title": "Result Page",
+      "success": "Success",
+      "fail": "Fail"
+    },
+    "exception": {
+      "title": "Exception",
+      "forbidden": "403",
+      "notFound": "404",
+      "serverError": "500"
+    },
+    "system": {
+      "title": "System Settings",
+      "user": "User Manage",
+      "role": "Role Manage",
+      "config": "System Config",
+      "operationLog": "Operation Logs",
+      "userCenter": "User Center",
+      "menu": "Menu Manage"
+    }
+  },
+  "table": {
+    "form": {
+      "reset": "Reset",
+      "submit": "Submit"
+    },
+    "searchBar": {
+      "reset": "Reset",
+      "search": "Search",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "searchInputPlaceholder": "Please enter",
+      "searchSelectPlaceholder": "Please select"
+    },
+    "selection": "Select",
+    "sizeOptions": {
+      "small": "Compact",
+      "default": "Default",
+      "large": "Loose"
+    },
+    "column": {
+      "selection": "Select",
+      "expand": "Expand",
+      "index": "Index"
+    },
+    "zebra": "Zebra",
+    "border": "Border",
+    "headerBackground": "Header BG"
+  }
+}

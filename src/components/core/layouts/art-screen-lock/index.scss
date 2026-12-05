@@ -1,0 +1,110 @@
+  .layout-lock-screen :deep(.el-dialog) {
+    border-radius: var(--art-radius-lg);
+  }
+
+  .lock-avatar {
+    display: block;
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    background: var(--el-fill-color-light);
+    border: 1px solid var(--art-card-border);
+    border-radius: 50%;
+
+    &--unlock {
+      margin-top: 20px;
+    }
+
+    &--initial {
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(145deg, #0a84ff, #0060df);
+    }
+  }
+
+  // 次要操作：纯文字按钮，居中且无边框，宽度与主按钮一致
+  .lock-cancel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 32px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--art-gray-600);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: var(--art-radius-sm);
+    transition: color 0.2s;
+
+    &:hover {
+      color: var(--theme-color);
+      background: transparent;
+    }
+  }
+
+  .unlock-content {
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background-color: #fff;
+    background-image: url('@imgs/lock/bg_light.webp');
+    background-size: cover;
+    transition: transform 0.3s ease-in-out;
+  }
+
+  .dark {
+    .unlock-content {
+      background-image: url('@imgs/lock/bg_dark.webp');
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.3s ease-in-out;
+  }
+
+  @keyframes shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+
+    10%,
+    30%,
+    50%,
+    70%,
+    90% {
+      transform: translateX(-10px);
+    }
+
+    20%,
+    40%,
+    60%,
+    80% {
+      transform: translateX(10px);
+    }
+  }
+
+  .shake-animation {
+    animation: shake 0.5s ease-in-out;
+  }

@@ -1,0 +1,500 @@
+<template>
+  <header class="shell-header">
+    <div class="shell-header__row">
+      <div class="shell-header__leading">
+        <ElTooltip :content="$t('topBar.menu')" placement="bottom">
+          <ElButton text circle class="shell-icon-btn" @click="toggleMenu">
+            <Icon icon="ri:menu-2-fill" width="19" />
+          </ElButton>
+        </ElTooltip>
+
+        <ElTooltip
+          v-if="shouldShowRefreshButton"
+          :content="$t('topBar.refresh')"
+          placement="bottom"
+        >
+          <ElButton text circle class="shell-icon-btn" @click="refresh">
+            <Icon icon="ri:refresh-line" width="18" />
+          </ElButton>
+        </ElTooltip>
+
+        <ElementFastEnter v-if="shouldShowFastEnter && width >= fastEnterMinWidth">
+          <ElButton
+            text
+            circle
+            class="shell-icon-btn"
+            :title="$t('topBar.fastEnter')"
+            :aria-label="$t('topBar.fastEnter')"
+          >
+            <Icon icon="ri:function-line" width="18" />
+          </ElButton>
+        </ElementFastEnter>
+
+        <ElBreadcrumb separator="/" class="shell-breadcrumb">
+          <ElBreadcrumbItem v-for="(item, index) in breadcrumbs" :key="index">
+            {{ item }}
+          </ElBreadcrumbItem>
+        </ElBreadcrumb>
+      </div>
+
+      <div class="shell-header__trailing">
+        <ElTooltip
+          v-if="shouldShowGlobalSearch"
+          :content="`${$t('topBar.search.title')}  Ctrl K`"
+          placement="bottom"
+        >
+          <ElButton text circle class="shell-icon-btn" @click="openSearch">
+            <Icon icon="ri:search-line" width="18" />
+          </ElButton>
+        </ElTooltip>
+
+        <ElTooltip :content="isFullscreen ? '退出全屏' : '全屏'" placement="bottom">
+          <ElButton text circle class="shell-icon-btn" @click="toggleFullscreen">
+            <Icon
+              :icon="isFullscreen ? 'ri:fullscreen-exit-line' : 'ri:fullscreen-line'"
+              width="18"
+            />
+          </ElButton>
+        </ElTooltip>
+
+        <ElDropdown v-if="shouldShowLanguage" trigger="click" @command="changeLanguage">
+          <ElButton text circle class="shell-icon-btn">
+            <Icon icon="ri:translate-2" width="18" />
+          </ElButton>
+          <template #dropdown>
+            <ElDropdownMenu>
+              <ElDropdownItem
+                v-for="item in languageOptions"
+                :key="item.value"
+                :command="item.value"
+                :class="{ 'is-current': language === item.value }"
+              >
+                {{ item.label }}
+              </ElDropdownItem>
+            </ElDropdownMenu>
+          </template>
+        </ElDropdown>
+
+        <ElTooltip :content="isDark ? '浅色外观' : '深色外观'" placement="bottom">
+          <ElButton text circle class="shell-icon-btn" @click="themeAnimation">
+            <Icon :icon="isDark ? 'ri:sun-fill' : 'ri:moon-line'" width="18" />
+          </ElButton>
+        </ElTooltip>
+
+        <ElTooltip v-if="shouldShowChat" :content="$t('topBar.chat')" placement="bottom">
+          <button
+            class="shell-icon-btn shell-ai"
+            type="button"
+            :aria-label="$t('topBar.chat')"
+            @click="openChat"
+          >
+            <img :src="aiAvatar" alt="" />
+          </button>
+        </ElTooltip>
+
+        <ElDropdown trigger="click" @command="onUserCommand">
+          <button class="shell-user" type="button">
+            <img v-if="avatar" :src="avatar" alt="" class="shell-user__avatar" />
+            <span v-else class="shell-user__avatar shell-user__avatar--text">
+              {{ displayName.slice(0, 1).toUpperCase() }}
+            </span>
+            <span class="shell-user__name">{{ displayName }}</span>
+            <Icon icon="ri:arrow-down-s-line" width="14" class="shell-user__caret" />
+          </button>
+          <template #dropdown>
+            <ElDropdownMenu>
+              <ElDropdownItem command="profile">个人中心</ElDropdownItem>
+              <ElDropdownItem command="lock">锁定屏幕</ElDropdownItem>
+              <ElDropdownItem divided command="logout">退出登录</ElDropdownItem>
+            </ElDropdownMenu>
+          </template>
+        </ElDropdown>
+      </div>
+    </div>
+
+    <div v-if="showWorkTab && tabs.length" ref="tabsRef" class="shell-tabs" role="tablist">
+      <button
+        v-for="tab in tabs"
+        :key="tab.path"
+        type="button"
+        role="tab"
+        class="shell-tab"
+        :class="{ 'is-active': String(tab.path) === activeTab }"
+        :aria-selected="String(tab.path) === activeTab"
+        @click="goTab(tab.path)"
+      >
+        <span class="shell-tab__label">
+          <Icon v-if="tab.icon" :icon="tab.icon" width="15" class="shell-tab__icon" />
+          <span>{{ tabLabel(tab) }}</span>
+        </span>
+        <span
+          v-if="!tab.fixedTab"
+          class="shell-tab__close"
+          role="button"
+          tabindex="0"
+          :aria-label="$t('common.close')"
+          @click.stop="removeTab(tab.path)"
+          @keydown.enter.stop="removeTab(tab.path)"
+        >
+          <Icon icon="ri:close-line" width="13" />
+        </span>
+      </button>
+    </div>
+  </header>
+</template>
+
+<script setup lang="ts">
+  import { Icon } from '@iconify/vue'
+  import { useFullscreen, useWindowSize } from '@vueuse/core'
+  import { useI18n } from 'vue-i18n'
+  import { ElMessageBox } from 'element-plus'
+  import { useRoute, useRouter } from 'vue-router'
+  import { useSettingStore } from '@/store/modules/setting'
+  import { useUserStore } from '@/store/modules/user'
+  import { useWorktabStore } from '@/store/modules/worktab'
+  import { fetchLogout } from '@/api/auth'
+  import { useCommon } from '@/hooks/core/useCommon'
+  import { useHeaderBar } from '@/hooks/core/useHeaderBar'
+  import { mittBus } from '@/utils/sys'
+  import { themeAnimation } from '@/utils/ui/animation'
+  import { resolveAssetUrl } from '@/utils/asset'
+  import { formatMenuTitle } from '@/utils/router'
+  import aiAvatar from '@/assets/images/avatar/ai-avatar.png'
+  import ElementFastEnter from './ElementFastEnter.vue'
+  import type { LanguageEnum } from '@/enums/appEnum'
+
+  defineOptions({ name: 'ElementShellHeader' })
+
+  const route = useRoute()
+  const router = useRouter()
+  const { t, locale } = useI18n()
+  const settingStore = useSettingStore()
+  const userStore = useUserStore()
+  const worktabStore = useWorktabStore()
+
+  const { menuOpen, isDark, showWorkTab } = storeToRefs(settingStore)
+  const { language, getUserInfo } = storeToRefs(userStore)
+  const { opened: tabs, current } = storeToRefs(worktabStore)
+  const { width } = useWindowSize()
+  const { refresh } = useCommon()
+  const {
+    shouldShowRefreshButton,
+    shouldShowFastEnter,
+    shouldShowGlobalSearch,
+    shouldShowChat,
+    shouldShowLanguage,
+    fastEnterMinWidth
+  } = useHeaderBar()
+
+  const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
+
+  const languageOptions: Array<{ value: LanguageEnum; label: string }> = [
+    { value: 'zh' as LanguageEnum, label: '简体中文' },
+    { value: 'en' as LanguageEnum, label: 'English' }
+  ]
+
+  const displayName = computed(
+    () => getUserInfo.value?.userName || getUserInfo.value?.email || 'Account'
+  )
+  const avatar = computed(() =>
+    getUserInfo.value?.avatar ? resolveAssetUrl(getUserInfo.value.avatar) : ''
+  )
+
+  const breadcrumbs = computed(() => {
+    const items = route.matched
+      .filter((item) => item.meta?.title && !item.meta?.isHide)
+      .map((item) => t(formatMenuTitle(String(item.meta.title))))
+    return items.length ? items : [t('route.home')]
+  })
+
+  const tabsRef = ref<HTMLElement>()
+  const activeTab = computed(() => String(current.value.path || route.path))
+
+  /** 标签过多时保持当前标签完整可见，避免圆角胶囊被滚动容器裁掉 */
+  const ensureActiveVisible = () => {
+    nextTick(() => {
+      const el = tabsRef.value?.querySelector<HTMLElement>('.shell-tab.is-active')
+      el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+  }
+
+  watch([activeTab, () => tabs.value.length], ensureActiveVisible, { immediate: true })
+
+  const tabLabel = (tab: { title?: string; customTitle?: string; path?: string }) => {
+    // 页面写入的自定义标题（如“商品详情 · XA3405027”）已是成品文案，不再走 i18n
+    // 标签页对象上还没有时回落到按 path 暂存的标题，避免“有时候跳不出来”
+    const custom = String(tab.customTitle || worktabStore.getCustomTitle(tab.path || '')).trim()
+    if (custom) return custom
+    const raw = String(tab.title || '')
+    return raw ? t(formatMenuTitle(raw)) : ''
+  }
+
+  const toggleMenu = () => {
+    settingStore.setMenuOpen(!menuOpen.value)
+  }
+
+  const changeLanguage = (lang: LanguageEnum) => {
+    locale.value = lang
+    userStore.setLanguage(lang)
+  }
+
+  const goTab = (path: string) => {
+    if (path && path !== route.path) router.push(path)
+  }
+
+  const removeTab = (path: string) => {
+    worktabStore.removeTab(String(path))
+  }
+
+  const openSearch = () => mittBus.emit('openSearchDialog')
+  const openChat = () => {
+    localStorage.setItem('ai.chat.opened', '1')
+    mittBus.emit('openChat')
+  }
+
+  const onUserCommand = async (command: string) => {
+    if (command === 'profile') {
+      router.push('/user-center')
+      return
+    }
+    if (command === 'lock') {
+      mittBus.emit('openLockScreen')
+      return
+    }
+    if (command === 'logout') {
+      try {
+        await ElMessageBox.confirm(t('common.logOutTips'), t('common.tips'), {
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+          customClass: 'login-out-dialog'
+        })
+      } catch {
+        return
+      }
+      try {
+        await fetchLogout()
+      } catch {
+        // 后端登出失败仍清空本地登录态
+      }
+      userStore.logOut()
+    }
+  }
+</script>
+
+<style scoped lang="scss">
+  .shell-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--shell-surface) 82%, transparent);
+    border-bottom: 1px solid var(--shell-border);
+    backdrop-filter: saturate(180%) blur(20px);
+
+    &__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      padding: 0 18px 0 12px;
+    }
+
+    &__leading,
+    &__trailing {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+
+      /* Element Plus 默认给相邻按钮加 12px 左外边距，会把图标间距撑得参差不齐 */
+      :deep(.el-button + .el-button) {
+        margin-left: 0;
+      }
+
+      :deep(.el-dropdown) {
+        display: inline-flex;
+        align-items: center;
+      }
+    }
+  }
+
+  .shell-icon-btn {
+    display: inline-grid;
+    flex: 0 0 32px;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+    margin: 0;
+    color: var(--shell-text-secondary);
+    border: 0;
+    border-radius: 9px;
+
+    &:hover {
+      color: var(--shell-text);
+      background: var(--shell-hover);
+    }
+  }
+
+  .shell-breadcrumb {
+    margin-left: 14px;
+    font-size: 13px;
+
+    :deep(.el-breadcrumb__inner) {
+      color: var(--shell-text-secondary);
+      font-weight: 450;
+    }
+
+    :deep(.el-breadcrumb__item:last-child .el-breadcrumb__inner) {
+      color: var(--shell-text);
+      font-weight: 600;
+    }
+  }
+
+  .shell-ai {
+    cursor: pointer;
+
+    img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+  }
+
+  .shell-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 8px 0 4px;
+    margin-left: 4px;
+    color: var(--shell-text);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    transition: background 0.18s ease;
+
+    &:hover {
+      background: var(--shell-hover);
+    }
+
+    &__avatar {
+      width: 26px;
+      height: 26px;
+      object-fit: cover;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px var(--shell-border);
+
+      &--text {
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 600;
+        color: #fff;
+        background: linear-gradient(145deg, #0a84ff, #0060df);
+      }
+    }
+
+    &__name {
+      max-width: 110px;
+      overflow: hidden;
+      font-size: 13px;
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &__caret {
+      color: var(--shell-text-secondary);
+    }
+  }
+
+  .shell-tabs {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    height: 40px;
+    padding: 0 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: var(--shell-surface);
+    border-top: 1px solid var(--shell-border);
+    scroll-padding: 0 12px;
+    scrollbar-width: none;
+    scroll-behavior: smooth;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .shell-tab {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 6px;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    color: var(--shell-text-secondary);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    transition:
+      color 0.14s ease,
+      background 0.14s ease,
+      border-color 0.14s ease;
+
+    &:hover {
+      color: var(--shell-text);
+      background: var(--shell-hover);
+    }
+
+    &.is-active {
+      color: var(--shell-text);
+      font-weight: 500;
+      background: var(--default-box-color);
+      border-color: var(--art-card-border);
+    }
+
+    &__label {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+      line-height: 1;
+    }
+
+    &__icon {
+      flex-shrink: 0;
+      color: var(--shell-text-secondary);
+    }
+
+    &.is-active &__icon {
+      color: var(--apple-accent);
+    }
+
+    &__close {
+      display: grid;
+      place-items: center;
+      width: 17px;
+      height: 17px;
+      color: var(--shell-text-secondary);
+      border-radius: 5px;
+
+      &:hover {
+        color: var(--shell-text);
+        background: var(--shell-hover);
+      }
+    }
+  }
+
+  @media (width <= 720px) {
+    .shell-user__name,
+    .shell-breadcrumb {
+      display: none;
+    }
+  }
+</style>

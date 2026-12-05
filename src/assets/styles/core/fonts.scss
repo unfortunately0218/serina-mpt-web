@@ -1,0 +1,30 @@
+// 全局字体：中文用苹方，数字与拉丁字母用 DIN
+// 字体栈把 DIN 放在最前，DIN 不含中文字形，中文会自动回退到苹方
+
+@font-face {
+  font-family: 'PingFang';
+  src: url('../../fonts/PingFang-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DIN';
+  src: url('../../fonts/DIN-Regular.otf') format('opentype');
+  // 只有 Regular 一个字重，声明覆盖整个字重区间，避免浏览器把数字伪粗体化
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+// html:root 的优先级高于 Element Plus 自带的 :root，保证变量覆盖生效
+html:root {
+  --app-font-family: 'DIN', 'PingFang', 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei',
+    Arial, sans-serif;
+  --el-font-family: var(--app-font-family);
+}
+
+body {
+  font-family: var(--app-font-family);
+}
