@@ -556,10 +556,15 @@ html.dark .el-card {
     0 1px 2px rgb(0 0 0 / 24%) !important;
 }
 
-// 描述列表同样存在圆角裁切外边框的问题
+// 描述列表同样存在圆角裁切外边框的问题；但带 border 的描述由单元格自己画外框，
+// 容器再描 1px 会和外框叠成双层，这里只给未带 border 的补边界
 .el-descriptions .el-descriptions__body {
   border: 1px solid var(--art-gray-300) !important;
   box-shadow: none;
+}
+
+.el-descriptions .el-descriptions__body:has(.el-descriptions__table.is-bordered) {
+  border: 0 !important;
 }
 
 .el-card__header {
