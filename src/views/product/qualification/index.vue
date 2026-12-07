@@ -430,7 +430,7 @@
       <div v-loading="detailLoading" class="detail detail--dialog">
         <template v-if="detail">
           <div v-if="uploadingKind" class="upload-progress">
-            <span>{{ $t('page.productQualification.uploading') }}</span>
+            <span>{{ uploadPhaseText }}</span>
             <ElProgress :percentage="uploadPercent" style="flex: 1" />
           </div>
 
@@ -737,6 +737,7 @@
           </div>
         </div>
         <ElProgress v-if="batchFabricUploading" :percentage="uploadPercent" />
+        <div v-if="batchFabricUploading" class="upload-phase">{{ uploadPhaseText }}</div>
       </div>
       <template #footer>
         <ElButton @click="fabricBatchVisible = false">{{ $t('page.common.cancel') }}</ElButton>
@@ -1013,6 +1014,7 @@
             :percentage="metaUploadPercent"
             style="width: 100%; margin-top: 4px"
           />
+          <div v-if="metaUploading" class="upload-phase">{{ metaPhaseText }}</div>
         </ElFormItem>
         <div class="meta-hint">{{ $t('page.productQualification.editMetaHint') }}</div>
       </ElForm>
@@ -1124,6 +1126,7 @@
   import { fetchProductBrands, fetchProductCategories, type ProductBrand } from '@/api/product'
   import { resolveAssetUrl } from '@/utils/asset'
   import { uploadByChunks } from '@/utils/chunkUpload'
+  import type { ChunkUploadPhase } from '@/utils/chunkUpload'
   import { useTableAutoHeight } from '@/hooks/core/useTableAutoHeight'
   import { usePermission } from '@/hooks/core/usePermission'
   import BatchSearchInput from '@/components/business/batch-search-input.vue'
@@ -1436,6 +1439,7 @@
         const file = files[index]
         const res = await uploadByChunks(file, {
           bizType: 'product-qualification',
+          onPhase: onUploadPhase,
           onProgress: (percent) => {
             uploadPercent.value = Math.min(
               99,
@@ -1709,6 +1713,22 @@
 
   const uploadingKind = ref<UploadKind>()
   const uploadPercent = ref(0)
+  // 上传阶段：先算整文件 MD5，再传分片，最后服务端合并校验
+  const uploadPhase = ref<ChunkUploadPhase>('hashing')
+  const uploadHashPercent = ref(0)
+
+  const onUploadPhase = (phase: ChunkUploadPhase, hashPercent?: number) => {
+    uploadPhase.value = phase
+    uploadHashPercent.value = hashPercent ?? 0
+  }
+
+  const uploadPhaseText = computed(() => {
+    if (uploadPhase.value === 'hashing') {
+      return t('page.common.uploadHashing', { percent: uploadHashPercent.value })
+    }
+    if (uploadPhase.value === 'merging') return t('page.common.uploadMerging')
+    return t('page.common.uploadingPercent', { percent: uploadPercent.value })
+  })
 
   const pickFiles = (kind: 'label' | 'fabric') => {
     if (!detail.value || uploadingKind.value) return
@@ -1779,7 +1799,8 @@
         const item = items[index]
         try {
           const res = await uploadByChunks(item.file, {
-            bizType: 'product-qualification'
+            bizType: 'product-qualification',
+            onPhase: onUploadPhase
           })
           patchPendingReportFile(item.uid, { storageKey: res.key, uploading: false })
           if (!detectedOnce && !reportNo.value.trim()) {
@@ -1889,6 +1910,7 @@
       const file = files[index]
       const res = await uploadByChunks(file, {
         bizType: 'product-qualification',
+        onPhase: onUploadPhase,
         onProgress: (percent) => {
           uploadPercent.value = Math.min(
             99,
@@ -2128,6 +2150,19 @@
   /** 编辑弹窗内读取报告编号时的输入框加载态 */
   const metaDetecting = ref(false)
   const metaUploadPercent = ref(0)
+  const metaPhase = ref<ChunkUploadPhase>('hashing')
+  const metaHashPercent = ref(0)
+  const metaPhaseText = computed(() => {
+    if (metaPhase.value === 'hashing') {
+      return t('page.common.uploadHashing', { percent: metaHashPercent.value })
+    }
+    if (metaPhase.value === 'merging') return t('page.common.uploadMerging')
+    return t('page.common.uploadingPercent', { percent: metaUploadPercent.value })
+  })
+  const onMetaPhase = (phase: ChunkUploadPhase, hashPercent?: number) => {
+    metaPhase.value = phase
+    metaHashPercent.value = hashPercent ?? 0
+  }
   const bindReplaceMode = ref(false)
   const bindPickMode = ref(false)
 
@@ -2176,6 +2211,7 @@
       try {
         const res = await uploadByChunks(file, {
           bizType: 'product-qualification',
+          onPhase: onMetaPhase,
           onProgress: (percent) => {
             metaUploadPercent.value = Math.min(99, Math.round(percent))
           }
@@ -2476,6 +2512,12 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .upload-phase {
+    margin-top: 6px;
     font-size: 12px;
     color: var(--el-text-color-secondary);
   }

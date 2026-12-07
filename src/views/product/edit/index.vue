@@ -235,12 +235,12 @@
             <div v-if="!isCreate && detail?.product" class="meta-line">
               <span>{{
                 $t('page.productEditNew.createdAt', {
-                  time: detail.product.createTime || '-'
+                  time: formatMetaTime(detail.product.createTime)
                 })
               }}</span>
               <span>{{
                 $t('page.productEditNew.updatedAt', {
-                  time: detail.product.updateTime || '-'
+                  time: formatMetaTime(detail.product.updateTime)
                 })
               }}</span>
             </div>
@@ -1225,6 +1225,14 @@
   const submitting = ref(false)
   const formRef = ref<FormInstance>()
   const detail = ref<ProductDetailVO | null>(null)
+
+  /** 时间展示：2026-12-01T10:10:10 → 2026-12-01 10:10，空值显示 - */
+  const formatMetaTime = (value?: string | null) => {
+    if (!value) return '-'
+    const text = String(value).replace('T', ' ')
+    return text.length > 16 ? text.slice(0, 16) : text
+  }
+
 
   const form = ref({
     name: '',

@@ -609,9 +609,8 @@
   const pageSize = ref(20)
   const sortBy = ref('sellableDays')
   const sortOrder = ref<'asc' | 'desc'>('asc')
-  const warehouseOptions = ref<WarehouseOption[]>([
-    { code: 'ALL', name: '全部（主仓+主仓（线下款））', type: 'ALL' }
-  ])
+  const warehouseOptions = ref<WarehouseOption[]>([])
+  const DEFAULT_WAREHOUSE = 'VIP:主仓'
   const searchForm = ref<{
     windowDays: number
     osn: string[]
@@ -628,7 +627,7 @@
     name: '',
     category: [],
     status: '',
-    warehouse: 'ALL',
+    warehouse: DEFAULT_WAREHOUSE,
     remark: ''
   })
 
@@ -710,9 +709,17 @@
   const loadWarehouses = async () => {
     try {
       const list = await getStockoutWarehouses()
-      if (list?.length) warehouseOptions.value = list
+      // 合并项已下线，即便后端仍返回也让其不出现
+      const mine = (list ?? []).filter((o) => o.code !== 'ALL')
+      if (mine.length) {
+        warehouseOptions.value = mine
+        if (!mine.some((o) => o.code === searchForm.value.warehouse)) {
+          searchForm.value.warehouse = mine[0].code
+          loadList()
+        }
+      }
     } catch {
-      // 拦截器已提示，保留默认全部
+      // 拦截器已提示，保留默认主仓
     }
   }
 
@@ -732,7 +739,7 @@
         status: searchForm.value.status || undefined,
         sortBy: sortBy.value,
         sortOrder: sortOrder.value,
-        warehouse: searchForm.value.warehouse || 'ALL',
+        warehouse: searchForm.value.warehouse || DEFAULT_WAREHOUSE,
         remark: searchForm.value.remark.trim() || undefined
       }
       // 首屏偶发空响应（app 初始化阶段 token/签名未就绪），补一次重试，避免误显示“暂无有效订单”
@@ -767,7 +774,7 @@
       name: '',
       category: [],
       status: '',
-      warehouse: 'ALL',
+      warehouse: DEFAULT_WAREHOUSE,
       remark: ''
     }
     sortBy.value = 'sellableDays'
@@ -1033,7 +1040,7 @@
       detailView.value = await getStockoutBarcodes({
         msn: row.msn,
         windowDays: searchForm.value.windowDays,
-        warehouse: searchForm.value.warehouse || 'ALL'
+        warehouse: searchForm.value.warehouse || DEFAULT_WAREHOUSE
       })
     } catch {
       // 拦截器已提示
@@ -1058,7 +1065,7 @@
         category: searchForm.value.category.length
           ? searchForm.value.category.join(',')
           : undefined,
-        warehouse: searchForm.value.warehouse || 'ALL'
+        warehouse: searchForm.value.warehouse || DEFAULT_WAREHOUSE
       })
       const d = new Date()
       const p = (n: number) => String(n).padStart(2, '0')

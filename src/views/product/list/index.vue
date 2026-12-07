@@ -122,19 +122,21 @@
             <ElOption v-for="item in tagOptions" :key="item" :label="item" :value="item" />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem :label="$t('page.productList.vipStatus')">
+        <ElFormItem :label="$t('page.productList.season')">
           <ElSelect
-            v-model="searchForm.status"
-            :placeholder="$t('page.common.all')"
+            v-model="searchForm.seasons"
+            multiple
+            filterable
             clearable
-            style="width: 110px"
+            collapse-tags
+            collapse-tags-tooltip
+            :placeholder="$t('page.productList.allSeasons')"
+            style="width: 150px"
           >
-            <ElOption :label="$t('page.productList.published')" :value="1" />
-            <ElOption :label="$t('page.productList.partiallyPublished')" :value="2" />
-            <ElOption :label="$t('page.productList.unpublished')" :value="0" />
+            <ElOption v-for="item in seasonOptions" :key="item" :label="item" :value="item" />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem :label="$t('page.productList.aikucun')">
+        <ElFormItem :label="$t('page.productList.aikucunUploaded')">
           <ElSelect
             v-model="searchForm.aikucunUploaded"
             :placeholder="$t('page.common.all')"
@@ -143,6 +145,60 @@
           >
             <ElOption :label="$t('page.productList.uploaded')" :value="true" />
             <ElOption :label="$t('page.productList.notUploaded')" :value="false" />
+          </ElSelect>
+        </ElFormItem>
+        <ElFormItem :label="$t('page.productList.salesTierFilter')">
+          <ElSelect
+            v-model="searchForm.salesTier"
+            multiple
+            filterable
+            clearable
+            collapse-tags
+            collapse-tags-tooltip
+            :placeholder="$t('page.productList.allTiers')"
+            style="width: 170px"
+          >
+            <ElOptionGroup :label="$t('page.productList.tierGroupLevel')">
+              <ElOption :label="$t('page.productList.tier1')" value="1" />
+              <ElOption :label="$t('page.productList.tier2')" value="2" />
+              <ElOption :label="$t('page.productList.tier3')" value="3" />
+              <ElOption :label="$t('page.productList.tier4')" value="4" />
+              <ElOption :label="$t('page.productList.tier5')" value="5" />
+              <ElOption :label="$t('page.productList.tierUncalculated')" value="0" />
+            </ElOptionGroup>
+            <ElOptionGroup :label="$t('page.productList.tierGroupTag')">
+              <ElOption :label="$t('page.productList.tierOffSeason')" value="过季下架款" />
+              <ElOption :label="$t('page.productList.tierOffSeasonHot')" value="非应季爆款" />
+              <ElOption :label="$t('page.productList.tierInSeason')" value="应季款" />
+            </ElOptionGroup>
+          </ElSelect>
+        </ElFormItem>
+        <ElFormItem :label="$t('page.productList.exclusiveFilter')">
+          <ElSelect
+            v-model="searchForm.exclusivePlatform"
+            multiple
+            clearable
+            collapse-tags
+            collapse-tags-tooltip
+            :placeholder="$t('page.productList.allLockPlatforms')"
+            style="width: 150px"
+          >
+            <ElOption v-for="item in lockPlatforms" :key="item" :label="item" :value="item" />
+            <ElOption :label="$t('page.productList.lockNone')" value="NONE" />
+          </ElSelect>
+        </ElFormItem>
+        <ElFormItem :label="$t('page.productList.reservedFilter')">
+          <ElSelect
+            v-model="searchForm.reservedPlatform"
+            multiple
+            clearable
+            collapse-tags
+            collapse-tags-tooltip
+            :placeholder="$t('page.productList.allLockPlatforms')"
+            style="width: 150px"
+          >
+            <ElOption v-for="item in lockPlatforms" :key="item" :label="item" :value="item" />
+            <ElOption :label="$t('page.productList.lockNone')" value="NONE" />
           </ElSelect>
         </ElFormItem>
         <ElFormItem>
@@ -258,6 +314,20 @@
                 {{ $t('page.productList.batchReplenish') }}
               </ElButton>
               <ElButton
+                v-if="can('product:list:edit')"
+                plain
+                :disabled="selectedProducts.length === 0"
+                @click="openBatchLock"
+              >
+                {{ $t('page.productList.batchLock') }}
+              </ElButton>
+              <ElButton v-if="can('product:list:edit')" plain @click="openSalesTierCalc">
+                {{ $t('page.productList.calcSalesTier') }}
+                <span v-if="salesTierLastCalcText" class="tier-last-calc">
+                  {{ salesTierLastCalcText }}
+                </span>
+              </ElButton>
+              <ElButton
                 v-if="can('product:list:delete')"
                 type="danger"
                 plain
@@ -288,9 +358,10 @@
           stripe
           :max-height="maxHeight"
           @selection-change="onSelectionChange"
+          @sort-change="onSortChange"
         >
           <ElTableColumn type="selection" width="45" />
-          <ElTableColumn :label="$t('page.productList.listImage')" width="100">
+          <ElTableColumn :label="$t('page.productList.listImage')" width="90">
             <template #default="{ row }">
               <ProductThumb
                 :thumb="row.listThumb || row.listImage"
@@ -306,16 +377,7 @@
             min-width="240"
           >
             <template #default="{ row }">
-              <a
-                class="product-name"
-                :href="vipDetailUrl(row)"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {{ row.product.name }}
-              </a>
               <div class="product-code">
-                <span>{{ row.product.spuId || '-' }}</span>
                 <ElTag
                   v-if="row.aikucunUploaded"
                   type="success"
@@ -325,11 +387,23 @@
                 >
                   {{ $t('page.productList.aikucunUploaded') }}
                 </ElTag>
+                <span>
+                  {{ row.product.name }}
+                  <a
+                    class="product-link"
+                    :href="vipDetailUrl(row)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <RiLinksLine />
+                  </a>
+                </span>
+                <span>{{ row.product.spuId || '-' }}</span>
               </div>
             </template>
           </ElTableColumn>
-          <ElTableColumn prop="product.osn" :label="$t('page.productList.osn')" width="100" />
-          <ElTableColumn :label="$t('page.productList.season')" width="80">
+          <ElTableColumn prop="product.osn" :label="$t('page.productList.osn')" width="90" />
+          <ElTableColumn :label="$t('page.productList.season')" width="90">
             <template #default="{ row }">
               {{ row.product?.seasons || '-' }}
             </template>
@@ -354,17 +428,59 @@
           <ElTableColumn
             prop="product.supplierCode"
             :label="$t('page.productList.supplierCode')"
-            width="100"
+            width="90"
             show-overflow-tooltip
           />
-          <ElTableColumn :label="$t('page.productList.tags')" width="120">
+          <ElTableColumn :label="$t('page.productList.tags')" width="210">
             <template #default="{ row }">
-              <ElTag size="small" v-for="tag in row.product.tags" :key="tag">
-                {{ tag }}
-              </ElTag>
+              <div class="lock-tags">
+                <ElTooltip
+                  v-for="item in rowTagView(row).shown"
+                  :key="item.key"
+                  :content="item.tip"
+                  :disabled="!item.tip"
+                  placement="top"
+                >
+                  <ElTag
+                    size="small"
+                    :type="item.type"
+                    :effect="item.effect"
+                    :class="item.bw ? 'tag-bw' : ''"
+                  >
+                    {{ item.label }}
+                  </ElTag>
+                </ElTooltip>
+                <ElPopover
+                  v-if="rowTagView(row).hidden.length"
+                  placement="top"
+                  :width="200"
+                  trigger="hover"
+                  popper-class="tag-more-popper"
+                >
+                  <template #reference>
+                    <ElTag size="small" type="info" effect="plain" class="tag-more">
+                      +{{ rowTagView(row).hidden.length }}
+                    </ElTag>
+                  </template>
+                  <div class="tag-more__list">
+                    <div
+                      v-for="item in rowTagView(row).hidden"
+                      :key="item.key"
+                      class="tag-more__item"
+                    >
+                      {{ item.label }}
+                    </div>
+                  </div>
+                </ElPopover>
+              </div>
             </template>
           </ElTableColumn>
-          <ElTableColumn :label="$t('page.productList.marketPrice')" width="100">
+          <ElTableColumn
+            prop="marketPrice"
+            sortable="custom"
+            :label="$t('page.productList.marketPrice')"
+            width="90"
+          >
             <template #default="{ row }">
               <ElPopover
                 placement="top"
@@ -400,7 +516,12 @@
               </ElPopover>
             </template>
           </ElTableColumn>
-          <ElTableColumn :label="$t('page.productList.salePrice')" width="100">
+          <ElTableColumn
+            prop="salePrice"
+            sortable="custom"
+            :label="$t('page.productList.salePrice')"
+            width="90"
+          >
             <template #default="{ row }">
               <ElPopover
                 placement="top"
@@ -438,8 +559,10 @@
           </ElTableColumn>
           <ElTableColumn
             v-if="canCostView"
+            prop="costPrice"
+            sortable="custom"
             :label="$t('page.productList.costPrice')"
-            width="100"
+            width="90"
             align="left"
           >
             <template #default="{ row }">
@@ -476,8 +599,10 @@
           </ElTableColumn>
           <ElTableColumn
             v-if="canFloorView"
+            prop="floorPrice"
+            sortable="custom"
             :label="$t('page.productList.floorPrice')"
-            width="100"
+            width="90"
             align="left"
           >
             <template #default="{ row }">
@@ -512,7 +637,12 @@
               </ElPopover>
             </template>
           </ElTableColumn>
-          <ElTableColumn :label="$t('page.productList.stockReplenish')" width="224">
+          <ElTableColumn
+            prop="stock"
+            sortable="custom"
+            :label="$t('page.productList.stockReplenish')"
+            width="200"
+          >
             <template #default="{ row }">
               <div class="stock-combo">
                 <div class="stock-combo__main">
@@ -591,11 +721,7 @@
                       @keydown.enter.prevent="commitQuickEdit(row, 'replenishable')"
                       @keydown.esc.prevent="cancelQuickEdit"
                     >
-                      <ElSwitch
-                        v-model="quickDraft"
-                        size="small"
-                        @change="onQuickSwitchChange"
-                      />
+                      <ElSwitch v-model="quickDraft" size="small" @change="onQuickSwitchChange" />
                     </span>
                     <ElTag
                       v-else
@@ -683,7 +809,13 @@
               </div>
             </template>
           </ElTableColumn>
-          <ElTableColumn :label="$t('page.productList.sales7d')" width="100" align="right">
+          <ElTableColumn
+            prop="sales7d"
+            sortable="custom"
+            :label="$t('page.productList.sales7d')"
+            width="90"
+            align="right"
+          >
             <template #default="{ row }">
               <ElPopover
                 placement="top"
@@ -719,7 +851,13 @@
               </ElPopover>
             </template>
           </ElTableColumn>
-          <ElTableColumn :label="$t('page.productList.sales30d')" width="100" align="right">
+          <ElTableColumn
+            prop="sales30d"
+            sortable="custom"
+            :label="$t('page.productList.sales30d')"
+            width="90"
+            align="right"
+          >
             <template #default="{ row }">
               <ElPopover
                 placement="top"
@@ -762,7 +900,7 @@
               </ElTag>
             </template>
           </ElTableColumn> -->
-          <ElTableColumn :label="$t('page.productList.createUpdateTime')" width="180">
+          <ElTableColumn :label="$t('page.productList.createUpdateTime')" width="190">
             <template #default="{ row }">
               <div class="time-cell">
                 <div class="time-line">
@@ -776,13 +914,16 @@
               </div>
             </template>
           </ElTableColumn>
-          <ElTableColumn :label="$t('page.common.action')" width="150" fixed="right">
+          <ElTableColumn :label="$t('page.common.action')" width="220" fixed="right">
             <template #default="{ row }">
               <ElButton type="primary" link @click="openDetail(row)">
                 {{ $t('page.common.detail') }}
               </ElButton>
               <ElButton v-if="can('product:list:edit')" type="primary" link @click="openEdit(row)">
                 {{ $t('page.common.edit') }}
+              </ElButton>
+              <ElButton v-if="can('product:list:edit')" type="primary" link @click="openLock(row)">
+                {{ $t('page.productList.lockSetEntry') }}
               </ElButton>
               <ElButton
                 v-if="aikucunEnabled && can('product:list:publish')"
@@ -866,6 +1007,217 @@
         </ElButton>
       </template>
     </ElDialog>
+
+    <!-- 计算销售分层：先展示标准，确认后再计算 -->
+    <ElDialog
+      v-model="salesTierVisible"
+      :title="$t('page.productList.calcSalesTierTitle')"
+      width="760px"
+      :close-on-click-modal="false"
+    >
+      <div class="tier-dialog">
+        <ElAlert type="info" :closable="false" :title="$t('page.productList.calcSalesTierTip')" />
+        <div class="tier-last-row">
+          <span v-if="salesTierLastCalcAt">
+            {{
+              $t('page.productList.salesTierLastCalc', {
+                time: formatDateTime(salesTierLastCalcAt),
+                total: salesTierLastTotal
+              })
+            }}
+          </span>
+          <span v-else>{{ $t('page.productList.salesTierNeverCalc') }}</span>
+        </div>
+        <ElTable :data="salesTierStandards" border size="small" class="tier-standards">
+          <ElTableColumn
+            prop="name"
+            :label="$t('page.productList.salesTierNameLabel')"
+            width="150"
+          />
+          <ElTableColumn
+            prop="level"
+            :label="$t('page.productList.salesTierLevelLabel')"
+            width="90"
+          />
+          <ElTableColumn prop="rule" :label="$t('page.productList.salesTierRuleLabel')" />
+        </ElTable>
+      </div>
+      <template #footer>
+        <ElButton :disabled="salesTierCalc" @click="salesTierVisible = false">
+          {{ $t('page.common.cancel') }}
+        </ElButton>
+        <ElButton type="primary" :loading="salesTierCalc" @click="confirmSalesTierCalc">
+          {{ $t('page.productList.salesTierConfirm') }}
+        </ElButton>
+      </template>
+    </ElDialog>
+
+    <!-- 独占款 / 保留款设置 -->
+    <ElDialog
+      v-model="lockVisible"
+      :title="$t('page.productList.lockTitle')"
+      width="490px"
+      align-center
+      destroy-on-close
+    >
+      <div v-loading="lockLoading" class="lock-body">
+        <div class="lock-section">
+          <div class="lock-section__title">{{ $t('page.productList.lockCurrent') }}</div>
+          <div v-if="lockRow?.exclusive" class="lock-current__row">
+            <ElTag size="small" type="danger" effect="dark">{{
+              lockLabel(lockRow.exclusive)
+            }}</ElTag>
+            <span class="lock-current__meta">{{ lockRow.exclusive.creator }}</span>
+            <ElButton
+              v-if="isMyLock(lockRow.exclusive)"
+              link
+              type="danger"
+              size="small"
+              @click="removeExclusive"
+            >
+              {{ $t('page.productList.lockCancelOwn') }}
+            </ElButton>
+          </div>
+          <div
+            v-for="item in lockRow?.reserved || []"
+            :key="`mine-reserved-${item.creator}`"
+            class="lock-current__row"
+          >
+            <ElTag size="small" type="warning" effect="plain">{{ lockLabel(item) }}</ElTag>
+            <span class="lock-current__meta">{{ item.creator }}</span>
+            <ElButton v-if="isMyLock(item)" link type="danger" size="small" @click="removeReserved">
+              {{ $t('page.productList.lockCancelOwn') }}
+            </ElButton>
+          </div>
+          <div v-if="!lockRow?.exclusive && !(lockRow?.reserved || []).length" class="lock-empty">
+            {{ $t('page.productList.lockEmpty') }}
+          </div>
+        </div>
+
+        <ElForm label-width="72px" class="lock-form">
+          <ElFormItem :label="$t('page.productList.lockKind')">
+            <ElRadioGroup v-model="lockForm.kind">
+              <ElRadioButton value="exclusive">
+                {{ $t('page.productList.lockExclusive') }}
+              </ElRadioButton>
+              <ElRadioButton value="reserved">
+                {{ $t('page.productList.lockReserved') }}
+              </ElRadioButton>
+            </ElRadioGroup>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.lockPlatform')">
+            <ElSelect
+              v-model="lockForm.platform"
+              class="w-full"
+              :disabled="!!lockLockedPlatform || !lockCanSet"
+              :placeholder="$t('page.productList.lockPlatformPlaceholder')"
+            >
+              <ElOption v-for="p in lockPlatforms" :key="p" :label="p" :value="p" />
+            </ElSelect>
+          </ElFormItem>
+          <ElAlert
+            v-if="lockLockedPlatform"
+            type="info"
+            :closable="false"
+            show-icon
+            :title="$t('page.productList.lockPlatformGranted', { platform: lockLockedPlatform })"
+          />
+          <ElAlert
+            v-if="!lockCanSet"
+            type="warning"
+            :closable="false"
+            show-icon
+            :title="$t('page.productList.lockNoPermission')"
+          />
+        </ElForm>
+      </div>
+      <template #footer>
+        <ElButton @click="lockVisible = false">{{ $t('page.common.cancel') }}</ElButton>
+        <ElButton type="primary" :loading="lockSaving" :disabled="!lockCanSet" @click="saveLock">
+          {{ $t('page.common.confirm') }}
+        </ElButton>
+      </template>
+    </ElDialog>
+
+    <!-- 批量设置独占 / 保留 -->
+    <ElDialog
+      v-model="batchLockVisible"
+      :title="$t('page.productList.batchLockTitle')"
+      width="460px"
+      align-center
+      destroy-on-close
+    >
+      <ElForm label-width="96px">
+        <ElFormItem :label="$t('page.productList.batchLockAction')">
+          <ElRadioGroup v-model="batchLockForm.action">
+            <ElRadioButton value="set">{{ $t('page.productList.batchLockSet') }}</ElRadioButton>
+            <ElRadioButton value="remove">
+              {{ $t('page.productList.batchLockRemove') }}
+            </ElRadioButton>
+          </ElRadioGroup>
+        </ElFormItem>
+        <ElFormItem :label="$t('page.productList.lockKind')">
+          <ElRadioGroup v-model="batchLockForm.kind">
+            <ElRadioButton value="exclusive">
+              {{ $t('page.productList.lockExclusive') }}
+            </ElRadioButton>
+            <ElRadioButton value="reserved">
+              {{ $t('page.productList.lockReserved') }}
+            </ElRadioButton>
+          </ElRadioGroup>
+        </ElFormItem>
+        <ElFormItem
+          v-if="batchLockForm.action === 'set'"
+          :label="$t('page.productList.lockPlatform')"
+        >
+          <ElSelect
+            v-model="batchLockForm.platform"
+            class="w-full"
+            :disabled="!!lockLockedPlatform || !lockCanSet"
+            :placeholder="$t('page.productList.lockPlatformPlaceholder')"
+          >
+            <ElOption v-for="p in lockPlatforms" :key="p" :label="p" :value="p" />
+          </ElSelect>
+        </ElFormItem>
+        <ElFormItem>
+          <span class="batch-lock__hint">
+            {{ $t('page.productList.batchLockCount', { count: selectedProducts.length }) }}
+          </span>
+        </ElFormItem>
+        <ElAlert
+          v-if="batchLockForm.action === 'remove'"
+          type="info"
+          :closable="false"
+          show-icon
+          :title="$t('page.productList.batchLockRemoveTip')"
+        />
+        <ElAlert
+          v-if="batchLockForm.action === 'set' && lockLockedPlatform"
+          type="info"
+          :closable="false"
+          show-icon
+          :title="$t('page.productList.lockPlatformGranted', { platform: lockLockedPlatform })"
+        />
+        <ElAlert
+          v-if="batchLockForm.action === 'set' && !lockCanSet"
+          type="warning"
+          :closable="false"
+          show-icon
+          :title="$t('page.productList.lockNoPermission')"
+        />
+      </ElForm>
+      <template #footer>
+        <ElButton @click="batchLockVisible = false">{{ $t('page.common.cancel') }}</ElButton>
+        <ElButton
+          type="primary"
+          :loading="batchLockSaving"
+          :disabled="batchLockForm.action === 'set' && !lockCanSet"
+          @click="submitBatchLock"
+        >
+          {{ $t('page.common.confirm') }}
+        </ElButton>
+      </template>
+    </ElDialog>
   </div>
 </template>
 
@@ -891,7 +1243,11 @@
     ElInputNumber,
     ElSwitch,
     ElMessage,
-    ElMessageBox
+    ElMessageBox,
+    ElAlert,
+    ElTooltip,
+    ElRadioGroup,
+    ElRadioButton
   } from 'element-plus'
   import { useI18n } from 'vue-i18n'
   import { nextTick, onBeforeUnmount, shallowRef } from 'vue'
@@ -904,11 +1260,20 @@
     deleteProduct,
     batchDeleteProducts,
     batchPatchProducts,
+    calcProductSalesTier,
+    fetchProductSalesTierStatus,
+    fetchProductLockPlatforms,
+    setProductExclusive,
+    cancelProductExclusive,
+    setProductReserved,
+    cancelProductReserved,
+    batchSetProductLock,
     submitProductExportTask,
     type ProductBrand,
     type ProductSupplierOption,
     type ProductListVO,
     type ProductListParams,
+    type ProductLockTagVO,
     type ProductExportParams,
     type ProductExportType,
     type SkuPriceVO
@@ -1041,8 +1406,12 @@
     supplier: string[]
     supplierCode: string[]
     tags: string[]
-    status?: number | '' | null
+    /** 季节（多选，按款号推导，如 2026冬） */
+    seasons: string[]
     aikucunUploaded?: boolean | '' | null
+    salesTier: string[]
+    exclusivePlatform: string[]
+    reservedPlatform: string[]
   }
 
   const createEmptySearch = (): ProductSearchForm => ({
@@ -1052,7 +1421,11 @@
     brandSn: [],
     supplier: [],
     supplierCode: [],
-    tags: []
+    tags: [],
+    seasons: [],
+    salesTier: [],
+    exclusivePlatform: [],
+    reservedPlatform: []
   })
 
   const searchForm = ref<ProductSearchForm>(createEmptySearch())
@@ -1071,16 +1444,21 @@
   })
 
   const loadFilterOptions = async () => {
-    const [brands, categories, suppliers, tags] = await Promise.allSettled([
+    const [brands, categories, suppliers, tags, platforms] = await Promise.allSettled([
       fetchProductBrands(),
       fetchProductCategories(),
       fetchProductSuppliers(),
-      fetchProductTags()
+      fetchProductTags(),
+      fetchProductLockPlatforms()
     ])
     if (brands.status === 'fulfilled') brandOptions.value = brands.value || []
     if (categories.status === 'fulfilled') categoryOptions.value = categories.value || []
     if (suppliers.status === 'fulfilled') supplierOptions.value = suppliers.value || []
     if (tags.status === 'fulfilled') tagOptions.value = tags.value || []
+    if (platforms.status === 'fulfilled') {
+      const list = platforms.value?.platforms || []
+      if (list.length) lockPlatforms.value = list
+    }
   }
 
   /** 打开前刷新供应商，确保编辑/导入后的新供应商立即可选 */
@@ -1343,6 +1721,359 @@
 
   type ExportScope = 'FILTER' | 'SELECTED'
 
+  /** 销售分层：先弹窗展示标准，用户确认后才全量计算并落库 */
+  const salesTierVisible = ref(false)
+  const salesTierCalc = ref(false)
+  const salesTierStandards = computed(() => [
+    { name: t('page.productList.tier1'), level: '1', rule: t('page.productList.tierRule1') },
+    { name: t('page.productList.tier2'), level: '2', rule: t('page.productList.tierRule2') },
+    { name: t('page.productList.tier3'), level: '3', rule: t('page.productList.tierRule3') },
+    { name: t('page.productList.tier4'), level: '4', rule: t('page.productList.tierRule4') },
+    { name: t('page.productList.tier5'), level: '5', rule: t('page.productList.tierRule5') },
+    {
+      name: t('page.productList.tierOffSeason'),
+      level: '-',
+      rule: t('page.productList.tierRuleOffSeason')
+    },
+    {
+      name: t('page.productList.tierOffSeasonHot'),
+      level: '-',
+      rule: t('page.productList.tierRuleOffSeasonHot')
+    },
+    {
+      name: t('page.productList.tierInSeason'),
+      level: '-',
+      rule: t('page.productList.tierRuleInSeason')
+    }
+  ])
+
+  const tierLabel = (tier: number) => {
+    const key = `page.productList.tier${tier}`
+    const text = t(key)
+    return text === key ? '' : text
+  }
+
+  /** 等级配色：爆款危险 / 畅销成功 / 平销·动销警告 / 滞销普通（灰） */
+  const tierTagType = (tier: number): TagTone => {
+    if (tier === 1) return 'danger'
+    if (tier === 2) return 'success'
+    if (tier === 3) return 'warning'
+    if (tier === 4) return 'warning'
+    return 'info'
+  }
+
+  /** 附加分层配色：应季款主要 / 非应季爆款、过季下架款普通（灰） */
+  const tierExtraTagType = (tag: string): TagTone => {
+    if (tag === '应季款') return 'primary'
+    return 'info'
+  }
+
+  /** 附加分层（后端固定中文）→ 文案 key */
+  const TIER_TAG_KEYS: Record<string, string> = {
+    过季下架款: 'tierOffSeason',
+    非应季爆款: 'tierOffSeasonHot',
+    应季款: 'tierInSeason'
+  }
+
+  const tierTagLabel = (tag: string) => {
+    const key = TIER_TAG_KEYS[tag]
+    return key ? t(`page.productList.${key}`) : tag
+  }
+
+  type TagTone = 'primary' | 'success' | 'warning' | 'info' | 'danger'
+
+  interface RowTagItem {
+    key: string
+    label: string
+    type?: TagTone
+    effect?: 'dark' | 'light' | 'plain'
+    /** 悬停提示（独占/保留显示设置人） */
+    tip?: string
+    /** 黑白朴素样式：白底、深色字、灰边（滞销款 / 非应季爆款 / 过季下架款 / 商品标签） */
+    bw?: boolean
+  }
+
+  /** 标签列最多展示 4 个，其余进悬浮预览 */
+  const ROW_TAG_VISIBLE = 4
+
+  /**
+   * 标签列展示顺序：独占 → 保留 → 销售分层（等级 + 附加分层）→ 商品标签。
+   * 超过 4 个的部分进悬浮预览，避免独占/保留与分层被商品标签挤出可视区。
+   */
+  const rowTagView = (row: ProductListVO): { shown: RowTagItem[]; hidden: RowTagItem[] } => {
+    const items: RowTagItem[] = []
+    if (row.exclusive) {
+      items.push({
+        key: 'exclusive',
+        label: lockLabel(row.exclusive),
+        type: 'danger',
+        effect: 'dark',
+        tip: t('page.productList.lockOwner', { name: row.exclusive.creator })
+      })
+    }
+    ;(row.reserved || []).forEach((item, index) => {
+      items.push({
+        key: `reserved-${item.creator}-${index}`,
+        label: lockLabel(item),
+        type: 'warning',
+        effect: 'plain',
+        tip: t('page.productList.lockOwner', { name: item.creator })
+      })
+    })
+    if (row.salesTier?.tier) {
+      items.push({
+        key: 'tier',
+        label: tierLabel(row.salesTier.tier),
+        type: tierTagType(row.salesTier.tier),
+        effect: 'light',
+        bw: row.salesTier.tier === 5
+      })
+    }
+    for (const tag of row.salesTier?.tags || []) {
+      items.push({
+        key: `tier-${tag}`,
+        label: tierTagLabel(tag),
+        type: tierExtraTagType(tag),
+        effect: 'plain',
+        bw: tag !== '应季款'
+      })
+    }
+    for (const tag of row.product?.tags || []) {
+      items.push({ key: `tag-${tag}`, label: tag, type: 'info', bw: true })
+    }
+    return {
+      shown: items.slice(0, ROW_TAG_VISIBLE),
+      hidden: items.slice(ROW_TAG_VISIBLE)
+    }
+  }
+
+  /** 上次计算分层的时间（工具栏与弹窗展示） */
+  const salesTierLastCalcAt = ref<string | null>(null)
+  const salesTierLastTotal = ref(0)
+  const salesTierLastCalcText = computed(() => {
+    if (!salesTierLastCalcAt.value) return ''
+    return t('page.productList.salesTierLastCalcShort', {
+      time: formatDateTime(salesTierLastCalcAt.value)
+    })
+  })
+
+  const loadSalesTierStatus = async () => {
+    try {
+      const status = await fetchProductSalesTierStatus()
+      salesTierLastCalcAt.value = status?.lastCalcAt || null
+      salesTierLastTotal.value = status?.total || 0
+    } catch {
+      // 状态获取失败不影响列表使用
+    }
+  }
+
+  const openSalesTierCalc = () => {
+    salesTierVisible.value = true
+    loadSalesTierStatus()
+  }
+
+  const confirmSalesTierCalc = async () => {
+    salesTierCalc.value = true
+    try {
+      const result = await calcProductSalesTier()
+      const counts = result.tierCounts || {}
+      ElMessage.success(
+        t('page.productList.salesTierDone', {
+          total: result.total ?? 0,
+          t1: counts[1] ?? 0,
+          t2: counts[2] ?? 0,
+          t3: counts[3] ?? 0,
+          t4: counts[4] ?? 0,
+          t5: counts[5] ?? 0
+        })
+      )
+      salesTierVisible.value = false
+      salesTierLastCalcAt.value = result.calcAt || new Date().toISOString()
+      salesTierLastTotal.value = result.total ?? 0
+      await loadList()
+    } catch (e: any) {
+      ElMessage.error(e?.message || t('page.productList.salesTierFailed'))
+    } finally {
+      salesTierCalc.value = false
+    }
+  }
+
+  // ====================== 独占款 / 保留款 ======================
+
+  const lockVisible = ref(false)
+  const lockLoading = ref(false)
+  const lockSaving = ref(false)
+  const lockRow = ref<ProductListVO | null>(null)
+  const lockPlatforms = ref<string[]>([])
+  const lockLockedPlatform = ref<string | null>(null)
+  /** 是否被管理员授权平台；未授权不能设置独占 / 保留（超管始终为 true） */
+  const lockCanSet = ref(true)
+  const lockForm = reactive<{ kind: 'exclusive' | 'reserved'; platform: string }>({
+    kind: 'reserved',
+    platform: ''
+  })
+
+  /** 批量设置独占 / 保留 */
+  const batchLockVisible = ref(false)
+  const batchLockSaving = ref(false)
+  const batchLockForm = reactive<{
+    action: 'set' | 'remove'
+    kind: 'exclusive' | 'reserved'
+    platform: string
+  }>({
+    action: 'set',
+    kind: 'reserved',
+    platform: ''
+  })
+
+  const lockLabel = (tag: ProductLockTagVO) =>
+    tag.kind === 'exclusive'
+      ? t('page.productList.lockExclusiveTag', { platform: tag.platform })
+      : t('page.productList.lockReservedTag', { platform: tag.platform })
+
+  /** 只能取消自己的独占 / 保留标签 */
+  const isMyLock = (tag: ProductLockTagVO) => tag.creator === userStore.info?.userName
+
+  const loadLockPlatforms = async () => {
+    const res = await fetchProductLockPlatforms()
+    lockPlatforms.value = res?.platforms?.length ? res.platforms : []
+    lockLockedPlatform.value = res?.lockedPlatform || null
+    lockCanSet.value = res?.canSet !== false
+    if (lockLockedPlatform.value) return lockLockedPlatform.value
+    return lockPlatforms.value[0] || ''
+  }
+
+  const openLock = async (row: ProductListVO) => {
+    lockRow.value = row
+    lockForm.kind = row.exclusive && isMyLock(row.exclusive) ? 'exclusive' : 'reserved'
+    lockForm.platform = row.exclusive?.platform || row.reserved?.[0]?.platform || ''
+    lockVisible.value = true
+    lockLoading.value = true
+    try {
+      const first = await loadLockPlatforms()
+      // 被授权平台时只能用该平台，不能自行输入
+      if (lockLockedPlatform.value) lockForm.platform = lockLockedPlatform.value
+      else if (!lockForm.platform) lockForm.platform = first
+    } catch (e: any) {
+      ElMessage.error(e?.message || t('page.productList.lockPlatformFailed'))
+    } finally {
+      lockLoading.value = false
+    }
+  }
+
+  const openBatchLock = async () => {
+    if (!selectedProducts.value.length) return
+    batchLockForm.action = 'set'
+    batchLockForm.kind = 'reserved'
+    batchLockForm.platform = ''
+    batchLockVisible.value = true
+    try {
+      const first = await loadLockPlatforms()
+      if (lockLockedPlatform.value) batchLockForm.platform = lockLockedPlatform.value
+      else if (!batchLockForm.platform) batchLockForm.platform = first
+    } catch (e: any) {
+      ElMessage.error(e?.message || t('page.productList.lockPlatformFailed'))
+    }
+  }
+
+  const submitBatchLock = async () => {
+    const removing = batchLockForm.action === 'remove'
+    const platform = batchLockForm.platform || lockLockedPlatform.value || ''
+    if (!removing && !platform) {
+      ElMessage.warning(t('page.productList.lockPlatformRequired'))
+      return
+    }
+    const osns = selectedProducts.value.map((r) => r.product.osn).filter(Boolean)
+    if (!osns.length) return
+    batchLockSaving.value = true
+    try {
+      const res = await batchSetProductLock({
+        osns,
+        kind: batchLockForm.kind,
+        action: batchLockForm.action,
+        platform: removing ? undefined : platform
+      })
+      const success = res?.successCount ?? 0
+      const failures = res?.failures || []
+      if (failures.length) {
+        ElMessage.warning(
+          t('page.productList.batchLockPartial', { success, failed: failures.length })
+        )
+        ElMessageBox.alert(
+          failures
+            .slice(0, 10)
+            .map((f) => `${f.osn}：${f.reason}`)
+            .join('\n'),
+          t('page.productList.batchLockFailedTitle'),
+          { type: 'warning', customStyle: { whiteSpace: 'pre-line' } }
+        )
+      } else {
+        ElMessage.success(
+          removing
+            ? t('page.productList.batchLockRemoved', { count: success })
+            : t('page.productList.batchLockDone', { count: success })
+        )
+      }
+      batchLockVisible.value = false
+      await loadList()
+    } catch (e: any) {
+      ElMessage.error(e?.message || t('page.productList.lockSaveFailed'))
+    } finally {
+      batchLockSaving.value = false
+    }
+  }
+
+  const refreshLockRow = async (osn: string) => {
+    await loadList()
+    const found = rows.value.find((r) => r.product.osn === osn)
+    if (found) lockRow.value = found
+  }
+
+  const saveLock = async () => {
+    if (!lockRow.value) return
+    const osn = lockRow.value.product.osn
+    const platform = lockForm.platform || lockLockedPlatform.value || ''
+    if (!platform) {
+      ElMessage.warning(t('page.productList.lockPlatformRequired'))
+      return
+    }
+    lockSaving.value = true
+    try {
+      if (lockForm.kind === 'exclusive') await setProductExclusive({ osn, platform })
+      else await setProductReserved({ osn, platform })
+      ElMessage.success(t('page.productList.lockSaved'))
+      await refreshLockRow(osn)
+    } catch (e: any) {
+      ElMessage.error(e?.message || t('page.productList.lockSaveFailed'))
+    } finally {
+      lockSaving.value = false
+    }
+  }
+
+  const removeExclusive = async () => {
+    if (!lockRow.value) return
+    const osn = lockRow.value.product.osn
+    try {
+      await cancelProductExclusive(osn)
+      ElMessage.success(t('page.productList.lockCancelDone'))
+      await refreshLockRow(osn)
+    } catch (e: any) {
+      ElMessage.error(e?.message || t('page.productList.lockCancelFailed'))
+    }
+  }
+
+  const removeReserved = async () => {
+    if (!lockRow.value) return
+    const osn = lockRow.value.product.osn
+    try {
+      await cancelProductReserved(osn)
+      ElMessage.success(t('page.productList.lockCancelDone'))
+      await refreshLockRow(osn)
+    } catch (e: any) {
+      ElMessage.error(e?.message || t('page.productList.lockCancelFailed'))
+    }
+  }
+
   const loadAikucunStatus = async () => {
     try {
       const s = await fetchAikucunStatus()
@@ -1403,7 +2134,10 @@
     if (s.supplier?.length) out.supplier = s.supplier
     if (s.supplierCode?.length) out.supplierCode = s.supplierCode
     if (s.tags?.length) out.tags = s.tags
-    if (s.status !== undefined && s.status !== null && s.status !== '') out.status = s.status
+    if (s.salesTier?.length) out.salesTier = s.salesTier
+    if (s.exclusivePlatform?.length) out.exclusivePlatform = s.exclusivePlatform
+    if (s.reservedPlatform?.length) out.reservedPlatform = s.reservedPlatform
+    if (s.seasons?.length) out.seasons = s.seasons
     if (s.aikucunUploaded !== undefined && s.aikucunUploaded !== null && s.aikucunUploaded !== '') {
       out.aikucunUploaded = s.aikucunUploaded
     }
@@ -1453,8 +2187,29 @@
 
   const onReset = () => {
     searchForm.value = createEmptySearch()
+    sortState.value = null
     pageNum.value = 1
     nextTick(recomputeTable)
+    loadList()
+  }
+
+  /** 表头排序：仅数字维度走服务端排序，取消排序回到默认 id 倒序 */
+  const onSortChange = ({
+    prop,
+    order
+  }: {
+    prop: string
+    order: 'ascending' | 'descending' | null
+  }) => {
+    if (!prop || !order) {
+      sortState.value = null
+    } else {
+      sortState.value = {
+        field: prop,
+        order: order === 'ascending' ? 'asc' : 'desc'
+      }
+    }
+    pageNum.value = 1
     loadList()
   }
 
@@ -1570,6 +2325,7 @@
     pageStaleStore.clear(PAGE_STALE_KEYS.productList)
     loadList()
     loadFilterOptions()
+    loadSalesTierStatus()
     taskPanelRef.value?.load()
     loadAikucunStatus()
   })

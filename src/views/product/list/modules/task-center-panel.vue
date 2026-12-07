@@ -106,7 +106,9 @@
               <span class="task-item__type">{{
                 task.taskType === 'EXCEL'
                   ? $t('page.productTaskCenter.excelType')
-                  : $t('page.productTaskCenter.imageZipPackage')
+                  : task.taskType === 'OFFERING'
+                    ? $t('page.productTaskCenter.offeringType')
+                    : $t('page.productTaskCenter.imageZipPackage')
               }}</span>
               <span class="task-item__time">{{ task.createTime }}</span>
             </div>

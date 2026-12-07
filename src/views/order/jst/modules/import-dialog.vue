@@ -50,6 +50,7 @@
       :stroke-width="6"
       :status="percent === 100 ? 'success' : ''"
     />
+    <div v-if="uploading || percent > 0" class="upload-phase">{{ phaseText }}</div>
 
     <div class="uploader-proxy">
       <ChunkUploader
@@ -57,6 +58,7 @@
         biz-type="archive/excel"
         accept=".xlsx"
         :disabled="submitting"
+        @phase="onPhase"
         @progress="onProgress"
         @success="onUploaded"
         @error="onError"
@@ -76,6 +78,7 @@
   import { Document, UploadFilled } from '@element-plus/icons-vue'
   import { useI18n } from 'vue-i18n'
   import ChunkUploader from '@/components/ChunkUploader/index.vue'
+  import type { ChunkUploadPhase } from '@/utils/chunkUpload'
   import { downloadJstOrderTemplate, submitJstOrderImportTask } from '@/api/order'
 
   const props = defineProps<{ visible: boolean }>()
@@ -148,6 +151,8 @@
     picked.value = { name: file.name, size: file.size }
     uploading.value = true
     percent.value = 0
+    phase.value = 'hashing'
+    hashPercent.value = 0
     try {
       await uploaderRef.value?.upload(file)
     } catch {
@@ -157,6 +162,22 @@
 
   const onProgress = (p: number) => {
     percent.value = p
+  }
+
+  /** 上传阶段：计算 MD5 / 上传分片 / 合并校验 */
+  const phase = ref<ChunkUploadPhase>('hashing')
+  const hashPercent = ref(0)
+  const phaseText = computed(() => {
+    if (phase.value === 'hashing') {
+      return t('page.common.uploadHashing', { percent: hashPercent.value })
+    }
+    if (phase.value === 'merging') return t('page.common.uploadMerging')
+    return t('page.common.uploadingPercent', { percent: percent.value })
+  })
+
+  const onPhase = (p: ChunkUploadPhase, hp: number) => {
+    phase.value = p
+    hashPercent.value = hp
   }
 
   const onUploaded = async (res: { key: string; fileName: string }) => {
@@ -273,6 +294,12 @@
 
   .upload-progress {
     margin-top: 12px;
+  }
+
+  .upload-phase {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 
   .uploader-proxy {

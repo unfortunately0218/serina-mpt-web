@@ -10,13 +10,15 @@
       {{ buttonText }}
     </ElButton>
 
-    <ElProgress
-      v-if="uploading || percent > 0"
-      class="chunk-uploader__progress"
-      :percentage="percent"
-      :stroke-width="6"
-      :status="percent === 100 ? 'success' : ''"
-    />
+    <div v-if="uploading || percent > 0" class="chunk-uploader__status">
+      <ElProgress
+        class="chunk-uploader__progress"
+        :percentage="percent"
+        :stroke-width="6"
+        :status="percent === 100 ? 'success' : ''"
+      />
+      <span class="chunk-uploader__phase">{{ phaseText }}</span>
+    </div>
 
     <input
       ref="inputRef"
@@ -30,7 +32,13 @@
 
 <script setup lang="ts">
   import { ElButton, ElProgress } from 'element-plus'
-  import { uploadByChunks, ChunkAbortedError, type ChunkUploadResult } from '@/utils/chunkUpload'
+  import { useI18n } from 'vue-i18n'
+  import {
+    uploadByChunks,
+    ChunkAbortedError,
+    type ChunkUploadPhase,
+    type ChunkUploadResult
+  } from '@/utils/chunkUpload'
 
   /**
    * 通用分片上传组件
@@ -67,14 +75,27 @@
 
   const emit = defineEmits<{
     (e: 'progress', percent: number): void
+    (e: 'phase', phase: ChunkUploadPhase, percent: number): void
     (e: 'success', result: ChunkUploadResult): void
     (e: 'error', err: Error): void
   }>()
 
+  const { t } = useI18n()
   const inputRef = ref<HTMLInputElement>()
   const uploading = ref(false)
   const percent = ref(0)
+  const phase = ref<ChunkUploadPhase>('hashing')
+  const phasePercent = ref(0)
   const signal = { aborted: false }
+
+  /** 阶段文案：计算 MD5 → 上传中 → 合并校验 */
+  const phaseText = computed(() => {
+    if (phase.value === 'hashing') {
+      return t('page.common.uploadHashing', { percent: phasePercent.value })
+    }
+    if (phase.value === 'merging') return t('page.common.uploadMerging')
+    return t('page.common.uploadingPercent', { percent: percent.value })
+  })
 
   const triggerPick = () => {
     inputRef.value?.click()
@@ -92,12 +113,19 @@
   const upload = async (file: File): Promise<ChunkUploadResult> => {
     uploading.value = true
     percent.value = 0
+    phase.value = 'hashing'
+    phasePercent.value = 0
     signal.aborted = false
     try {
       const result = await uploadByChunks(file, {
         bizType: props.bizType || undefined,
         chunkSize: props.chunkSize,
         signal,
+        onPhase: (p, hashPercent) => {
+          phase.value = p
+          phasePercent.value = hashPercent ?? 0
+          emit('phase', p, hashPercent ?? 0)
+        },
         onProgress: (p) => {
           percent.value = p
           emit('progress', p)
@@ -132,8 +160,20 @@
       display: none;
     }
 
+    &__status {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
     &__progress {
       width: 180px;
+    }
+
+    &__phase {
+      font-size: 12px;
+      color: var(--el-text-color-secondary);
+      white-space: nowrap;
     }
   }
 </style>

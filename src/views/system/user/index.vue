@@ -46,6 +46,38 @@
         :user-data="currentRow"
         @success="refreshData"
       />
+
+      <!-- 分配独占 / 保留平台 -->
+      <ElDialog
+        v-model="grantVisible"
+        :title="$t('page.systemUser.assignLockPlatform')"
+        width="420px"
+        align-center
+        destroy-on-close
+      >
+        <ElForm label-width="90px">
+          <ElFormItem :label="$t('page.systemDialog.username')">
+            <span>{{ currentRow?.username }}</span>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.systemUser.lockPlatform')">
+            <ElSelect
+              v-model="grantForm.platform"
+              class="w-full"
+              clearable
+              :placeholder="$t('page.systemUser.lockPlatformNone')"
+            >
+              <ElOption v-for="p in grantOptions" :key="p" :label="p" :value="p" />
+            </ElSelect>
+          </ElFormItem>
+        </ElForm>
+        <div class="grant-tip">{{ $t('page.systemUser.lockPlatformTip') }}</div>
+        <template #footer>
+          <ElButton @click="grantVisible = false">{{ $t('page.common.cancel') }}</ElButton>
+          <ElButton type="primary" :loading="grantSaving" @click="saveGrant">
+            {{ $t('page.common.confirm') }}
+          </ElButton>
+        </template>
+      </ElDialog>
     </ElCard>
   </div>
 </template>
@@ -57,6 +89,11 @@
   import { useUserStore } from '@/store/modules/user'
   import { usePermission } from '@/hooks/core/usePermission'
   import { fetchUserPage, deleteUser, updateUserStatus, resetUserPassword } from '@/api/user'
+  import {
+    fetchProductLockGrants,
+    fetchProductLockGrantOptions,
+    saveProductLockGrant
+  } from '@/api/product'
   import UserSearch from './modules/user-search.vue'
   import UserDialog from './modules/user-dialog.vue'
   import UserAssignRolesDialog from './modules/user-assign-roles-dialog.vue'
@@ -146,6 +183,17 @@
           width: 110
         },
         {
+          prop: 'lockPlatform',
+          label: t('page.systemUser.lockPlatform'),
+          width: 130,
+          formatter: (row: UserPageItem) => {
+            const platform = grantMap.value[row.username] || (row as any).lockPlatform
+            if (!platform)
+              return h('span', { class: 'text-gray-400' }, t('page.productList.lockNone'))
+            return h(ElTag, { type: 'warning', effect: 'plain' }, () => platform)
+          }
+        },
+        {
           prop: 'enabled',
           label: t('page.systemUser.enabledStatus'),
           width: 100,
@@ -177,6 +225,13 @@
                   key: 'assign',
                   label: t('page.systemUser.assignRoles'),
                   icon: 'ri:user-shared-line',
+                  auth: 'system:user:assign-role',
+                  disabled: !operable
+                },
+                {
+                  key: 'grantPlatform',
+                  label: t('page.systemUser.assignLockPlatform'),
+                  icon: 'ri:store-3-line',
                   auth: 'system:user:assign-role',
                   disabled: !operable
                 },
@@ -236,6 +291,9 @@
         currentRow.value = row
         assignVisible.value = true
         break
+      case 'grantPlatform':
+        openGrant(row)
+        break
       case 'resetPwd':
         handleResetPassword(row)
         break
@@ -290,4 +348,63 @@
       })
       .catch(() => {})
   }
+
+  // ====================== 独占 / 保留平台授权 ======================
+
+  /** username -> 被授权平台 */
+  const grantMap = ref<Record<string, string>>({})
+  const grantVisible = ref(false)
+  const grantSaving = ref(false)
+  const grantOptions = ref<string[]>([])
+  const grantForm = reactive<{ platform: string | null }>({ platform: null })
+
+  const loadGrants = async () => {
+    try {
+      const list = await fetchProductLockGrants()
+      const map: Record<string, string> = {}
+      ;(list || []).forEach((item) => {
+        if (item.username) map[item.username] = item.platform
+      })
+      grantMap.value = map
+      // 同步到行数据，保证表格单元格立即刷新
+      data.value.forEach((row) => {
+        ;(row as any).lockPlatform = map[row.username] || ''
+      })
+    } catch {
+      // 授权信息加载失败不影响用户列表
+    }
+  }
+
+  const openGrant = async (row: UserPageItem) => {
+    currentRow.value = row
+    grantForm.platform = grantMap.value[row.username] || null
+    grantVisible.value = true
+    if (!grantOptions.value.length) {
+      try {
+        grantOptions.value = (await fetchProductLockGrantOptions()) || []
+      } catch {
+        grantOptions.value = []
+      }
+    }
+  }
+
+  const saveGrant = async () => {
+    if (!currentRow.value) return
+    grantSaving.value = true
+    try {
+      await saveProductLockGrant({
+        username: currentRow.value.username,
+        platform: grantForm.platform || null
+      })
+      ElMessage.success(t('page.systemUser.grantLockPlatformDone'))
+      grantVisible.value = false
+      await loadGrants()
+    } catch (e: any) {
+      ElMessage.error(e?.message || t('page.systemUser.grantLockPlatformFailed'))
+    } finally {
+      grantSaving.value = false
+    }
+  }
+
+  onMounted(loadGrants)
 </script>

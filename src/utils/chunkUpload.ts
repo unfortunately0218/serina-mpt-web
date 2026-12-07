@@ -38,6 +38,9 @@ export interface ChunkUploadResult {
   instant: boolean
 }
 
+/** 上传阶段：切片计算整文件 MD5 → 传分片 → 服务端合并校验 */
+export type ChunkUploadPhase = 'hashing' | 'uploading' | 'merging'
+
 export interface ChunkUploadOptions {
   /** 业务类型：archive/excel、archive/zip、product-image 等 */
   bizType?: string
@@ -45,6 +48,8 @@ export interface ChunkUploadOptions {
   chunkSize?: number
   /** 进度回调（0~100） */
   onProgress?: (percent: number) => void
+  /** 阶段回调：hashing 带哈希进度，uploading 带上传进度，merging 无进度 */
+  onPhase?: (phase: ChunkUploadPhase, percent?: number) => void
   /** 取消信号：返回 true 时中止上传 */
   signal?: { aborted: boolean }
 }
@@ -86,7 +91,7 @@ export async function uploadByChunks(
   file: File,
   options: ChunkUploadOptions = {}
 ): Promise<ChunkUploadResult> {
-  const { bizType, onProgress, signal } = options
+  const { bizType, onProgress, onPhase, signal } = options
   let chunkSize = options.chunkSize || DEFAULT_CHUNK_SIZE
   if (chunkSize > MAX_CHUNK_SIZE) chunkSize = MAX_CHUNK_SIZE
 
@@ -97,6 +102,8 @@ export async function uploadByChunks(
   const chunks: Blob[] = []
   const chunkHashes: string[] = []
   const md5Algo = CryptoJS.algo.MD5.create()
+  let hashedBytes = 0
+  onPhase?.('hashing', 0)
 
   for (let i = 0; i < totalChunks; i += 1) {
     if (signal?.aborted) throw new ChunkAbortedError()
@@ -108,6 +115,8 @@ export async function uploadByChunks(
     const wordArray = arrayBufferToWordArray(buf)
     md5Algo.update(wordArray)
     chunkHashes.push(CryptoJS.MD5(wordArray).toString())
+    hashedBytes += blob.size
+    onPhase?.('hashing', Math.min(100, Math.round((hashedBytes / Math.max(1, fileSize)) * 100)))
   }
   const hash = md5Algo.finalize().toString()
 
@@ -123,6 +132,7 @@ export async function uploadByChunks(
 
   // 秒传命中：直接返回
   if (initRes.instant) {
+    onPhase?.('uploading', 100)
     onProgress?.(100)
     return {
       key: initRes.key || '',
@@ -145,7 +155,9 @@ export async function uploadByChunks(
 
   // 进度按已完成字节数估算（断点续传已含部分字节）
   const emitProgress = () => {
-    onProgress?.(Math.min(99, Math.round((uploadedBytes / safeTotalBytes) * 100)))
+    const percent = Math.min(99, Math.round((uploadedBytes / safeTotalBytes) * 100))
+    onPhase?.('uploading', percent)
+    onProgress?.(percent)
   }
   emitProgress()
 
@@ -175,12 +187,14 @@ export async function uploadByChunks(
   const workers = Array.from({ length: Math.min(CONCURRENCY, pending.length) }, () => worker())
   await Promise.all(workers)
 
-  // 4. 合并
+  // 4. 合并：服务端拼分片并复核整文件 MD5，大文件需要一点时间
   if (signal?.aborted) {
     await abortUpload(uploadId).catch(() => undefined)
     throw new ChunkAbortedError()
   }
+  onPhase?.('merging')
   const complete: UploadCompleteResponse = await completeUpload(uploadId)
+  onPhase?.('uploading', 100)
   onProgress?.(100)
 
   return {

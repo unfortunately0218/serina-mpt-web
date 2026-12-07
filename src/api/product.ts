@@ -59,6 +59,41 @@ export interface ProductSalesVO {
   platforms: PlatformSalesVO[]
 }
 
+/** 销售分层：一个款可同时命中多个分层 */
+export interface ProductSalesTierVO {
+  /** 销量分层：1-爆款 2-畅销款 3-平销款 4-动销款 5-滞销款 0-未计算 */
+  tier: number
+  tierName: string
+  /** 附加分层：过季下架款 / 非应季爆款 / 应季款 */
+  tags: string[]
+  /** 日销售（近 7 天销量 / 7） */
+  dailySales: number
+  salesQty7d: number
+  salesQty30d: number
+  calcAt?: string | null
+}
+
+/** 销售分层状态：上次计算时间与已计算款数 */
+export interface SalesTierStatusVO {
+  /** 上次计算时间，从未计算过为 null */
+  lastCalcAt?: string | null
+  /** 已计算分层结果的款数 */
+  total: number
+}
+
+/** 销售分层计算结果 */
+export interface SalesTierCalcVO {
+  total: number
+  /** 各销量分层命中款数，key 为分层名称 */
+  tierCounts: Record<string, number>
+  /** 各附加分层命中款数 */
+  tagCounts: Record<string, number>
+  /** 同时命中销量分层与附加分层的款数 */
+  multiTierCount: number
+  elapsedMs: number
+  calcAt?: string | null
+}
+
 /** 款内货号及对应 SKU 上架状态 */
 export interface MsnStatusVO {
   msn: string
@@ -104,7 +139,8 @@ export interface SkuPriceVO {
 }
 
 /** 商品列表项：商品 + 列表图 + 款内货号状态 + 销量 */
-export interface ProductListVO {  product: ProductEntity
+export interface ProductListVO {
+  product: ProductEntity
   listImage?: string | null
   /** 列表图缩略图地址（云端为官方图片处理，本地为后端压缩） */
   listThumb?: string | null
@@ -121,12 +157,60 @@ export interface ProductListVO {  product: ProductEntity
   /** 是否已上传到爱库存（实时比对，不落库） */
   aikucunUploaded: boolean
   sales?: ProductSalesVO
+  /** 销售分层（未计算时为 null） */
+  salesTier?: ProductSalesTierVO | null
   /** 款内各货号的含税成本 / 唯品会底价（货号维度） */
   msnPrices?: MsnPriceVO[]
   /** 款内全部 SKU 的四项价格（市场价/销售价/含税成本/唯品会底价，SKU 维度） */
   skuPrices?: SkuPriceVO[]
   /** 整款可用库存：云仓 + 箱及仓位（主仓、进货仓） */
   availableStock?: number
+  /** 独占标签（一个款至多一个） */
+  exclusive?: ProductLockTagVO | null
+  /** 保留标签（一个款可多个，不同用户各一个） */
+  reserved?: ProductLockTagVO[]
+}
+
+/** 独占 / 保留标签 */
+export interface ProductLockTagVO {
+  /** exclusive-独占，reserved-保留 */
+  kind: 'exclusive' | 'reserved'
+  /** 平台名称（唯品会 / 天猫 / 拼多多 / 爱库存） */
+  platform: string
+  /** 设置人 */
+  creator: string
+  createTime?: string | null
+}
+
+/** 款的独占 / 保留状态 */
+export interface ProductLockVO {
+  exclusive?: ProductLockTagVO | null
+  reserved: ProductLockTagVO[]
+}
+
+/** 当前用户可用的独占 / 保留平台（由管理员在用户管理中授权） */
+export interface ProductLockPlatformVO {
+  platforms: string[]
+  /** 被授权的平台，未授权为 null */
+  lockedPlatform?: string | null
+  /** 是否允许设置独占 / 保留（超管或被授权用户为 true） */
+  canSet?: boolean
+  /** 是否超级管理员 */
+  superAdmin?: boolean
+}
+
+/** 平台授权记录 */
+export interface ProductLockGrantVO {
+  username: string
+  platform: string
+  grantor?: string | null
+  updateTime?: string | null
+}
+
+/** 批量设置独占 / 保留的结果 */
+export interface ProductLockBatchResultVO {
+  successCount: number
+  failures: { osn: string; reason: string }[]
 }
 
 /** mybatis-plus 分页结构 */
@@ -207,6 +291,23 @@ export interface ProductListParams {
   aikucunUploaded?: boolean
   /** 商品标签（多值，同时包含全部所选标签） */
   tags?: string[]
+  /**
+   * 销售分层（多值取并集）：
+   * '1'-'5' 销量分层，'0' 未计算，其余为附加分层标签（过季下架款 / 非应季爆款 / 应季款）
+   */
+  salesTier?: string[]
+  /** 平台独占（多值取并集）：平台名称，或 'NONE' 表示未设置 */
+  exclusivePlatform?: string[]
+  /** 平台保留（多值取并集）：平台名称，或 'NONE' 表示未设置 */
+  reservedPlatform?: string[]
+  /** 季节（多值，如 2026冬，按款号推导） */
+  seasons?: string[]
+  /** 是否线下款（按唯品会款号前缀分仓判定） */
+  offlineStyle?: boolean
+  /** 服务端排序字段：marketPrice / salePrice / costPrice / floorPrice / stock / sales7d / sales30d / updateTime */
+  sortField?: string
+  /** 服务端排序方向：asc / desc */
+  sortOrder?: 'asc' | 'desc'
 }
 
 /** 商品创建 DTO（品牌名称由 brandSn 在品牌档案中带出） */
@@ -393,10 +494,31 @@ export function fetchProductList(params: ProductListParams) {
   })
 }
 
+/** 全量计算商品销售分层（用户确认标准后触发） */
+export function calcProductSalesTier() {
+  return request.post<SalesTierCalcVO>({
+    url: '/api/product/sales-tier/calc'
+  })
+}
+
+/** 销售分层状态：上次计算时间与已计算款数 */
+export function fetchProductSalesTierStatus() {
+  return request.get<SalesTierStatusVO>({
+    url: '/api/product/sales-tier/status'
+  })
+}
+
 /** 商品三级品类选项 */
 export function fetchProductCategories() {
   return request.get<string[]>({
     url: '/api/product/categories'
+  })
+}
+
+/** 商品季节选项（按款号推导，如 2026冬） */
+export function fetchProductSeasons() {
+  return request.get<string[]>({
+    url: '/api/product/seasons'
   })
 }
 
@@ -441,10 +563,19 @@ export interface ProductExportParams {
   supplier?: string[]
   supplierCode?: string[]
   status?: number
+  salesTier?: string[]
+  exclusivePlatform?: string[]
+  reservedPlatform?: string[]
+  /** 季节（多值，如 2026冬） */
+  seasons?: string[]
+  /** 是否线下款（按唯品会款号前缀分仓判定） */
+  offlineStyle?: boolean
+  /** 货盘表导出维度 key（仅 OFFERING 使用，为空导出全部维度） */
+  fields?: string[]
 }
 
 /** 导出类型：EXCEL-商品资料 / IMAGES-图片包 */
-export type ProductExportType = 'EXCEL' | 'IMAGES'
+export type ProductExportType = 'EXCEL' | 'IMAGES' | 'OFFERING'
 
 /** 商品导出任务提交参数 */
 export interface ProductExportTaskParams extends ProductExportParams {
@@ -495,6 +626,73 @@ export function downloadProductExportTask(id: number) {
   })
 }
 
+// ====================== 货盘表导出维度与方案 ======================
+
+/** 货盘表可选导出维度 */
+export interface OfferingField {
+  key: string
+  title: string
+  /** 分组：basic/platform/price/stock/sales */
+  group: string
+}
+
+/** 导出方案（服务器保存的维度组合） */
+export interface ProductExportScheme {
+  id: number
+  name: string
+  exportType: ProductExportType
+  fields: string[]
+  isDefault: boolean
+  createTime: string | null
+  updateTime: string | null
+}
+
+/** 导出方案保存请求 */
+export interface ProductExportSchemeSaveParams {
+  name: string
+  exportType?: ProductExportType
+  fields: string[]
+  isDefault?: boolean
+}
+
+/** 货盘表可选维度 */
+export function fetchOfferingFields() {
+  return request.get<OfferingField[]>({
+    url: '/api/product/export/offering/fields'
+  })
+}
+
+/** 当前用户的导出方案列表 */
+export function fetchExportSchemes(exportType: ProductExportType = 'OFFERING') {
+  return request.get<ProductExportScheme[]>({
+    url: '/api/product/export/schemes',
+    params: { exportType }
+  })
+}
+
+/** 新建导出方案 */
+export function createExportScheme(data: ProductExportSchemeSaveParams) {
+  return request.post<number>({
+    url: '/api/product/export/schemes',
+    data
+  })
+}
+
+/** 更新导出方案 */
+export function updateExportScheme(id: number, data: ProductExportSchemeSaveParams) {
+  return request.put<boolean>({
+    url: `/api/product/export/schemes/${id}`,
+    data
+  })
+}
+
+/** 删除导出方案 */
+export function deleteExportScheme(id: number) {
+  return request.del<boolean>({
+    url: `/api/product/export/schemes/${id}`
+  })
+}
+
 // ====================== 商品写操作 ======================
 
 /** 创建商品 */
@@ -537,6 +735,82 @@ export function batchPatchProducts(data: {
 }) {
   return request.put<number>({
     url: '/api/product/batch',
+    data
+  })
+}
+
+// ====================== 独占 / 保留 ======================
+
+/** 当前用户可用的独占/保留平台（首次设置后固定） */
+export function fetchProductLockPlatforms() {
+  return request.get<ProductLockPlatformVO>({
+    url: '/api/product/lock/platforms'
+  })
+}
+
+/** 设置独占款（一个款全局只能有一个独占标签） */
+export function setProductExclusive(data: { osn: string; platform: string }) {
+  return request.post<boolean>({
+    url: '/api/product/lock/exclusive',
+    data
+  })
+}
+
+/** 取消独占款（只能取消自己的） */
+export function cancelProductExclusive(osn: string) {
+  return request.del<boolean>({
+    url: '/api/product/lock/exclusive',
+    params: { osn }
+  })
+}
+
+/** 设置保留款（同一用户对同一款只保留一个标签） */
+export function setProductReserved(data: { osn: string; platform: string }) {
+  return request.post<boolean>({
+    url: '/api/product/lock/reserved',
+    data
+  })
+}
+
+/** 取消保留款（只能取消自己的） */
+export function cancelProductReserved(osn: string) {
+  return request.del<boolean>({
+    url: '/api/product/lock/reserved',
+    params: { osn }
+  })
+}
+
+/** 批量设置 / 移除独占、保留（逐条独立执行，返回失败明细） */
+export function batchSetProductLock(data: {
+  osns: string[]
+  kind: 'exclusive' | 'reserved'
+  action: 'set' | 'remove'
+  platform?: string
+}) {
+  return request.post<ProductLockBatchResultVO>({
+    url: '/api/product/lock/batch',
+    data
+  })
+}
+
+/** 全部平台授权记录（用户管理页） */
+export function fetchProductLockGrants() {
+  return request.get<ProductLockGrantVO[]>({
+    url: '/api/product/lock/grants'
+  })
+}
+
+/** 可授权的平台列表（系统预设平台） */
+export function fetchProductLockGrantOptions() {
+  return request.get<string[]>({
+    url: '/api/product/lock/grant-options'
+  })
+}
+
+/** 管理员给用户指定独占 / 保留平台（platform 为空表示取消授权） */
+export function saveProductLockGrant(data: { username: string; platform?: string | null }) {
+  return request.put<boolean>({
+    url: '/api/product/lock/grant',
     data
   })
 }
@@ -664,7 +938,9 @@ export function submitSupplierTask(key: string, fileName: string) {
 }
 
 /** 下载商品 Excel 导入模板；传 includeFiltered 时连带当前筛选商品预填数据行 */
-export function downloadProductExcelTemplate(params?: ProductListParams & { includeFiltered?: boolean }) {
+export function downloadProductExcelTemplate(
+  params?: ProductListParams & { includeFiltered?: boolean }
+) {
   return request.getBlob({
     url: '/api/product/import/excel/template',
     params,
