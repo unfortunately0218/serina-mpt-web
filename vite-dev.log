@@ -1,0 +1,38 @@
+
+> mpt-desktop@0.0.0 dev
+> vite --open
+
+🚀 API_URL = /
+🚀 VERSION = 2.0.0 Release
+
+  [32m[1mVITE[22m v7.1.7[39m  [2mready in [0m[1m8824[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m3006[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.0.101:[1m3006[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://172.21.48.1:[1m3006[22m/[39m
+  ➜  Vue DevTools: Open http://localhost:3006/__devtools__/ as a separate window
+  ➜  Vue DevTools: Press Alt(⌥)+Shift(⇧)+D in App to toggle the Vue DevTools
+[2m[32m  ➜[39m[22m[2m  press [22m[1mh + enter[22m[2m to show help[22m
+[2m09:48:33[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/site/info[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1135:18)
+    at afterConnectMultiple (node:net:1716:7)
+[2m09:48:33[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/profile/info[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1135:18)
+    at afterConnectMultiple (node:net:1716:7)
+[2m09:48:34[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/admin/operation-logs/page-view[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1135:18)
+    at afterConnectMultiple (node:net:1716:7)
+[2m10:00:21[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/views/product/edit/index.vue, /src/assets/styles/core/tailwind.css[22m
+[2m10:00:21[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/views/product/edit/index.vue, /src/assets/styles/core/tailwind.css[22m
+[2m10:00:25[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/views/product/edit/index.vue, /src/assets/styles/core/tailwind.css[22m
+[2m10:03:03[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/monitor/overview[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1135:18)
+    at afterConnectMultiple (node:net:1716:7)
+[2m10:04:03[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/monitor/overview[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1135:18)
+    at afterConnectMultiple (node:net:1716:7)
