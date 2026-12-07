@@ -2,40 +2,49 @@
 
 MPTS 电商运营中台的桌面端管理界面，配套服务端 `mpts-server`。覆盖商品、库存与断货预估、订单、经营分析、对账、平台日报、系统权限与运行监控。
 
-| 项 | 内容 |
-| --- | --- |
-| 技术栈 | Vue 3.5 + TypeScript 5.6 + Vite 7 + Element Plus 2.11 |
-| 其他 | Tailwind CSS、Pinia（持久化）、Vue Router、Vue I18n、ECharts、wangEditor |
-| 包管理器 | pnpm（仓库含 `pnpm-lock.yaml`） |
-| 版本 | 1.3.2（`.env` 的 `VITE_VERSION`，页脚展示） |
-| UI 基座 | Art Design Pro（MIT，见 `LICENSE`），已做整体视觉重构与业务开发 |
+## 技术栈
 
-## 页面结构
+| 类别 | 技术 |
+|------|------|
+| 框架 | Vue 3.5 + TypeScript 5.6 + Vite 7 |
+| UI 组件库 | Element Plus 2.11 |
+| 样式 | Tailwind CSS |
+| 状态管理 | Pinia（持久化） |
+| 路由 | Vue Router |
+| 国际化 | Vue I18n |
+| 图表 | ECharts |
+| 富文本 | wangEditor |
+| 包管理器 | pnpm |
 
-| 目录 | 说明 |
-| --- | --- |
-| `dashboard/console` | 工作台 |
-| `dashboard/inventory` | 库存看板：主仓 / 进货仓 / 云仓构成、分仓分布、断货风险 TOP |
-| `product/` | 商品列表、商品编辑、唯品会价格体系、资质、品牌 |
-| `inventory/` | 箱库存、云仓库存、断货预估 |
-| `order/` | 订单列表、聚水潭订单、爱库存订单、收银台 |
-| `ecommerce/` | 电商日报、天猫 / 拼多多 / 单店日报、店铺目标、平台时间线、站外销售明细 |
-| `compass/` | 销售分析、销售明细、款式监控、活动计划、分仓前缀配置 |
-| `offline-recon` | 线下对账 |
-| `aikucun-sales` | 爱库存销售 |
-| `monitor/service` | 服务监控：运行概览、Redis 键值、接口统计、线程、日志 |
-| `system/` | 用户、角色权限、系统配置、操作日志、个人中心 |
+- **版本**：1.3.2（`.env` 的 `VITE_VERSION`，页脚展示）
+- **UI 基座**：Art Design Pro（MIT，见 `LICENSE`），已做整体视觉重构与业务开发
 
-## 目录结构
+## 功能模块
+
+| 模块 | 说明 |
+|------|------|
+| 工作台 | `dashboard/console` |
+| 库存看板 | 主仓 / 进货仓 / 云仓构成、分仓分布、断货风险 TOP |
+| 商品管理 | 商品列表、商品编辑、唯品会价格体系、资质、品牌 |
+| 库存管理 | 箱库存、云仓库存、断货预估 |
+| 订单管理 | 订单列表、聚水潭订单、爱库存订单、收银台 |
+| 电商日报 | 天猫 / 拼多多 / 单店日报、店铺目标、平台时间线、站外销售明细 |
+| 销售分析 | 销售明细、款式监控、活动计划、分仓前缀配置 |
+| 线下对账 | 线下对账相关业务 |
+| 爱库存销售 | 爱库存销售数据展示 |
+| 服务监控 | 运行概览、Redis 键值、接口统计、线程、日志 |
+| 系统管理 | 用户、角色权限、系统配置、操作日志、个人中心 |
+
+## 项目结构
 
 ```
 src
 ├── api/            # 按业务域拆分的接口封装
-├── components/     # 通用组件，business/ 下为业务组件（如 compressed-image）
+├── components/     # 通用组件，business/ 下为业务组件
 ├── router/         # 路由与菜单模块，modules/*.ts 按业务域拆分
-├── locales/        # 国际化词条（langs/zh.json、en.json、pages/*.json）
+├── locales/        # 国际化词条
 ├── store/          # Pinia store
-├── utils/          # http、asset、image-compress、表格与格式化工具
+├── utils/          # 工具函数（http、图片压缩、表格等）
 ├── views/          # 页面，按业务域分目录
 └── styles/         # 全局样式与主题变量
 ```
@@ -45,44 +54,50 @@ src
 ```bash
 # Node 20+，使用 pnpm
 pnpm install
-pnpm dev          # 开发服务器，默认 http://localhost:3006 并自动打开浏览器
-pnpm build        # vue-tsc 类型检查 + 生产构建
+pnpm dev          # 开发服务器，默认 http://localhost:3006
+pnpm build        # 类型检查 + 生产构建
 pnpm serve        # 预览构建产物
-pnpm check:vue-size   # 单文件组件行数检查，超过 600 行会被列出
+pnpm check:vue-size   # 单文件组件行数检查
 ```
 
-开发态由 Vite 代理转发接口：`VITE_API_URL=/` 时，`/api` 请求代理到 `VITE_API_PROXY_URL`（默认 `http://localhost:7192`，即服务端 dev 端口）。
+开发态由 Vite 代理转发接口：`/api` 请求代理到服务端端口。
 
 ## 环境变量
 
-`.env`（通用）
+### 通用配置 (.env)
 
 | 变量 | 说明 | 默认值 |
-| --- | --- | --- |
+|------|------|--------|
 | `VITE_VERSION` | 页脚版本号 | `1.3.2 Release` |
 | `VITE_PORT` | 开发端口 | `3006` |
 | `VITE_BASE_URL` | 部署基础路径 | `/` |
 | `VITE_ACCESS_MODE` | 权限模式（`frontend` / `backend`） | `frontend` |
 | `VITE_WITH_CREDENTIALS` | 跨域是否携带 Cookie | `true` |
-| `VITE_OPEN_ROUTE_INFO` | 是否输出路由信息 | `false` |
-| `VITE_LOCK_ENCRYPT_KEY` | 锁屏密码本地加密密钥 | — |
 
-`.env.development`：`VITE_API_URL`、`VITE_API_PROXY_URL`、`VITE_DROP_CONSOLE`。
-`.env.production`：内网 / 公网两套 `VITE_API_URL`、`VITE_BASE_URL`，构建时按部署网络选择。
+### 开发环境 (.env.development)
+
+- `VITE_API_URL`：接口基础地址
+- `VITE_API_PROXY_URL`：开发代理目标地址
+- `VITE_DROP_CONSOLE`：是否移除 console
+
+### 生产环境 (.env.production)
+
+- 内网 / 公网两套 `VITE_API_URL`、`VITE_BASE_URL`
 
 ## 开发约定
 
-- 接口统一走 `src/utils/http`：自动注入 `X-Header-A`、`X-Header-Key`（`md5(当天 yyyyMMdd)`）与 `Authorization`；访问令牌过期自动用刷新令牌续期并重放原请求。
-- 菜单由服务端下发，`src/router/modules/*.ts` 负责路由与组件映射；新增页面需同步补服务端 `menuPermissionSeeds` 与本端 `locales` 菜单文案（中英文两份）。
-- 图片展示优先用 `components/business/compressed-image.vue`，由 `utils/image-compress.ts` 在 canvas 上按容器尺寸压缩后再渲染，避免列表直接加载原图；预览仍用原图。
-- 新增单文件组件控制在 600 行以内，超出拆分子组件，提交前跑 `pnpm check:vue-size`。
+- **接口请求**：统一走 `src/utils/http`，自动注入认证头与签名
+- **菜单配置**：由服务端下发，新增页面需同步补服务端菜单配置与国际化文案
+- **图片处理**：优先用 `compressed-image` 组件，按容器尺寸压缩后展示
+- **组件规范**：单文件组件控制在 600 行以内，超出需拆分子组件
 
 ## 部署
 
-1. `pnpm build` 产出 `dist/`，静态文件交由 Nginx 托管。
-2. 路由为 history 模式：`try_files $uri $uri/ /index.html`；`VITE_BASE_URL` 与 Nginx `location` 保持一致。
-3. 接口地址通过 `.env.production` 或构建时环境变量注入，不要把内网地址打进对外产物。
+1. 执行 `pnpm build` 产出 `dist/` 目录
+2. 静态文件交由 Nginx 托管，配置 `try_files $uri $uri/ /index.html`
+3. 确保 `VITE_BASE_URL` 与 Nginx `location` 路径一致
+4. 接口地址通过环境变量注入，避免将内网地址打入对外产物
 
-## 声明
+## 许可证
 
-界面基座来自 [Art Design Pro](https://github.com/Daymychen/art-design-pro)（MIT License）。本项目保留其 `LICENSE` 与版权声明，并在其之上完成视觉重构、业务组件与页面开发。
+界面基座来自 [Art Design Pro](https://github.com/Daymychen/art-design-pro)（MIT License）。本项目保留其 `LICENSE` 与版权声明。
