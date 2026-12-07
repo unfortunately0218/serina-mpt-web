@@ -1,0 +1,216 @@
+import request from '@/utils/http'
+
+/**
+ * 清仓计划 API
+ * 对接 /api/product/clearance/**
+ */
+
+export interface ClearanceApprover {
+  username: string
+  nickname: string
+}
+
+export interface ClearancePlan {
+  id: number
+  name: string
+  /** 0-草稿 1-审批中 2-待推进 3-已推进 */
+  status: number
+  remark: string
+  creator: string
+  creatorId?: number | null
+  approvers: ClearanceApprover[]
+  styleCount: number
+  approvedCount: number
+  rejectedCount: number
+  pendingCount: number
+  /** 计划内款的总库存（主仓+进货仓+天猫仓+云仓） */
+  stockQty?: number
+  canEdit: boolean
+  canSubmit: boolean
+  /** 审批中且为创建者本人 */
+  canWithdraw: boolean
+  canStart: boolean
+  /** 任何状态都可删除，入口由删除权限控制 */
+  canDelete: boolean
+  canApprove: boolean
+  createTime?: string | null
+  submitTime?: string | null
+  startTime?: string | null
+}
+
+export interface ClearanceStyle {
+  id: number
+  planId: number
+  osn: string
+  styleName: string
+  msn?: string | null
+  category: string
+  brandSn: string
+  brandName: string
+  /** 供应商 */
+  supplier: string
+  supplierCode: string
+  /** 季节（按款号推导） */
+  season: string
+  tags: string[]
+  /** 封面图 */
+  imageUrl?: string | null
+  thumbUrl?: string | null
+  marketPrice: number
+  salePrice: number
+  /** 0-待审批 1-允许清仓 2-不允许清仓 */
+  status: number
+  /** 款的总库存（主仓+进货仓+天猫仓+云仓） */
+  stockQty: number
+  /** 有库存的颜色及库存数 */
+  colors: ClearanceStyleColor[]
+  /** 各审批人审批记录 */
+  approvals: ClearanceStyleApproval[]
+  approver?: string | null
+  approveRemark: string
+  approveTime?: string | null
+}
+
+export interface ClearanceStyleColor {
+  color: string
+  stock: number
+}
+
+export interface ClearanceStyleApproval {
+  username: string
+  nickname: string
+  approved: boolean
+  remark: string
+  approveTime?: string | null
+}
+
+export interface ClearancePlanDetail {
+  plan: ClearancePlan
+  styles: ClearanceStyle[]
+}
+
+export interface ClearanceStyleOption {
+  osn: string
+  styleName: string
+  msn?: string | null
+  category: string
+  imageUrl?: string | null
+  thumbUrl?: string | null
+  exclusivePlatform?: string | null
+  reservedPlatforms: string[]
+  activePlanName?: string | null
+  selectable: boolean
+  disabledReason: string
+}
+
+export interface ClearancePlanSaveBody {
+  name: string
+  remark: string
+  approverUsernames: string[]
+  osns: string[]
+}
+
+export interface ClearancePlanQuery {
+  pageNum: number
+  pageSize: number
+  keyword?: string
+  status?: number
+}
+
+export function fetchClearancePlans(params: ClearancePlanQuery) {
+  return request.get<Api.Common.PaginatedResponse<ClearancePlan>>({
+    url: '/api/product/clearance/plans',
+    params
+  })
+}
+
+export function fetchClearancePlanDetail(id: number) {
+  return request.get<ClearancePlanDetail>({
+    url: `/api/product/clearance/plans/${id}`
+  })
+}
+
+export function createClearancePlan(data: ClearancePlanSaveBody) {
+  return request.post<number>({
+    url: '/api/product/clearance/plans',
+    data
+  })
+}
+
+export function updateClearancePlan(id: number, data: ClearancePlanSaveBody) {
+  return request.put<boolean>({
+    url: `/api/product/clearance/plans/${id}`,
+    data
+  })
+}
+
+export function submitClearancePlan(id: number) {
+  return request.post<boolean>({
+    url: `/api/product/clearance/plans/${id}/submit`
+  })
+}
+
+export function withdrawClearancePlan(id: number) {
+  return request.post<boolean>({
+    url: `/api/product/clearance/plans/${id}/withdraw`
+  })
+}
+
+export function startClearancePlan(id: number) {
+  return request.post<boolean>({
+    url: `/api/product/clearance/plans/${id}/start`
+  })
+}
+
+export function deleteClearancePlan(id: number) {
+  return request.del<boolean>({
+    url: `/api/product/clearance/plans/${id}`
+  })
+}
+
+export function approveClearanceStyle(id: number, data: { approved: boolean; remark: string }) {
+  return request.post<boolean>({
+    url: `/api/product/clearance/styles/${id}/approve`,
+    data
+  })
+}
+
+/** 批量审批计划内款式，返回实际审批款数 */
+export function approveClearanceStylesBatch(
+  planId: number,
+  data: { styleIds: number[]; approved: boolean; remark: string }
+) {
+  return request.post<number>({
+    url: `/api/product/clearance/plans/${planId}/approve-batch`,
+    data
+  })
+}
+
+export function fetchClearanceStyleOptions(params: {
+  pageNum: number
+  pageSize: number
+  keyword?: string
+  /** 款号批量搜索：逐项模糊匹配 */
+  osn?: string[]
+  /** 货号批量搜索：逐项模糊匹配 */
+  msn?: string[]
+  category?: string[]
+  brandSn?: string[]
+  supplier?: string[]
+  supplierCode?: string[]
+  tags?: string[]
+  seasons?: string[]
+  excludePlanId?: number
+}) {
+  return request.get<Api.Common.PaginatedResponse<ClearanceStyleOption>>({
+    url: '/api/product/clearance/style-options',
+    params,
+    paramsSerializer: { indexes: null }
+  })
+}
+
+export function fetchClearanceStyleCategories() {
+  return request.get<string[]>({
+    url: '/api/product/clearance/style-categories'
+  })
+}

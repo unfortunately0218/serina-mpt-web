@@ -12,6 +12,13 @@
     <!-- 任务中心（导入 / 导出） -->
     <TaskCenterPanel ref="taskPanelRef" v-model:visible="taskPanelVisible" />
 
+    <!-- 导出货盘表：勾选导出维度 -->
+    <OfferingExportDialog
+      v-model:visible="offeringVisible"
+      :count="offeringCount"
+      @confirm="onOfferingConfirm"
+    />
+
     <!-- 含税成本 / 唯品会底价导入 -->
     <PriceImportDialog v-model="priceImportVisible" @imported="onPriceImported" />
 
@@ -201,6 +208,17 @@
             <ElOption :label="$t('page.productList.lockNone')" value="NONE" />
           </ElSelect>
         </ElFormItem>
+        <ElFormItem :label="$t('page.productList.clearanceFilter')">
+          <ElSelect
+            v-model="searchForm.clearance"
+            :placeholder="$t('page.common.all')"
+            clearable
+            style="width: 120px"
+          >
+            <ElOption :label="$t('page.productList.clearanceOnly')" :value="true" />
+            <ElOption :label="$t('page.productList.clearanceExclude')" :value="false" />
+          </ElSelect>
+        </ElFormItem>
         <ElFormItem>
           <ElButton type="primary" @click="onSearch">{{ $t('page.common.search') }}</ElButton>
           <ElButton @click="onReset">{{ $t('page.common.reset') }}</ElButton>
@@ -305,6 +323,29 @@
                   </ElDropdownMenu>
                 </template>
               </ElDropdown>
+              <ElDropdown
+                v-if="can('product:list:export')"
+                placement="bottom-start"
+                trigger="click"
+                @command="onOfferingCommand"
+              >
+                <ElButton plain :loading="submittingExport === 'OFFERING'">
+                  {{ $t('page.productList.exportOffering') }}
+                  <ElIcon><ArrowDown /></ElIcon>
+                </ElButton>
+                <template #dropdown>
+                  <ElDropdownMenu>
+                    <ElDropdownItem command="FILTER" :disabled="total === 0">
+                      {{ $t('page.productList.exportByFilter', { count: total }) }}
+                    </ElDropdownItem>
+                    <ElDropdownItem command="SELECTED" :disabled="selectedProducts.length === 0">
+                      {{
+                        $t('page.productList.exportSelected', { count: selectedProducts.length })
+                      }}
+                    </ElDropdownItem>
+                  </ElDropdownMenu>
+                </template>
+              </ElDropdown>
               <ElButton
                 v-if="can('product:list:edit')"
                 plain
@@ -356,6 +397,7 @@
           :data="rows"
           border
           stripe
+          :default-sort="defaultSort"
           :max-height="maxHeight"
           @selection-change="onSelectionChange"
           @sort-change="onSortChange"
@@ -390,12 +432,15 @@
                 <span>
                   {{ row.product.name }}
                   <a
+                    v-if="vipDetailUrl(row)"
                     class="product-link"
                     :href="vipDetailUrl(row)"
                     target="_blank"
                     rel="noopener noreferrer"
+                    :title="$t('page.productList.openInVip')"
+                    :aria-label="$t('page.productList.openInVip')"
                   >
-                    <RiLinksLine />
+                    <Icon icon="ri:links-line" width="14" />
                   </a>
                 </span>
                 <span>{{ row.product.spuId || '-' }}</span>
@@ -648,7 +693,7 @@
                 <div class="stock-combo__main">
                   <ElPopover
                     placement="top"
-                    :width="500"
+                    :width="560"
                     trigger="hover"
                     popper-class="stock-detail-popper"
                   >
@@ -674,6 +719,10 @@
                           <span>{{ $t('page.productList.boxPurchaseStock') }}</span>
                           <strong>{{ stockSummary(row).purchase }}</strong>
                         </div>
+                        <div class="stock-detail__summary-item">
+                          <span>{{ $t('page.productList.boxTmallStock') }}</span>
+                          <strong>{{ stockSummary(row).tmall }}</strong>
+                        </div>
                         <div class="stock-detail__summary-item is-total">
                           <span>{{ $t('page.productList.stockTotal') }}</span>
                           <strong>{{ stockSummary(row).total }}</strong>
@@ -686,6 +735,7 @@
                           <span>{{ $t('page.productList.cloudStock') }}</span>
                           <span>{{ $t('page.productList.boxMainStock') }}</span>
                           <span>{{ $t('page.productList.boxPurchaseStock') }}</span>
+                          <span>{{ $t('page.productList.boxTmallStock') }}</span>
                           <span>{{ $t('page.productList.stockTotal') }}</span>
                         </div>
                         <div
@@ -698,6 +748,7 @@
                           <strong>{{ s.cloudStock ?? 0 }}</strong>
                           <strong>{{ s.boxMainStock ?? 0 }}</strong>
                           <strong>{{ s.boxPurchaseStock ?? 0 }}</strong>
+                          <strong>{{ s.boxTmallStock ?? 0 }}</strong>
                           <strong>{{ s.stock ?? 0 }}</strong>
                         </div>
                       </div>
@@ -819,7 +870,7 @@
             <template #default="{ row }">
               <ElPopover
                 placement="top"
-                :width="260"
+                :width="380"
                 trigger="hover"
                 popper-class="sales-detail-popper"
                 :disabled="!salesPlatforms(row, 'quantity7d').length"
@@ -829,22 +880,29 @@
                     {{ row.sales?.quantity7d ?? 0 }}
                   </span>
                 </template>
-                <div class="mini-table">
-                  <div class="mini-table__head">
-                    <span>{{ $t('page.productList.shopColumn') }}</span>
-                    <span>{{ $t('page.productList.salesQty') }}</span>
-                  </div>
-                  <div class="mini-table__body">
-                    <div
-                      v-for="p in salesPlatforms(row, 'quantity7d')"
-                      :key="`${p.platform}|${p.shopName || ''}`"
-                      class="mini-table__row"
-                    >
-                      <span class="mini-table__shop-cell">
-                        <span class="mini-table__shop">{{ p.shopName || p.platform }}</span>
-                        <span v-if="p.shopName" class="mini-table__sub">{{ p.platform }}</span>
-                      </span>
-                      <strong>{{ p.quantity7d }}</strong>
+                <div class="sales-panel">
+                  <SalesRingChart
+                    :total="salesRingData(row, 'quantity7d').total"
+                    :label="$t('page.productList.salesRingTotal')"
+                    :segments="salesRingData(row, 'quantity7d').segments"
+                  />
+                  <div class="mini-table">
+                    <div class="mini-table__head">
+                      <span>{{ $t('page.productList.shopColumn') }}</span>
+                      <span>{{ $t('page.productList.salesQty') }}</span>
+                    </div>
+                    <div class="mini-table__body">
+                      <div
+                        v-for="p in salesPlatforms(row, 'quantity7d')"
+                        :key="`${p.platform}|${p.shopName || ''}`"
+                        class="mini-table__row"
+                      >
+                        <span class="mini-table__shop-cell">
+                          <span class="mini-table__shop">{{ p.shopName || p.platform }}</span>
+                          <span v-if="p.shopName" class="mini-table__sub">{{ p.platform }}</span>
+                        </span>
+                        <strong>{{ p.quantity7d }}</strong>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -861,7 +919,7 @@
             <template #default="{ row }">
               <ElPopover
                 placement="top"
-                :width="260"
+                :width="380"
                 trigger="hover"
                 popper-class="sales-detail-popper"
                 :disabled="!salesPlatforms(row, 'quantity30d').length"
@@ -871,22 +929,29 @@
                     {{ row.sales?.quantity30d ?? 0 }}
                   </span>
                 </template>
-                <div class="mini-table">
-                  <div class="mini-table__head">
-                    <span>{{ $t('page.productList.shopColumn') }}</span>
-                    <span>{{ $t('page.productList.salesQty') }}</span>
-                  </div>
-                  <div class="mini-table__body">
-                    <div
-                      v-for="p in salesPlatforms(row, 'quantity30d')"
-                      :key="`${p.platform}|${p.shopName || ''}`"
-                      class="mini-table__row"
-                    >
-                      <span class="mini-table__shop-cell">
-                        <span class="mini-table__shop">{{ p.shopName || p.platform }}</span>
-                        <span v-if="p.shopName" class="mini-table__sub">{{ p.platform }}</span>
-                      </span>
-                      <strong>{{ p.quantity30d }}</strong>
+                <div class="sales-panel">
+                  <SalesRingChart
+                    :total="salesRingData(row, 'quantity30d').total"
+                    :label="$t('page.productList.salesRingTotal')"
+                    :segments="salesRingData(row, 'quantity30d').segments"
+                  />
+                  <div class="mini-table">
+                    <div class="mini-table__head">
+                      <span>{{ $t('page.productList.shopColumn') }}</span>
+                      <span>{{ $t('page.productList.salesQty') }}</span>
+                    </div>
+                    <div class="mini-table__body">
+                      <div
+                        v-for="p in salesPlatforms(row, 'quantity30d')"
+                        :key="`${p.platform}|${p.shopName || ''}`"
+                        class="mini-table__row"
+                      >
+                        <span class="mini-table__shop-cell">
+                          <span class="mini-table__shop">{{ p.shopName || p.platform }}</span>
+                          <span v-if="p.shopName" class="mini-table__sub">{{ p.platform }}</span>
+                        </span>
+                        <strong>{{ p.quantity30d }}</strong>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1068,15 +1133,6 @@
               lockLabel(lockRow.exclusive)
             }}</ElTag>
             <span class="lock-current__meta">{{ lockRow.exclusive.creator }}</span>
-            <ElButton
-              v-if="isMyLock(lockRow.exclusive)"
-              link
-              type="danger"
-              size="small"
-              @click="removeExclusive"
-            >
-              {{ $t('page.productList.lockCancelOwn') }}
-            </ElButton>
           </div>
           <div
             v-for="item in lockRow?.reserved || []"
@@ -1085,9 +1141,6 @@
           >
             <ElTag size="small" type="warning" effect="plain">{{ lockLabel(item) }}</ElTag>
             <span class="lock-current__meta">{{ item.creator }}</span>
-            <ElButton v-if="isMyLock(item)" link type="danger" size="small" @click="removeReserved">
-              {{ $t('page.productList.lockCancelOwn') }}
-            </ElButton>
           </div>
           <div v-if="!lockRow?.exclusive && !(lockRow?.reserved || []).length" class="lock-empty">
             {{ $t('page.productList.lockEmpty') }}
@@ -1095,6 +1148,16 @@
         </div>
 
         <ElForm label-width="72px" class="lock-form">
+          <ElFormItem :label="$t('page.productList.batchLockAction')">
+            <ElRadioGroup v-model="lockForm.action">
+              <ElRadioButton value="set">
+                {{ $t('page.productList.batchLockSet') }}
+              </ElRadioButton>
+              <ElRadioButton value="remove">
+                {{ $t('page.productList.batchLockRemove') }}
+              </ElRadioButton>
+            </ElRadioGroup>
+          </ElFormItem>
           <ElFormItem :label="$t('page.productList.lockKind')">
             <ElRadioGroup v-model="lockForm.kind">
               <ElRadioButton value="exclusive">
@@ -1105,7 +1168,7 @@
               </ElRadioButton>
             </ElRadioGroup>
           </ElFormItem>
-          <ElFormItem :label="$t('page.productList.lockPlatform')">
+          <ElFormItem v-if="lockForm.action === 'set'" :label="$t('page.productList.lockPlatform')">
             <ElSelect
               v-model="lockForm.platform"
               class="w-full"
@@ -1116,24 +1179,45 @@
             </ElSelect>
           </ElFormItem>
           <ElAlert
-            v-if="lockLockedPlatform"
+            v-if="lockForm.action === 'set' && lockLockedPlatform"
             type="info"
             :closable="false"
             show-icon
             :title="$t('page.productList.lockPlatformGranted', { platform: lockLockedPlatform })"
           />
           <ElAlert
-            v-if="!lockCanSet"
+            v-if="lockForm.action === 'set' && !lockCanSet"
             type="warning"
             :closable="false"
             show-icon
             :title="$t('page.productList.lockNoPermission')"
           />
+          <ElAlert
+            v-if="lockForm.action === 'remove'"
+            type="info"
+            :closable="false"
+            show-icon
+            :title="
+              lockRemovable
+                ? $t('page.productList.lockRemoveTip')
+                : $t('page.productList.lockRemoveNothing', {
+                    kind:
+                      lockForm.kind === 'exclusive'
+                        ? $t('page.productList.lockExclusive')
+                        : $t('page.productList.lockReserved')
+                  })
+            "
+          />
         </ElForm>
       </div>
       <template #footer>
         <ElButton @click="lockVisible = false">{{ $t('page.common.cancel') }}</ElButton>
-        <ElButton type="primary" :loading="lockSaving" :disabled="!lockCanSet" @click="saveLock">
+        <ElButton
+          type="primary"
+          :loading="lockSaving"
+          :disabled="lockForm.action === 'set' ? !lockCanSet : !lockRemovable"
+          @click="saveLock"
+        >
           {{ $t('page.common.confirm') }}
         </ElButton>
       </template>
@@ -1257,6 +1341,7 @@
     fetchProductCategories,
     fetchProductSuppliers,
     fetchProductTags,
+    fetchProductSeasons,
     deleteProduct,
     batchDeleteProducts,
     batchPatchProducts,
@@ -1290,9 +1375,12 @@
   import SupplierPickerDialog from './modules/supplier-picker-dialog.vue'
   import TaskCenterPanel from './modules/task-center-panel.vue'
   import AikucunPublishDialog from './modules/aikucun-publish-dialog.vue'
+  import OfferingExportDialog from './modules/offering-export-dialog.vue'
   import { ArrowDown } from '@element-plus/icons-vue'
+  import { Icon } from '@iconify/vue'
 
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
+  import SalesRingChart from './modules/sales-ring-chart.vue'
   defineOptions({ name: 'ProductList' })
 
   const { t } = useI18n()
@@ -1368,7 +1456,7 @@
   const leadTimeOf = (row: ProductListVO) => row.product?.leadTimeDays ?? 10
   const moqOf = (row: ProductListVO) => row.product?.replenishMoq ?? 0
 
-  /** 库存气泡：按云仓 / 箱主仓 / 箱进货仓汇总整款 */
+  /** 库存气泡：按云仓 / 箱主仓 / 箱进货仓 / 箱天猫仓汇总整款 */
   const stockSummary = (row: ProductListVO) => {
     const list = row.skuPrices ?? []
     return list.reduce(
@@ -1376,11 +1464,130 @@
         acc.cloud += sku.cloudStock ?? 0
         acc.main += sku.boxMainStock ?? 0
         acc.purchase += sku.boxPurchaseStock ?? 0
+        acc.tmall += sku.boxTmallStock ?? 0
         acc.total += sku.stock ?? 0
         return acc
       },
-      { cloud: 0, main: 0, purchase: 0, total: 0 }
+      { cloud: 0, main: 0, purchase: 0, tmall: 0, total: 0 }
     )
+  }
+
+  /** 悬浮气泡圆环图：按「平台 + 店铺」汇总窗口内销量，平台用代表色，同平台多店铺用深浅区分 */
+  const PLATFORM_RING_COLORS: Record<string, string> = {
+    唯品会: '#F10180',
+    爱库存: '#7C3AED',
+    淘宝天猫: '#FF7A00',
+    天猫: '#FF7A00',
+    淘宝: '#FF7A00',
+    拼多多: '#E5484D',
+    京东商城: '#9F1239',
+    京东: '#9F1239',
+    小红书: '#06B6D4',
+    // 头条放心购即抖店，使用抖店蓝，避免与唯品会 / 拼多多等红系混在一起
+    头条放心购: '#2F6BFF',
+    抖音: '#2F6BFF',
+    快手: '#EAB308',
+    视频号: '#10B981',
+    线下店铺: '#6B7280',
+    其他平台: '#A1A5AB',
+    未知平台: '#A1A5AB'
+  }
+
+  const SALES_RING_COLORS = [
+    '#3B82F6',
+    '#10B981',
+    '#F59E0B',
+    '#8B5CF6',
+    '#EF4444',
+    '#06B6D4',
+    '#F97316',
+    '#84CC16',
+    '#EC4899',
+    '#14B8A6'
+  ]
+
+  /** 同平台内店铺按序号在原色上提亮/加深，避免同平台店铺看不出区别 */
+  const SHOP_COLOR_STEPS = [0, 0.32, -0.24, 0.55, -0.4, 0.75, -0.55, 0.16]
+
+  const blendHex = (hex: string, ratio: number): string => {
+    const value = Number.parseInt(hex.slice(1), 16)
+    const target = ratio >= 0 ? 255 : 0
+    const weight = Math.abs(ratio)
+    const channel = (shift: number) => {
+      const base = (value >> shift) & 0xff
+      return Math.round(base + (target - base) * weight)
+    }
+    return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0))
+      .toString(16)
+      .padStart(6, '0')}`
+  }
+
+  const platformRingColor = (platform: string): string => {
+    const mapped = PLATFORM_RING_COLORS[platform]
+    if (mapped) return mapped
+    let hash = 0
+    for (const ch of platform) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+    return SALES_RING_COLORS[hash % SALES_RING_COLORS.length]
+  }
+
+  const ringKey = (platform: string, shopName: string) => `${platform}::${shopName}`
+
+  /** 同一款内同平台店铺按名称排序后分配颜色，7 天 / 30 天两个气泡颜色保持一致 */
+  const shopRingColors = (row: ProductListVO): Map<string, string> => {
+    const shopsByPlatform = new Map<string, string[]>()
+    ;(row.sales?.platforms ?? []).forEach((p) => {
+      const shop = (p.shopName ?? '').trim()
+      if (!shop) return
+      const list = shopsByPlatform.get(p.platform) ?? []
+      if (!list.includes(shop)) list.push(shop)
+      shopsByPlatform.set(p.platform, list)
+    })
+    const colors = new Map<string, string>()
+    shopsByPlatform.forEach((shops, platform) => {
+      const base = platformRingColor(platform)
+      shops
+        .sort((a, b) => a.localeCompare(b, 'zh-CN'))
+        .forEach((shop, index) => {
+          const ratio = SHOP_COLOR_STEPS[index % SHOP_COLOR_STEPS.length]
+          colors.set(ringKey(platform, shop), ratio === 0 ? base : blendHex(base, ratio))
+        })
+    })
+    return colors
+  }
+
+  const salesRingData = (row: ProductListVO, field: 'quantity7d' | 'quantity30d') => {
+    const totals = new Map<string, { platform: string; shopName: string; qty: number }>()
+    salesPlatforms(row, field).forEach((p) => {
+      const platform = p.platform || '未知平台'
+      const shopName = (p.shopName ?? '').trim()
+      const key = ringKey(platform, shopName)
+      const current = totals.get(key)
+      const qty = p[field] ?? 0
+      if (current) {
+        current.qty += qty
+      } else {
+        totals.set(key, { platform, shopName, qty })
+      }
+    })
+    const shopColors = shopRingColors(row)
+    const entries = [...totals.values()].sort((a, b) => b.qty - a.qty)
+    const total = entries.reduce((sum, entry) => sum + entry.qty, 0)
+    let start = 0
+    const segments = entries.map((entry) => {
+      const percent = total > 0 ? (entry.qty / total) * 100 : 0
+      const key = ringKey(entry.platform, entry.shopName)
+      const segment = {
+        key,
+        label: entry.shopName || entry.platform,
+        qty: entry.qty,
+        percent,
+        start,
+        color: shopColors.get(key) ?? platformRingColor(entry.platform)
+      }
+      start += percent
+      return segment
+    })
+    return { total, segments }
   }
 
   /**
@@ -1412,6 +1619,7 @@
     salesTier: string[]
     exclusivePlatform: string[]
     reservedPlatform: string[]
+    clearance?: boolean | '' | null
   }
 
   const createEmptySearch = (): ProductSearchForm => ({
@@ -1434,6 +1642,34 @@
   const supplierOptions = ref<ProductSupplierOption[]>([])
   const supplierPickerVisible = ref(false)
   const tagOptions = ref<string[]>([])
+  const seasonOptions = ref<string[]>([])
+  /** 排序状态持久化：刷新后仍按上次选择的字段与方向展示 */
+  const SORT_STORAGE_KEY = 'mpt.productList.sort'
+
+  const readStoredSort = (): { field: string; order: 'asc' | 'desc' } | null => {
+    try {
+      const raw = localStorage.getItem(SORT_STORAGE_KEY)
+      if (!raw) return null
+      const parsed = JSON.parse(raw)
+      if (typeof parsed?.field === 'string' && (parsed.order === 'asc' || parsed.order === 'desc')) {
+        return { field: parsed.field, order: parsed.order }
+      }
+    } catch {
+      // 本地数据损坏时回到默认排序
+    }
+    return null
+  }
+
+  const sortState = ref(readStoredSort())
+
+  const defaultSort = computed(() =>
+    sortState.value
+      ? {
+          prop: sortState.value.field,
+          order: sortState.value.order === 'asc' ? ('ascending' as const) : ('descending' as const)
+        }
+      : undefined
+  )
 
   const supplierFilterText = computed(() => {
     const selected = searchForm.value.supplier
@@ -1444,17 +1680,19 @@
   })
 
   const loadFilterOptions = async () => {
-    const [brands, categories, suppliers, tags, platforms] = await Promise.allSettled([
+    const [brands, categories, suppliers, tags, seasons, platforms] = await Promise.allSettled([
       fetchProductBrands(),
       fetchProductCategories(),
       fetchProductSuppliers(),
       fetchProductTags(),
+      fetchProductSeasons(),
       fetchProductLockPlatforms()
     ])
     if (brands.status === 'fulfilled') brandOptions.value = brands.value || []
     if (categories.status === 'fulfilled') categoryOptions.value = categories.value || []
     if (suppliers.status === 'fulfilled') supplierOptions.value = suppliers.value || []
     if (tags.status === 'fulfilled') tagOptions.value = tags.value || []
+    if (seasons.status === 'fulfilled') seasonOptions.value = seasons.value || []
     if (platforms.status === 'fulfilled') {
       const list = platforms.value?.platforms || []
       if (list.length) lockPlatforms.value = list
@@ -1495,6 +1733,13 @@
   // 导出 / 批量删除
   const submittingExport = ref<ProductExportType>()
   const batchDeleting = ref(false)
+
+  // 导出货盘表（先弹窗勾选维度再提交）
+  const offeringVisible = ref(false)
+  const offeringScope = ref<'FILTER' | 'SELECTED'>('FILTER')
+  const offeringCount = computed(() =>
+    offeringScope.value === 'SELECTED' ? selectedProducts.value.length : total.value
+  )
 
   // ===== 单元格快速编辑（补货状态 / 货期 / 起订量）：默认只读，点击才进入编辑 =====
   type QuickField = 'replenishable' | 'leadTimeDays' | 'replenishMoq'
@@ -1802,6 +2047,15 @@
    */
   const rowTagView = (row: ProductListVO): { shown: RowTagItem[]; hidden: RowTagItem[] } => {
     const items: RowTagItem[] = []
+    if (row.clearancePlanName) {
+      items.push({
+        key: 'clearance',
+        label: `${t('page.productList.clearanceTag')}${row.clearancePlanName}`,
+        type: 'danger',
+        effect: 'dark',
+        tip: t('page.productList.clearanceTagTip', { name: row.clearancePlanName })
+      })
+    }
     if (row.exclusive) {
       items.push({
         key: 'exclusive',
@@ -1908,7 +2162,12 @@
   const lockLockedPlatform = ref<string | null>(null)
   /** 是否被管理员授权平台；未授权不能设置独占 / 保留（超管始终为 true） */
   const lockCanSet = ref(true)
-  const lockForm = reactive<{ kind: 'exclusive' | 'reserved'; platform: string }>({
+  const lockForm = reactive<{
+    action: 'set' | 'remove'
+    kind: 'exclusive' | 'reserved'
+    platform: string
+  }>({
+    action: 'set',
     kind: 'reserved',
     platform: ''
   })
@@ -1934,6 +2193,15 @@
   /** 只能取消自己的独占 / 保留标签 */
   const isMyLock = (tag: ProductLockTagVO) => tag.creator === userStore.info?.userName
 
+  /** 移除模式下，当前类型是否存在自己可移除的标签 */
+  const lockRemovable = computed(() => {
+    if (!lockRow.value) return false
+    if (lockForm.kind === 'exclusive') {
+      return !!lockRow.value.exclusive && isMyLock(lockRow.value.exclusive)
+    }
+    return (lockRow.value.reserved || []).some((item) => isMyLock(item))
+  })
+
   const loadLockPlatforms = async () => {
     const res = await fetchProductLockPlatforms()
     lockPlatforms.value = res?.platforms?.length ? res.platforms : []
@@ -1945,6 +2213,7 @@
 
   const openLock = async (row: ProductListVO) => {
     lockRow.value = row
+    lockForm.action = 'set'
     lockForm.kind = row.exclusive && isMyLock(row.exclusive) ? 'exclusive' : 'reserved'
     lockForm.platform = row.exclusive?.platform || row.reserved?.[0]?.platform || ''
     lockVisible.value = true
@@ -2029,8 +2298,40 @@
     if (found) lockRow.value = found
   }
 
+  const runRemoveLock = async (kind: 'exclusive' | 'reserved') => {
+    if (!lockRow.value) return
+    const osn = lockRow.value.product.osn
+    if (kind === 'exclusive') await cancelProductExclusive(osn)
+    else await cancelProductReserved(osn)
+    ElMessage.success(t('page.productList.lockCancelDone'))
+    await refreshLockRow(osn)
+  }
+
   const saveLock = async () => {
     if (!lockRow.value) return
+    if (lockForm.action === 'remove') {
+      if (!lockRemovable.value) {
+        ElMessage.warning(
+          t('page.productList.lockRemoveNothing', {
+            kind:
+              lockForm.kind === 'exclusive'
+                ? t('page.productList.lockExclusive')
+                : t('page.productList.lockReserved')
+          })
+        )
+        return
+      }
+      lockSaving.value = true
+      try {
+        await runRemoveLock(lockForm.kind)
+      } catch (e: any) {
+        ElMessage.error(e?.message || t('page.productList.lockCancelFailed'))
+      } finally {
+        lockSaving.value = false
+      }
+      return
+    }
+
     const osn = lockRow.value.product.osn
     const platform = lockForm.platform || lockLockedPlatform.value || ''
     if (!platform) {
@@ -2047,30 +2348,6 @@
       ElMessage.error(e?.message || t('page.productList.lockSaveFailed'))
     } finally {
       lockSaving.value = false
-    }
-  }
-
-  const removeExclusive = async () => {
-    if (!lockRow.value) return
-    const osn = lockRow.value.product.osn
-    try {
-      await cancelProductExclusive(osn)
-      ElMessage.success(t('page.productList.lockCancelDone'))
-      await refreshLockRow(osn)
-    } catch (e: any) {
-      ElMessage.error(e?.message || t('page.productList.lockCancelFailed'))
-    }
-  }
-
-  const removeReserved = async () => {
-    if (!lockRow.value) return
-    const osn = lockRow.value.product.osn
-    try {
-      await cancelProductReserved(osn)
-      ElMessage.success(t('page.productList.lockCancelDone'))
-      await refreshLockRow(osn)
-    } catch (e: any) {
-      ElMessage.error(e?.message || t('page.productList.lockCancelFailed'))
     }
   }
 
@@ -2113,7 +2390,10 @@
       const params = {
         pageNum: pageNum.value,
         pageSize: pageSize.value,
-        ...cleanSearch()
+        ...cleanSearch(),
+        ...(sortState.value
+          ? { sortField: sortState.value.field, sortOrder: sortState.value.order }
+          : {})
       }
       const res = await fetchProductList(params)
       rows.value = res.records || []
@@ -2137,6 +2417,9 @@
     if (s.salesTier?.length) out.salesTier = s.salesTier
     if (s.exclusivePlatform?.length) out.exclusivePlatform = s.exclusivePlatform
     if (s.reservedPlatform?.length) out.reservedPlatform = s.reservedPlatform
+    if (s.clearance !== undefined && s.clearance !== null && s.clearance !== '') {
+      out.clearance = s.clearance
+    }
     if (s.seasons?.length) out.seasons = s.seasons
     if (s.aikucunUploaded !== undefined && s.aikucunUploaded !== null && s.aikucunUploaded !== '') {
       out.aikucunUploaded = s.aikucunUploaded
@@ -2151,7 +2434,11 @@
     return cleanSearch()
   }
 
-  const onSubmitExport = async (exportType: ProductExportType, scope: ExportScope) => {
+  const onSubmitExport = async (
+    exportType: ProductExportType,
+    scope: ExportScope,
+    extra?: Partial<ProductExportParams>
+  ) => {
     if (scope === 'SELECTED' && selectedProducts.value.length === 0) {
       ElMessage.warning(t('page.productList.selectProductsToExport'))
       return
@@ -2162,7 +2449,7 @@
     }
     submittingExport.value = exportType
     try {
-      await submitProductExportTask({ exportType, ...buildExportParams(scope) })
+      await submitProductExportTask({ exportType, ...buildExportParams(scope), ...extra })
       ElMessage.success(t('page.productList.exportSubmitted'))
       taskPanelRef.value?.openTaskCenter('export')
     } catch {
@@ -2176,6 +2463,17 @@
     onSubmitExport(exportType, command as ExportScope)
   }
 
+  const onOfferingCommand = (command: string | number | object) => {
+    offeringScope.value = command as ExportScope
+    offeringVisible.value = true
+  }
+
+  const onOfferingConfirm = async (fields: string[]) => {
+    if (!fields.length) return
+    offeringVisible.value = false
+    await onSubmitExport('OFFERING', offeringScope.value, { fields })
+  }
+
   const openTaskCenter = () => {
     taskPanelRef.value?.openTaskCenter('import')
   }
@@ -2187,7 +2485,6 @@
 
   const onReset = () => {
     searchForm.value = createEmptySearch()
-    sortState.value = null
     pageNum.value = 1
     nextTick(recomputeTable)
     loadList()
@@ -2201,14 +2498,19 @@
     prop: string
     order: 'ascending' | 'descending' | null
   }) => {
-    if (!prop || !order) {
-      sortState.value = null
-    } else {
-      sortState.value = {
-        field: prop,
-        order: order === 'ascending' ? 'asc' : 'desc'
-      }
+    const next = !prop || !order
+      ? null
+      : { field: prop, order: (order === 'ascending' ? 'asc' : 'desc') as 'asc' | 'desc' }
+    // default-sort 回填时会再抛一次相同状态，避免重复请求
+    if (
+      (next?.field ?? null) === (sortState.value?.field ?? null) &&
+      (next?.order ?? null) === (sortState.value?.order ?? null)
+    ) {
+      return
     }
+    sortState.value = next
+    if (next) localStorage.setItem(SORT_STORAGE_KEY, JSON.stringify(next))
+    else localStorage.removeItem(SORT_STORAGE_KEY)
     pageNum.value = 1
     loadList()
   }

@@ -107,8 +107,12 @@ export function boxStockWarehouses() {
 }
 
 /** 提交导入任务（分片上传拿到 key 后调用），返回 taskId */
-export function submitBoxStockImportTask(key: string, fileName?: string) {
-  const q = `key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName || '')}`
+export function submitBoxStockImportTask(
+  key: string,
+  fileName?: string,
+  mode: 'CLEAR' | 'UPDATE' = 'CLEAR'
+) {
+  const q = `key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName || '')}&mode=${mode}`
   return request.post<number>({
     url: `/api/warehouse/box-stock/import/task?${q}`
   })
@@ -197,8 +201,12 @@ export function cloudStockPage(params: CloudStockPageParams) {
 }
 
 /** 提交云仓库存导入任务（zip 或 xlsx 分片上传后调用），返回 taskId */
-export function submitCloudStockImportTask(key: string, fileName?: string) {
-  const q = `key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName || '')}`
+export function submitCloudStockImportTask(
+  key: string,
+  fileName?: string,
+  mode: 'CLEAR' | 'UPDATE' = 'CLEAR'
+) {
+  const q = `key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName || '')}&mode=${mode}`
   return request.post<number>({
     url: `/api/warehouse/cloud-stock/import/task?${q}`
   })

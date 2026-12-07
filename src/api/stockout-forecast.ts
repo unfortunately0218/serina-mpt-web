@@ -45,6 +45,8 @@ export interface StockoutMsnRow {
   leadTimeDays: number
   mainStock: number
   purchaseStock: number
+  /** 箱及仓位-天猫仓净库存（沙芮娜天猫仓主仓） */
+  tmallStock: number
   boxStock: number
   cloudStock: number
   totalStock: number
@@ -87,6 +89,7 @@ export interface StockoutBarcodeRow {
   barcode: string
   mainStock: number
   purchaseStock: number
+  tmallStock: number
   boxStock: number
   cloudStock: number
   totalStock: number
@@ -137,6 +140,7 @@ export interface StockoutDashboard {
   totalStock: number
   mainStock: number
   purchaseStock: number
+  tmallStock: number
   cloudStock: number
   totalMsnCount: number
   outOfStockCount: number

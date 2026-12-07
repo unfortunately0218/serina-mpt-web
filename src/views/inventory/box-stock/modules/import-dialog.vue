@@ -13,10 +13,25 @@
       :title="$t('page.inventoryImport.boxTip')"
     />
 
+    <div class="mode-section">
+      <div class="mode-label">{{ $t('page.inventoryImport.modeLabel') }}</div>
+      <ElRadioGroup v-model="importMode" :disabled="busy">
+        <ElRadio value="CLEAR">{{ $t('page.inventoryImport.modeClear') }}</ElRadio>
+        <ElRadio value="UPDATE">{{ $t('page.inventoryImport.modeUpdate') }}</ElRadio>
+      </ElRadioGroup>
+      <div class="mode-tip">
+        {{
+          importMode === 'UPDATE'
+            ? $t('page.inventoryImport.modeUpdateTip')
+            : $t('page.inventoryImport.modeClearTip')
+        }}
+      </div>
+    </div>
+
     <div class="upload-section">
       <ChunkUploader
         biz-type="archive/excel"
-        accept=".xlsx"
+        accept=".zip,.xlsx"
         :button-text="$t('page.inventoryImport.selectUpload')"
         :disabled="busy"
         @success="onUploaded"
@@ -89,6 +104,8 @@
     ElCol,
     ElIcon,
     ElProgress,
+    ElRadio,
+    ElRadioGroup,
     ElMessage
   } from 'element-plus'
   import { Loading } from '@element-plus/icons-vue'
@@ -120,6 +137,7 @@
 
   const submitting = ref(false)
   const taskRunning = ref(false)
+  const importMode = ref<'CLEAR' | 'UPDATE'>('CLEAR')
   const taskMessage = ref('')
   const taskProgress = ref(0)
   const taskProgressMessage = ref('')
@@ -141,6 +159,7 @@
     stopPolling()
     submitting.value = false
     taskRunning.value = false
+    importMode.value = 'CLEAR'
     taskMessage.value = ''
     taskProgress.value = 0
     taskProgressMessage.value = ''
@@ -201,7 +220,7 @@
     taskError.value = ''
     taskMessage.value = t('page.inventoryImport.submitting')
     try {
-      const taskId = await submitBoxStockImportTask(res.key, res.fileName)
+      const taskId = await submitBoxStockImportTask(res.key, res.fileName, importMode.value)
       emit('submitted')
       submitting.value = false
       taskRunning.value = true
@@ -255,6 +274,23 @@
 
   .upload-section {
     padding: 8px 0;
+  }
+
+  .mode-section {
+    margin-bottom: 8px;
+
+    .mode-label {
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+    }
+
+    .mode-tip {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--el-text-color-secondary);
+    }
   }
 
   .progress-panel {

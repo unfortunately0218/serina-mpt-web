@@ -32,13 +32,19 @@
   }
 
   .product-link {
-    display: block;
-    color: var(--el-color-primary);
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    margin-left: 4px;
+    color: var(--el-text-color-placeholder);
+    vertical-align: -2px;
     text-decoration: none;
-    white-space: normal;
-    word-break: break-all;
-    line-height: 1.4;
-    text-decoration: underline;
+    border-radius: 4px;
+    transition: color 0.15s ease;
+
+    &:hover {
+      color: var(--apple-accent);
+    }
   }
 
   .product-code {

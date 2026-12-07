@@ -109,14 +109,19 @@
           </template>
         </ElDropdown>
 
-        <!-- 通知按钮 -->
+        <!-- 通知按钮：角标只统计未读 -->
         <ArtIconButton
           v-if="shouldShowNotification"
           icon="ri:notification-2-line"
           class="notice-button relative"
+          :title="$t('notice.title')"
+          role="button"
+          :aria-label="$t('notice.title')"
           @click="visibleNotice"
         >
-          <div class="absolute top-2 right-2 size-1.5 !bg-danger rounded-full"></div>
+          <span v-if="unreadCount" class="notice-badge">
+            {{ unreadCount > 99 ? '99+' : unreadCount }}
+          </span>
         </ArtIconButton>
 
         <!-- 聊天按钮：首次使用展示引导 -->
@@ -200,6 +205,7 @@
   import { useUserStore } from '@/store/modules/user'
   import { useMenuStore } from '@/store/modules/menu'
   import { useSiteStore } from '@/store/modules/site'
+  import { useNotificationStore } from '@/store/modules/notification'
   import { languageOptions } from '@/locales'
   import { mittBus } from '@/utils/sys'
   import { themeAnimation } from '@/utils/ui/animation'
@@ -221,6 +227,8 @@
   const userStore = useUserStore()
   const menuStore = useMenuStore()
   const siteStore = useSiteStore()
+  const notificationStore = useNotificationStore()
+  const { unreadCount } = storeToRefs(notificationStore)
 
   // 顶部栏功能配置
   const {
@@ -258,11 +266,13 @@
   onMounted(() => {
     initLanguage()
     initChatGuide()
+    notificationStore.startPolling()
     document.addEventListener('click', bodyCloseNotice)
   })
 
   onUnmounted(() => {
     window.clearTimeout(chatGuideTimer)
+    notificationStore.stopPolling()
     document.removeEventListener('click', bodyCloseNotice)
   })
 
@@ -510,6 +520,24 @@
 
   .notice-button:hover :deep(.art-svg-icon) {
     animation: shake 0.5s ease-in-out;
+  }
+
+  /* 未读数量角标：无未读时完全不渲染 */
+  .notice-badge {
+    position: absolute;
+    top: 3px;
+    right: 2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 16px;
+    text-align: center;
+    color: #fff;
+    background: var(--el-color-danger);
+    border-radius: 8px;
+    pointer-events: none;
   }
 
   .chat-button:hover :deep(.art-svg-icon) {

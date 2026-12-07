@@ -330,6 +330,12 @@
     padding: 6px 10px;
   }
 
+  .sales-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
   .mini-table__head {
     font-weight: 600;
     color: var(--el-text-color-regular);
@@ -455,7 +461,7 @@
 
   .stock-detail__summary {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 10px;
   }
@@ -493,7 +499,7 @@
   .stock-detail__head,
   .stock-detail__row {
     display: grid;
-    grid-template-columns: minmax(90px, 1.1fr) minmax(120px, 1.5fr) repeat(4, 54px);
+    grid-template-columns: minmax(90px, 1.1fr) minmax(120px, 1.5fr) repeat(5, 52px);
     gap: 6px;
     align-items: center;
     padding: 6px 8px;

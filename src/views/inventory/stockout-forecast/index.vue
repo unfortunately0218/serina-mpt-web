@@ -303,6 +303,7 @@
                 <span class="stock-cell__detail">
                   {{ $t('page.inventoryForecast.mainStock') }} {{ row.mainStock }} ·
                   {{ $t('page.inventoryForecast.purchaseStock') }} {{ row.purchaseStock }} ·
+                  {{ $t('page.inventoryForecast.tmallStock') }} {{ row.tmallStock ?? 0 }} ·
                   {{ $t('page.inventoryForecast.cloudStock') }} {{ row.cloudStock }}
                 </span>
               </div>
@@ -490,6 +491,12 @@
           <ElTableColumn
             prop="purchaseStock"
             :label="$t('page.inventoryForecast.purchaseStock')"
+            width="96"
+            align="right"
+          />
+          <ElTableColumn
+            prop="tmallStock"
+            :label="$t('page.inventoryForecast.tmallStock')"
             width="96"
             align="right"
           />

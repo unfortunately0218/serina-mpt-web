@@ -1,5 +1,5 @@
 <template>
-  <header class="shell-header">
+  <header class="shell-header" :class="{ 'has-tabs': showWorkTab && tabs.length }">
     <div class="shell-header__row">
       <div class="shell-header__leading">
         <ElTooltip :content="$t('topBar.menu')" placement="bottom">
@@ -46,6 +46,23 @@
           <ElButton text circle class="shell-icon-btn" @click="openSearch">
             <Icon icon="ri:search-line" width="18" />
           </ElButton>
+        </ElTooltip>
+
+        <ElTooltip :content="$t('notice.title')" placement="bottom">
+          <span class="notice-button-wrap">
+            <ElButton
+              text
+              circle
+              class="shell-icon-btn notice-button"
+              :aria-label="$t('notice.title')"
+              @click="visibleNotice"
+            >
+              <Icon icon="ri:notification-2-line" width="18" />
+            </ElButton>
+            <span v-if="unreadCount" class="notice-badge">
+              {{ unreadCount > 99 ? '99+' : unreadCount }}
+            </span>
+          </span>
         </ElTooltip>
 
         <ElTooltip :content="isFullscreen ? '退出全屏' : '全屏'" placement="bottom">
@@ -140,6 +157,8 @@
         </span>
       </button>
     </div>
+
+    <ArtNotification v-model:value="showNotice" />
   </header>
 </template>
 
@@ -152,6 +171,7 @@
   import { useSettingStore } from '@/store/modules/setting'
   import { useUserStore } from '@/store/modules/user'
   import { useWorktabStore } from '@/store/modules/worktab'
+  import { useNotificationStore } from '@/store/modules/notification'
   import { fetchLogout } from '@/api/auth'
   import { useCommon } from '@/hooks/core/useCommon'
   import { useHeaderBar } from '@/hooks/core/useHeaderBar'
@@ -171,6 +191,8 @@
   const settingStore = useSettingStore()
   const userStore = useUserStore()
   const worktabStore = useWorktabStore()
+  const notificationStore = useNotificationStore()
+  const { unreadCount } = storeToRefs(notificationStore)
 
   const { menuOpen, isDark, showWorkTab } = storeToRefs(settingStore)
   const { language, getUserInfo } = storeToRefs(userStore)
@@ -251,6 +273,30 @@
     localStorage.setItem('ai.chat.opened', '1')
     mittBus.emit('openChat')
   }
+
+  const showNotice = ref(false)
+
+  const visibleNotice = () => {
+    showNotice.value = !showNotice.value
+  }
+
+  const bodyCloseNotice = (e: MouseEvent) => {
+    if (!showNotice.value) return
+    const target = e.target as HTMLElement
+    if (!target.closest('.notice-button') && !target.closest('.art-notification-panel')) {
+      showNotice.value = false
+    }
+  }
+
+  onMounted(() => {
+    notificationStore.startPolling()
+    document.addEventListener('click', bodyCloseNotice)
+  })
+
+  onUnmounted(() => {
+    notificationStore.stopPolling()
+    document.removeEventListener('click', bodyCloseNotice)
+  })
 
   const onUserCommand = async (command: string) => {
     if (command === 'profile') {
@@ -334,6 +380,35 @@
       color: var(--shell-text);
       background: var(--shell-hover);
     }
+  }
+
+  .notice-button-wrap {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+  }
+
+  .notice-badge {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 15px;
+    text-align: center;
+    color: #fff;
+    background: var(--el-color-danger);
+    border-radius: 8px;
+    box-shadow: 0 0 0 2px var(--shell-surface);
+    pointer-events: none;
+  }
+
+  .has-tabs :deep(.art-notification-panel) {
+    top: 96px;
   }
 
   .shell-breadcrumb {

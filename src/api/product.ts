@@ -128,7 +128,7 @@ export interface SkuPriceVO {
   costPrice?: number | null
   /** 唯品会底价，无权限时为 null */
   floorPrice?: number | null
-  /** 可用库存：云仓 + 箱及仓位（主仓、进货仓） */
+  /** 可用库存：云仓 + 箱及仓位（主仓、进货仓、天猫仓） */
   stock?: number
   /** 云仓可售库存 */
   cloudStock?: number
@@ -136,6 +136,8 @@ export interface SkuPriceVO {
   boxMainStock?: number
   /** 箱及仓位-进货仓净库存 */
   boxPurchaseStock?: number
+  /** 箱及仓位-天猫仓净库存 */
+  boxTmallStock?: number
 }
 
 /** 商品列表项：商品 + 列表图 + 款内货号状态 + 销量 */
@@ -169,6 +171,8 @@ export interface ProductListVO {
   exclusive?: ProductLockTagVO | null
   /** 保留标签（一个款可多个，不同用户各一个） */
   reserved?: ProductLockTagVO[]
+  /** 清仓计划名称（已推进计划中审批允许清仓的款才有） */
+  clearancePlanName?: string | null
 }
 
 /** 独占 / 保留标签 */
@@ -304,6 +308,8 @@ export interface ProductListParams {
   seasons?: string[]
   /** 是否线下款（按唯品会款号前缀分仓判定） */
   offlineStyle?: boolean
+  /** 清仓款（已推进计划中审批允许清仓的款） */
+  clearance?: boolean
   /** 服务端排序字段：marketPrice / salePrice / costPrice / floorPrice / stock / sales7d / sales30d / updateTime */
   sortField?: string
   /** 服务端排序方向：asc / desc */

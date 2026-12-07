@@ -57,6 +57,27 @@ export const productRoutes: AppRouteRecord = {
       }
     },
     {
+      path: 'clearance',
+      name: 'ProductClearance',
+      component: '/product/clearance',
+      meta: {
+        title: 'menus.product.clearance',
+        icon: 'ri:archive-line',
+        keepAlive: true
+      }
+    },
+    {
+      path: 'clearance/:id',
+      name: 'ProductClearanceDetail',
+      component: '/product/clearance/detail',
+      meta: {
+        title: 'menus.product.clearanceDetail',
+        isHide: true,
+        multiTab: true,
+        keepAlive: false
+      }
+    },
+    {
       path: 'qualification',
       name: 'ProductQualification',
       component: '/product/qualification',

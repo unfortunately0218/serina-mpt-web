@@ -1,4 +1,4 @@
-<!-- 首页 / 库存看板：主仓 + 进货仓 + 云仓库存与断货风险 -->
+<!-- 首页 / 库存看板：主仓 + 进货仓 + 天猫仓 + 云仓库存与断货风险 -->
 <template>
   <div v-loading="loading" class="inventory-board">
     <header class="board-head">
@@ -41,6 +41,11 @@
         <span class="kpi-label">{{ $t('page.inventoryBoard.purchaseStock') }}</span>
         <strong class="kpi-value">{{ formatInt(data?.purchaseStock) }}</strong>
         <span class="kpi-foot">{{ shareText(data?.purchaseStock) }}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">{{ $t('page.inventoryBoard.tmallStock') }}</span>
+        <strong class="kpi-value">{{ formatInt(data?.tmallStock) }}</strong>
+        <span class="kpi-foot">{{ shareText(data?.tmallStock) }}</span>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">{{ $t('page.inventoryBoard.cloudStock') }}</span>
@@ -195,7 +200,7 @@
   const buildCompositionOption = (): EChartsOption => {
     const list = (data.value?.composition ?? []).filter((item) => Number(item.stock) > 0)
     return {
-      color: ['#3B82F6', '#10B981', '#F59E0B'],
+      color: ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B'],
       tooltip: {
         trigger: 'item',
         formatter: '{b}<br/>{c}（{d}%）'
@@ -351,7 +356,7 @@
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 12px;
       margin-bottom: 12px;
     }

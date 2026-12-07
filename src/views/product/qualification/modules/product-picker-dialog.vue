@@ -16,13 +16,17 @@
         @keyup.enter="search"
         @clear="search"
       />
-      <ElInput
-        v-model="osnKeyword"
-        clearable
-        :placeholder="`${$t('page.productList.osn')} / ${$t('page.productList.msn')}`"
-        style="width: 180px"
-        @keyup.enter="search"
-        @clear="search"
+      <BatchSearchInput
+        v-model="osnKeywords"
+        :title="$t('page.productList.osn')"
+        :placeholder="`${$t('page.productList.osn')} · ${$t('page.productList.batchPlaceholder')}`"
+        @search="search"
+      />
+      <BatchSearchInput
+        v-model="msnKeywords"
+        :title="$t('page.productList.msn')"
+        :placeholder="`${$t('page.productList.msn')} · ${$t('page.productList.batchPlaceholder')}`"
+        @search="search"
       />
       <ElButton @click="search">{{ $t('page.common.search') }}</ElButton>
       <span class="picker-hint">{{ $t('page.productQualification.addStylesHint') }}</span>
@@ -106,6 +110,7 @@
   import { fetchProductList, type ProductListVO } from '@/api/product'
   import { joinQualificationProducts } from '@/api/productQualification'
   import { resolveAssetUrl } from '@/utils/asset'
+  import BatchSearchInput from '@/components/business/batch-search-input.vue'
 
   defineOptions({ name: 'QualificationProductPickerDialog' })
 
@@ -124,7 +129,8 @@
   const pageNum = ref(1)
   const pageSize = 20
   const nameKeyword = ref('')
-  const osnKeyword = ref('')
+  const osnKeywords = ref<string[]>([])
+  const msnKeywords = ref<string[]>([])
   const selectedRows = ref<ProductListVO[]>([])
 
   const rowKey = (row: ProductListVO) => String(row.product.id ?? row.product.osn)
@@ -136,7 +142,8 @@
         pageNum: pageNum.value,
         pageSize,
         name: nameKeyword.value.trim() || undefined,
-        osn: osnKeyword.value.trim() ? [osnKeyword.value.trim()] : undefined
+        osn: osnKeywords.value.length ? osnKeywords.value : undefined,
+        msn: msnKeywords.value.length ? msnKeywords.value : undefined
       })
       rows.value = (page.records || []).map((row) => ({
         ...row,
@@ -185,7 +192,8 @@
   watch(visible, (open) => {
     if (open) {
       nameKeyword.value = ''
-      osnKeyword.value = ''
+      osnKeywords.value = []
+      msnKeywords.value = []
       pageNum.value = 1
       selectedRows.value = []
       nextTick(() => tableRef.value?.clearSelection())

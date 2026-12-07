@@ -130,6 +130,8 @@
   "notice": {
     "title": "通知",
     "btnRead": "标为已读",
+    "readAll": "全部已读",
+    "empty": "暂无通知",
     "bar": ["通知", "消息", "代办"],
     "text": ["暂无"],
     "viewAll": "查看全部"
@@ -285,6 +287,8 @@
       "edit": "商品编辑",
       "detail": "商品详情",
       "qualification": "商品资质",
+      "clearance": "清仓计划",
+      "clearanceDetail": "清仓详情",
       "pricePlan": "唯品会价格体系"
     },
     "order": {

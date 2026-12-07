@@ -13,6 +13,7 @@
           :collapse="isCollapsed"
           :collapse-transition="false"
           unique-opened
+          popper-class="shell-menu-popper"
           class="shell-menu"
         >
           <ElementMenuTree :list="menuList" />

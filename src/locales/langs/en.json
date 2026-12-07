@@ -130,6 +130,8 @@
   "notice": {
     "title": "Notice",
     "btnRead": "Mark as read",
+    "readAll": "Mark all as read",
+    "empty": "No notifications",
     "bar": ["Notice", "Message", "Todo"],
     "text": ["No"],
     "viewAll": "View all"
@@ -285,6 +287,8 @@
       "edit": "Product Edit",
       "detail": "Product Detail",
       "qualification": "Product Qualification",
+      "clearance": "Clearance Plan",
+      "clearanceDetail": "Clearance Detail",
       "pricePlan": "VIP Price System"
     },
     "order": {

@@ -253,6 +253,71 @@ body {
   }
 }
 
+// ------------------------------ Collapsed sidebar submenu ------------------------------
+// ElMenu popups teleport to body, so they need the shell look defined globally.
+.el-popper.shell-menu-popper {
+  padding: 0;
+  background: var(--shell-sidebar);
+  border: 1px solid var(--shell-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 44px rgb(0 0 0 / 14%);
+  backdrop-filter: saturate(160%) blur(16px);
+
+  // 覆盖 Element 的 .el-popper.is-light 默认白底
+  &.is-light {
+    background: var(--shell-sidebar);
+    border-color: var(--shell-border);
+  }
+
+  .el-popper__arrow::before,
+  &.is-light .el-popper__arrow::before {
+    background: var(--shell-sidebar);
+    border-color: var(--shell-border);
+  }
+
+  .el-menu--popup {
+    min-width: 176px;
+    padding: 6px;
+    margin: 0;
+    background: transparent;
+    border-radius: 12px;
+  }
+
+  .el-menu-item,
+  .el-sub-menu__title {
+    height: 34px;
+    margin: 1px 0;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 450;
+    color: var(--shell-text-secondary);
+    border-radius: 8px;
+
+    &:hover {
+      color: var(--shell-text);
+      background: var(--shell-hover);
+    }
+  }
+
+  .el-menu-item.is-active {
+    font-weight: 600;
+    color: var(--apple-accent);
+    background: var(--shell-selected);
+  }
+
+  .el-sub-menu__icon-arrow {
+    color: var(--shell-text-secondary);
+  }
+
+  .shell-menu__icon {
+    color: var(--shell-text-secondary);
+  }
+
+  .el-menu-item.is-active .shell-menu__icon {
+    color: var(--apple-accent);
+  }
+}
+
 // ------------------------------ Data ------------------------------
 .el-table {
   --el-table-header-bg-color: #f5f5f7;
