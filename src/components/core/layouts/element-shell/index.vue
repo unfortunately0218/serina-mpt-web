@@ -242,6 +242,18 @@
         flex: 0 0 18px;
         margin: 0;
       }
+
+      /* 收起态：分组弹出时、或组内有当前路由时，一级菜单呈选中态 */
+      :deep(.el-sub-menu.is-active > .el-sub-menu__title),
+      :deep(.el-sub-menu.is-opened > .el-sub-menu__title) {
+        color: var(--apple-accent);
+        background: var(--shell-selected);
+      }
+
+      :deep(.el-sub-menu.is-active > .el-sub-menu__title .shell-menu__icon),
+      :deep(.el-sub-menu.is-opened > .el-sub-menu__title .shell-menu__icon) {
+        color: var(--apple-accent);
+      }
     }
 
     :deep(.el-menu-item:hover),
