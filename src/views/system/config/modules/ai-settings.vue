@@ -16,10 +16,8 @@
       <ElFormItem :label="$t('page.cfgAi.secretKey')">
         <ElInput
           v-model="form['ai.tencent.secretKey']"
-          type="password"
-          show-password
           :placeholder="$t('page.cfgAi.secretKeyPlaceholder')"
-          autocomplete="new-password"
+          autocomplete="off"
         />
         <div class="field-tip">{{ $t('page.cfgAi.secretKeyTip') }}</div>
       </ElFormItem>

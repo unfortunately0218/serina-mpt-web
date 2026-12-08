@@ -19,8 +19,6 @@
       <ElFormItem :label="$t('page.cfgWeather.apiKey')">
         <ElInput
           v-model="form['weather.uapi.key']"
-          type="password"
-          show-password
           clearable
           :placeholder="$t('page.cfgWeather.apiKeyPlaceholder')"
         />

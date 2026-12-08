@@ -215,12 +215,7 @@
             />
           </ElFormItem>
           <ElFormItem :label="$t('page.cfgSes.smtpPassword')">
-            <ElInput
-              v-model="form['ses.smtp.password']"
-              type="password"
-              show-password
-              :placeholder="secretPlaceholder"
-            />
+            <ElInput v-model="form['ses.smtp.password']" :placeholder="secretPlaceholder" />
           </ElFormItem>
         </ElForm>
       </ElTabPane>
