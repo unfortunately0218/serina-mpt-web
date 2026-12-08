@@ -34,6 +34,7 @@
 
 <script setup lang="ts">
   import { WarningFilled } from '@element-plus/icons-vue'
+  import DOMPurify from 'dompurify'
   import { ElButton, ElDialog, ElIcon, ElTabPane, ElTabs } from 'element-plus'
 
   defineOptions({ name: 'OfficePreviewDialog' })
@@ -100,7 +101,9 @@
     sheets.value = workbook.SheetNames.map((name) => {
       const raw = XLSX.utils.sheet_to_html(workbook.Sheets[name])
       const parsed = new DOMParser().parseFromString(raw, 'text/html')
-      return { name, html: parsed.querySelector('table')?.outerHTML || '' }
+      const table = parsed.querySelector('table')?.outerHTML || ''
+      // 单元格内容由上传文件决定，渲染前统一清理（保留 style 以维持列宽/合并样式）
+      return { name, html: DOMPurify.sanitize(table) }
     })
     activeSheet.value = sheets.value[0]?.name || ''
   }

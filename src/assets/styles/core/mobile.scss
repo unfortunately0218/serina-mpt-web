@@ -61,8 +61,10 @@ body {
   }
 
   // ---------------- 筛选区 ----------------
-  // 分析页常见的 ElCard.filter-card + 行内表单
-  .filter-card {
+  // 列表页的 .search-card 与分析页的 .filter-card 都是行内 ElForm 筛选，
+  // 统一改成单列：固定标签列宽 + 控件占满，避免各页面控件宽度参差不齐
+  .filter-card,
+  .search-card {
     .el-form {
       display: flex !important;
       flex-direction: column;
@@ -75,6 +77,19 @@ body {
       width: 100%;
       margin-right: 0 !important;
       margin-bottom: 0 !important;
+    }
+
+    .el-form-item__label {
+      flex: 0 0 84px;
+      width: 84px !important;
+      margin-right: 8px !important;
+      padding-right: 0;
+      font-size: 12px;
+      line-height: 32px;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .el-form-item__content {
@@ -97,6 +112,65 @@ body {
     .range-item .el-form-item__content {
       width: 100%;
       margin-left: 0 !important;
+    }
+
+    // 批量搜索组件自带固定宽度
+    .batch-search {
+      width: 100% !important;
+    }
+
+    // 供应商选择器写死 190px，移动端拉满
+    .supplier-filter-trigger,
+    .supplier-filter-trigger .el-input {
+      width: 100% !important;
+    }
+  }
+
+  // ---------------- 设置型表单 ----------------
+  // 系统配置等页面 label-width 固定（如 160px），窄屏会挤压标签与控件，改为标签置顶
+  .cfg-form {
+    .el-form-item {
+      display: block;
+      margin-bottom: 14px;
+    }
+
+    .el-form-item__label {
+      display: block;
+      float: none;
+      width: auto !important;
+      padding: 0 0 4px;
+      font-size: 12px;
+      line-height: 18px;
+      text-align: left;
+      white-space: normal;
+    }
+
+    .el-form-item__content {
+      display: block;
+      margin-left: 0 !important;
+    }
+
+    .el-input,
+    .el-select,
+    .el-input-number,
+    .el-textarea,
+    .el-date-editor {
+      width: 100% !important;
+    }
+  }
+
+  // 测试发送行：标题占整行，输入框与按钮同行
+  .test-box {
+    flex-wrap: wrap;
+
+    .test-title {
+      flex: 1 1 100%;
+    }
+
+    .el-input {
+      flex: 1 1 140px;
+      width: auto !important;
+      min-width: 0;
     }
   }
 

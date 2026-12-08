@@ -60,6 +60,21 @@ import type { BaseChartProps, ChartThemeConfig, UseChartOptions } from '@/types/
 export const CHART_FONT_FAMILY =
   "'DIN', 'PingFang', 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', Arial, sans-serif"
 
+// 窄屏下图表文字需缩小，否则坐标轴/图例挤压绘图区
+const isNarrowChart = () => typeof window !== 'undefined' && window.innerWidth <= 640
+
+// 窄屏下滚动型图例会变成「1/2」翻页，看不到全部系列；改为普通图例让其换行
+const adaptNarrowLegend = (options: EChartsOption): EChartsOption => {
+  if (!isNarrowChart()) return options
+  const legend = (options as any).legend
+  if (!legend) return options
+  const plain = (l: any) => (l?.type === 'scroll' ? { ...l, type: 'plain' } : l)
+  return {
+    ...options,
+    legend: Array.isArray(legend) ? legend.map(plain) : plain(legend)
+  } as EChartsOption
+}
+
 // 图表主题配置
 export const useChartOps = (): ChartThemeConfig => ({
   /** */
@@ -266,7 +281,7 @@ export function useChart(options: UseChartOptions = {}) {
       styleCache.axisLabel = {
         show,
         color: fontColor,
-        fontSize,
+        fontSize: isNarrowChart() ? 11 : fontSize,
         fontFamily: CHART_FONT_FAMILY
       }
     }
@@ -288,6 +303,7 @@ export function useChart(options: UseChartOptions = {}) {
   // 获取统一的 tooltip 配置
   const getTooltipStyle = (trigger: 'item' | 'axis' = 'axis', customOptions: any = {}) => ({
     trigger,
+    confine: true,
     backgroundColor: isDark.value ? 'rgba(0, 0, 0, 0.8)' : 'rgba(255, 255, 255, 0.9)',
     borderColor: isDark.value ? '#333' : '#ddd',
     borderWidth: 1,
@@ -306,11 +322,12 @@ export function useChart(options: UseChartOptions = {}) {
     const baseConfig = {
       textStyle: {
         color: isDark.value ? '#fff' : '#333',
+        fontSize: isNarrowChart() ? 11 : 12,
         fontFamily: CHART_FONT_FAMILY
       },
       itemWidth: 12,
       itemHeight: 12,
-      itemGap: 20,
+      itemGap: isNarrowChart() ? 10 : 20,
       ...customOptions
     }
 
@@ -423,7 +440,7 @@ export function useChart(options: UseChartOptions = {}) {
                   }
 
                   // 直接应用暂存的配置；直接使用 useChart 的页面没有 chartVisible 监听
-                  const options = pendingOptions
+                  const options = adaptNarrowLegend(pendingOptions)
                   pendingOptions = null
                   chart.setOption(options)
                   appliedOptions = options
@@ -493,8 +510,9 @@ export function useChart(options: UseChartOptions = {}) {
       setupThemeWatcher()
     }
     if (chart && !isDestroyed) {
-      chart.setOption(options)
-      appliedOptions = options
+      const finalOptions = adaptNarrowLegend(options)
+      chart.setOption(finalOptions)
+      appliedOptions = finalOptions
       pendingOptions = null
       if (!chartFontsLoaded) {
         chartFontsReady.then(() => {
@@ -617,7 +635,7 @@ export function useChart(options: UseChartOptions = {}) {
         initChart(options)
         return
       }
-      chart.setOption(options)
+      chart.setOption(adaptNarrowLegend(options))
       appliedOptions = options
     } catch (error) {
       console.error('图表更新失败:', error)

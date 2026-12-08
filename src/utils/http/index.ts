@@ -150,10 +150,11 @@ function refreshAccessToken(): Promise<string> {
       if (!accessToken) throw new HttpError('refresh token failed', ApiStatus.unauthorized)
       useUserStore().setToken(accessToken)
       return accessToken
-    } catch (err) {
+    } catch {
       // 刷新失败：强制登出
       useUserStore().logOut()
-      throw err
+      // 统一归一为 401：路由守卫据此取消当前导航、停在登录页，避免会话过期落到 500 页面
+      throw new HttpError($t('httpMsg.unauthorized'), ApiStatus.unauthorized)
     } finally {
       refreshPromise = null
     }
@@ -245,7 +246,13 @@ axiosInstance.interceptors.response.use(
         cfg._retried = true
         return axiosInstance.request(cfg)
       } catch (err) {
-        return Promise.reject(handleError(err as any))
+        // refreshAccessToken 失败时已登出并归一为 401，直接透传；
+        // 不能再交给 handleError，它会把 HttpError 当成 AxiosError 误判为网络错误
+        return Promise.reject(
+          err instanceof HttpError
+            ? err
+            : new HttpError($t('httpMsg.unauthorized'), ApiStatus.unauthorized)
+        )
       }
     }
 

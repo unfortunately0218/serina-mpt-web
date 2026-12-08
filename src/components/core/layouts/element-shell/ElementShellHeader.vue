@@ -13,7 +13,7 @@
           :content="$t('topBar.refresh')"
           placement="bottom"
         >
-          <ElButton text circle class="shell-icon-btn" @click="refresh">
+          <ElButton text circle class="shell-icon-btn mobile-hide" @click="refresh">
             <Icon icon="ri:refresh-line" width="18" />
           </ElButton>
         </ElTooltip>
@@ -66,7 +66,7 @@
         </ElTooltip>
 
         <ElTooltip :content="isFullscreen ? '退出全屏' : '全屏'" placement="bottom">
-          <ElButton text circle class="shell-icon-btn" @click="toggleFullscreen">
+          <ElButton text circle class="shell-icon-btn mobile-hide" @click="toggleFullscreen">
             <Icon
               :icon="isFullscreen ? 'ri:fullscreen-exit-line' : 'ri:fullscreen-line'"
               width="18"
@@ -74,7 +74,12 @@
           </ElButton>
         </ElTooltip>
 
-        <ElDropdown v-if="shouldShowLanguage" trigger="click" @command="changeLanguage">
+        <ElDropdown
+          v-if="shouldShowLanguage"
+          trigger="click"
+          class="mobile-hide"
+          @command="changeLanguage"
+        >
           <ElButton text circle class="shell-icon-btn">
             <Icon icon="ri:translate-2" width="18" />
           </ElButton>
@@ -93,7 +98,7 @@
         </ElDropdown>
 
         <ElTooltip :content="isDark ? '浅色外观' : '深色外观'" placement="bottom">
-          <ElButton text circle class="shell-icon-btn" @click="themeAnimation">
+          <ElButton text circle class="shell-icon-btn mobile-hide" @click="themeAnimation">
             <Icon :icon="isDark ? 'ri:sun-fill' : 'ri:moon-line'" width="18" />
           </ElButton>
         </ElTooltip>
@@ -108,6 +113,32 @@
             <img :src="aiAvatar" alt="" />
           </button>
         </ElTooltip>
+
+        <ElDropdown
+          trigger="click"
+          class="mobile-more"
+          @command="onMoreCommand"
+          popper-class="shell-more-menu"
+        >
+          <ElButton text circle class="shell-icon-btn" aria-label="更多">
+            <Icon icon="ri:more-2-fill" width="20" />
+          </ElButton>
+          <template #dropdown>
+            <ElDropdownMenu>
+              <ElDropdownItem v-if="shouldShowRefreshButton" command="refresh">
+                刷新页面
+              </ElDropdownItem>
+              <ElDropdownItem command="theme">
+                {{ isDark ? '浅色外观' : '深色外观' }}
+              </ElDropdownItem>
+              <ElDropdownItem divided command="lang-zh">简体中文</ElDropdownItem>
+              <ElDropdownItem command="lang-en">English</ElDropdownItem>
+              <ElDropdownItem divided command="fullscreen">
+                {{ isFullscreen ? '退出全屏' : '全屏' }}
+              </ElDropdownItem>
+            </ElDropdownMenu>
+          </template>
+        </ElDropdown>
 
         <ElDropdown trigger="click" @command="onUserCommand">
           <button class="shell-user" type="button">
@@ -258,6 +289,16 @@
   const changeLanguage = (lang: LanguageEnum) => {
     locale.value = lang
     userStore.setLanguage(lang)
+  }
+
+  // 移动端「更多」：把刷新、主题、语言、全屏收进一个菜单，保持顶栏宽松
+  const onMoreCommand = (command: string) => {
+    if (command === 'refresh') refresh()
+    else if (command === 'theme')
+      themeAnimation({ clientX: innerWidth / 2, clientY: innerHeight / 2 })
+    else if (command === 'fullscreen') toggleFullscreen()
+    else if (command === 'lang-zh') changeLanguage('zh' as LanguageEnum)
+    else if (command === 'lang-en') changeLanguage('en' as LanguageEnum)
   }
 
   const goTab = (path: string) => {
@@ -570,6 +611,70 @@
     .shell-user__name,
     .shell-breadcrumb {
       display: none;
+    }
+  }
+
+  .mobile-more {
+    display: none;
+  }
+
+  /* 移动端：次要操作收进「更多」，保留 40px 触控目标，而不是硬压间距 */
+  @media (width <= 640px) {
+    .mobile-hide {
+      display: none !important;
+    }
+
+    .mobile-more {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .shell-header {
+      padding-top: env(safe-area-inset-top);
+
+      &__row {
+        height: 54px;
+        padding: 0 12px 0 6px;
+      }
+
+      &__leading,
+      &__trailing {
+        gap: 2px;
+      }
+    }
+
+    .shell-icon-btn {
+      flex-basis: 40px;
+      width: 40px;
+      height: 40px;
+      min-height: 40px;
+      border-radius: 12px;
+    }
+
+    .shell-user {
+      gap: 0;
+      padding: 0 0 0 4px;
+      margin-left: 0;
+    }
+
+    .shell-user__caret {
+      display: none;
+    }
+
+    .shell-user__avatar {
+      width: 30px;
+      height: 30px;
+    }
+
+    .shell-tabs {
+      height: 44px;
+      padding: 0 10px;
+      gap: 6px;
+    }
+
+    .shell-tab {
+      height: 34px;
+      padding: 0 11px;
     }
   }
 </style>

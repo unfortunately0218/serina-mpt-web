@@ -285,7 +285,8 @@ export const buildWeatherCombinedOption = (
     grid: {
       left: 64,
       right: 42 + (rightAxisCount + 1) * 54,
-      top: 54,
+      // 窄屏图例改为换行后占两行，给轴标题多留高度
+      top: typeof window !== 'undefined' && window.innerWidth <= 640 ? 86 : 54,
       bottom: 44
     },
     legend: {
@@ -294,7 +295,7 @@ export const buildWeatherCombinedOption = (
       left: 'center',
       itemWidth: 14,
       itemHeight: 8,
-      itemGap: 14,
+      itemGap: typeof window !== 'undefined' && window.innerWidth <= 640 ? 10 : 14,
       textStyle: { color: text, fontSize: 11 },
       data: [
         ...selected.map((metric) => t(`page.productPricePlan.weatherMetric.${metric}`)),

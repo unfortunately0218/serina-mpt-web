@@ -896,6 +896,13 @@
       gap: 12px;
     }
 
+    @media (width <= 640px) {
+      // 换行后竖分隔线会孤立在行尾，窄屏直接隐藏
+      .head-left .el-divider--vertical {
+        display: none;
+      }
+    }
+
     .head-label {
       font-size: 14px;
       color: var(--el-text-color-regular);

@@ -517,4 +517,32 @@
       }
     }
   }
+
+  @media (width <= 720px) {
+    .inventory-board {
+      .board-head {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .head-side {
+        width: 100%;
+        padding-top: 0;
+
+        .range-text {
+          flex: 1 1 100%;
+          line-height: 18px;
+        }
+
+        > a {
+          flex: 1;
+        }
+
+        :deep(.el-button) {
+          width: 100%;
+          margin-left: 0;
+        }
+      }
+    }
+  }
 </style>

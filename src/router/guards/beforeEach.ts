@@ -117,6 +117,11 @@ export function setupBeforeEachGuard(router: Router): void {
       } catch (error) {
         console.error('[RouteGuard] 路由守卫处理失败:', error)
         closeLoading()
+        // 会话已过期（拦截器已登出并跳转登录），取消导航即可，不能落到 500
+        if (!useUserStore().isLogin) {
+          next(false)
+          return
+        }
         next({ name: 'Exception500' })
       }
     }
@@ -378,8 +383,8 @@ async function handleDynamicRoutes(
     // 关闭 loading
     closeLoading()
 
-    // 401 错误：axios 拦截器已处理退出登录，取消当前导航
-    if (isUnauthorizedError(error)) {
+    // 401 错误或刷新失败已登出（会话过期）：取消当前导航，停留在登录页
+    if (isUnauthorizedError(error) || !useUserStore().isLogin) {
       // 重置状态，允许重新登录后再次初始化
       routeInitInProgress = false
       next(false)
