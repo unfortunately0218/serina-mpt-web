@@ -104,7 +104,17 @@
               readonly
               :placeholder="$t('page.productList.allSuppliers')"
               style="width: 190px"
-            />
+            >
+              <template #suffix>
+                <ElIcon
+                  v-if="supplierFilterText"
+                  class="supplier-filter-clear"
+                  @click.stop="clearSupplierFilter"
+                >
+                  <CircleClose />
+                </ElIcon>
+              </template>
+            </ElInput>
           </div>
         </ElFormItem>
         <ElFormItem :label="$t('page.productList.supplierCode')">
@@ -171,6 +181,7 @@
               <ElOption :label="$t('page.productList.tier3')" value="3" />
               <ElOption :label="$t('page.productList.tier4')" value="4" />
               <ElOption :label="$t('page.productList.tier5')" value="5" />
+              <ElOption :label="$t('page.productList.tier6')" value="6" />
               <ElOption :label="$t('page.productList.tierUncalculated')" value="0" />
             </ElOptionGroup>
             <ElOptionGroup :label="$t('page.productList.tierGroupTag')">
@@ -248,7 +259,11 @@
                 {{ $t('page.productList.addProduct') }}
               </ElButton>
               <ElDropdown
-                v-if="can('product:list:import') || can('product:list:price-import')"
+                v-if="
+                  can('product:list:import') ||
+                  can('product:list:price-import') ||
+                  can('product:list:supplier-edit')
+                "
                 placement="bottom-start"
                 trigger="click"
                 @command="onImportCommand"
@@ -265,7 +280,7 @@
                     <ElDropdownItem v-if="can('product:list:import')" command="size">
                       {{ $t('page.productList.importSize') }}
                     </ElDropdownItem>
-                    <ElDropdownItem v-if="can('product:list:import')" command="supplier">
+                    <ElDropdownItem v-if="can('product:list:supplier-edit')" command="supplier">
                       {{ $t('page.productList.importSupplier') }}
                     </ElDropdownItem>
                     <ElDropdownItem v-if="can('product:list:import')" command="zip">
@@ -324,7 +339,7 @@
                 </template>
               </ElDropdown>
               <ElDropdown
-                v-if="can('product:list:export')"
+                v-if="can('product:list:offering-export')"
                 placement="bottom-start"
                 trigger="click"
                 @command="onOfferingCommand"
@@ -347,7 +362,7 @@
                 </template>
               </ElDropdown>
               <ElButton
-                v-if="can('product:list:edit')"
+                v-if="can('product:list:replenish-edit')"
                 plain
                 :disabled="selectedProducts.length === 0"
                 @click="openBatchReplenish"
@@ -362,7 +377,7 @@
               >
                 {{ $t('page.productList.batchLock') }}
               </ElButton>
-              <ElButton v-if="can('product:list:edit')" plain @click="openSalesTierCalc">
+              <ElButton v-if="can('product:list:tier-calc')" plain @click="openSalesTierCalc">
                 {{ $t('page.productList.calcSalesTier') }}
                 <span v-if="salesTierLastCalcText" class="tier-last-calc">
                   {{ salesTierLastCalcText }}
@@ -380,7 +395,12 @@
               </ElButton>
             </ElSpace>
             <ElBadge
-              v-if="can('product:list:import') || can('product:list:export')"
+              v-if="
+                can('product:list:import') ||
+                can('product:list:supplier-edit') ||
+                can('product:list:export') ||
+                can('product:list:offering-export')
+              "
               :value="activeTaskCount"
               :hidden="activeTaskCount === 0"
               :max="99"
@@ -761,8 +781,11 @@
                   <!-- 补货状态：点击快速编辑 -->
                   <span
                     class="quick-edit-host"
-                    :class="{ 'is-editing': isQuickEditing(row, 'replenishable') }"
-                    :title="$t('page.productList.quickEditHint')"
+                    :class="{
+                      'is-editing': isQuickEditing(row, 'replenishable'),
+                      'is-readonly': !can('product:list:replenish-edit')
+                    }"
+                    :title="can('product:list:replenish-edit') ? $t('page.productList.quickEditHint') : ''"
                     @click="beginQuickEdit(row, 'replenishable', $event)"
                   >
                     <span
@@ -795,8 +818,11 @@
                   <!-- 货期：点击快速编辑 -->
                   <span
                     class="quick-edit-host stock-combo__lead"
-                    :class="{ 'is-editing': isQuickEditing(row, 'leadTimeDays') }"
-                    :title="$t('page.productList.quickEditHint')"
+                    :class="{
+                      'is-editing': isQuickEditing(row, 'leadTimeDays'),
+                      'is-readonly': !can('product:list:replenish-edit')
+                    }"
+                    :title="can('product:list:replenish-edit') ? $t('page.productList.quickEditHint') : ''"
                     @click="beginQuickEdit(row, 'leadTimeDays', $event)"
                   >
                     <span
@@ -824,8 +850,11 @@
                   <!-- 补货起订量：点击快速编辑 -->
                   <span
                     class="quick-edit-host stock-combo__moq"
-                    :class="{ 'is-editing': isQuickEditing(row, 'replenishMoq') }"
-                    :title="$t('page.productList.quickEditHint')"
+                    :class="{
+                      'is-editing': isQuickEditing(row, 'replenishMoq'),
+                      'is-readonly': !can('product:list:replenish-edit')
+                    }"
+                    :title="can('product:list:replenish-edit') ? $t('page.productList.quickEditHint') : ''"
                     @click="beginQuickEdit(row, 'replenishMoq', $event)"
                   >
                     <span
@@ -1323,6 +1352,7 @@
     ElPagination,
     ElBadge,
     ElDialog,
+    ElIcon,
     ElCheckbox,
     ElInputNumber,
     ElSwitch,
@@ -1354,6 +1384,7 @@
     cancelProductReserved,
     batchSetProductLock,
     submitProductExportTask,
+    SUPPLIER_UNSET,
     type ProductBrand,
     type ProductSupplierOption,
     type ProductListVO,
@@ -1376,7 +1407,7 @@
   import TaskCenterPanel from './modules/task-center-panel.vue'
   import AikucunPublishDialog from './modules/aikucun-publish-dialog.vue'
   import OfferingExportDialog from './modules/offering-export-dialog.vue'
-  import { ArrowDown } from '@element-plus/icons-vue'
+  import { ArrowDown, CircleClose } from '@element-plus/icons-vue'
   import { Icon } from '@iconify/vue'
 
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
@@ -1672,7 +1703,9 @@
   )
 
   const supplierFilterText = computed(() => {
-    const selected = searchForm.value.supplier
+    const selected = searchForm.value.supplier.map((name) =>
+      name === SUPPLIER_UNSET ? t('page.productList.supplierUnset') : name
+    )
     if (!selected.length) return ''
     return selected.length <= 2
       ? selected.join('、')
@@ -1708,6 +1741,11 @@
       // 保留上次选项，弹窗仍可展示已有供应商
     }
     supplierPickerVisible.value = true
+  }
+
+  /** 仅清空供应商筛选，不立即查询（查询由「查询」按钮触发） */
+  const clearSupplierFilter = () => {
+    searchForm.value.supplier = []
   }
 
   const importVisible = ref(false)
@@ -1803,6 +1841,7 @@
   }
 
   const beginQuickEdit = (row: ProductListVO, field: QuickField, ev?: MouseEvent) => {
+    if (!can('product:list:replenish-edit')) return
     if (quickSaving.value) return
     if (isQuickEditing(row, field)) return
     // 只在本单元格内取焦点，避免全局查询把别处的输入框聚焦导致表格滚动
@@ -1975,6 +2014,7 @@
     { name: t('page.productList.tier3'), level: '3', rule: t('page.productList.tierRule3') },
     { name: t('page.productList.tier4'), level: '4', rule: t('page.productList.tierRule4') },
     { name: t('page.productList.tier5'), level: '5', rule: t('page.productList.tierRule5') },
+    { name: t('page.productList.tier6'), level: '6', rule: t('page.productList.tierRule6') },
     {
       name: t('page.productList.tierOffSeason'),
       level: '-',
@@ -2004,6 +2044,7 @@
     if (tier === 2) return 'success'
     if (tier === 3) return 'warning'
     if (tier === 4) return 'warning'
+    if (tier === 6) return 'primary'
     return 'info'
   }
 
@@ -2138,7 +2179,8 @@
           t2: counts[2] ?? 0,
           t3: counts[3] ?? 0,
           t4: counts[4] ?? 0,
-          t5: counts[5] ?? 0
+          t5: counts[5] ?? 0,
+          t6: counts[6] ?? 0
         })
       )
       salesTierVisible.value = false

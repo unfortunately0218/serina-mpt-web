@@ -61,7 +61,7 @@ export interface ProductSalesVO {
 
 /** 销售分层：一个款可同时命中多个分层 */
 export interface ProductSalesTierVO {
-  /** 销量分层：1-爆款 2-畅销款 3-平销款 4-动销款 5-滞销款 0-未计算 */
+  /** 销量分层：1-爆款 2-畅销款 3-平销款 4-动销款 5-滞销款 6-新品 0-未计算 */
   tier: number
   tierName: string
   /** 附加分层：过季下架款 / 非应季爆款 / 应季款 */
@@ -297,7 +297,7 @@ export interface ProductListParams {
   tags?: string[]
   /**
    * 销售分层（多值取并集）：
-   * '1'-'5' 销量分层，'0' 未计算，其余为附加分层标签（过季下架款 / 非应季爆款 / 应季款）
+   * '1'-'6' 销量分层，'0' 未计算，其余为附加分层标签（过季下架款 / 非应季爆款 / 应季款）
    */
   salesTier?: string[]
   /** 平台独占（多值取并集）：平台名称，或 'NONE' 表示未设置 */
@@ -535,6 +535,9 @@ export interface ProductSupplierOption {
   /** A-Z，无法识别时为 # */
   initial: string
 }
+
+/** 供应商筛选的「未设置」哨兵值，后端按 supplier = '' 处理 */
+export const SUPPLIER_UNSET = 'NONE'
 
 /** 供应商选项 */
 export function fetchProductSuppliers() {

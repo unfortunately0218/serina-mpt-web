@@ -127,8 +127,8 @@
 <style scoped lang="scss">
   .art-notification-panel {
     position: absolute;
-    top: 58px;
-    right: 20px;
+    top: 100%;
+    left: var(--notice-anchor-left, 20px);
     display: flex;
     flex-direction: column;
     width: 360px;
@@ -141,8 +141,8 @@
     transform-origin: top;
 
     @media screen and (width <= 640px) {
-      top: 62px;
       right: 0;
+      left: 0;
       width: 100%;
       height: 80vh;
       border-radius: 0;

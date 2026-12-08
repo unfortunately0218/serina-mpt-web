@@ -11,6 +11,15 @@
     }
   }
 
+  .supplier-filter-clear {
+    cursor: pointer;
+    color: var(--el-text-color-placeholder);
+
+    &:hover {
+      color: var(--el-color-primary);
+    }
+  }
+
   .toolbar {
     display: flex;
     align-items: center;
@@ -188,6 +197,15 @@
     &:hover .quick-text {
       color: var(--el-color-primary);
       border-bottom-color: var(--el-color-primary-light-5);
+    }
+
+    &.is-readonly {
+      cursor: default;
+
+      &:hover .quick-text {
+        color: inherit;
+        border-bottom-color: var(--el-border-color);
+      }
     }
   }
 

@@ -185,6 +185,7 @@
                   v-model="form.supplier"
                   maxlength="128"
                   clearable
+                  :disabled="!canEditSupplier"
                   :placeholder="$t('page.productEditNew.supplierPlaceholder')"
                 />
               </ElFormItem>
@@ -193,6 +194,7 @@
                   v-model="form.supplierCode"
                   maxlength="64"
                   clearable
+                  :disabled="!canEditSupplier"
                   :placeholder="$t('page.productEditNew.supplierCodePlaceholder')"
                 />
               </ElFormItem>
@@ -216,6 +218,7 @@
                   :min="0"
                   :max="365"
                   :precision="0"
+                  :disabled="!canEditReplenish"
                   controls-position="right"
                   class="w-full"
                 />
@@ -226,6 +229,7 @@
                   :min="0"
                   :max="99999"
                   :precision="0"
+                  :disabled="!canEditReplenish"
                   controls-position="right"
                   class="w-full"
                 />
@@ -920,6 +924,7 @@
                       :min="0"
                       :precision="2"
                       :controls="false"
+                      :disabled="!canEditPrice"
                       class="sku-inline-number"
                       @update:model-value="
                         (v: number | null | undefined) => setSkuNumber(row, 'costPrice', v)
@@ -940,6 +945,7 @@
                       :min="0"
                       :precision="2"
                       :controls="false"
+                      :disabled="!canEditPrice"
                       class="sku-inline-number"
                       @update:model-value="
                         (v: number | null | undefined) => setSkuNumber(row, 'floorPrice', v)
@@ -966,6 +972,7 @@
                   <template #default="{ row }">
                     <ElSwitch
                       :model-value="row.replenishable !== false"
+                      :disabled="!canEditReplenish"
                       @change="
                         (v: string | number | boolean) => setSkuReplenishable(row, Boolean(v))
                       "
@@ -1095,7 +1102,7 @@
           </ElInputNumber>
         </div>
         <div class="sku-fill__field">
-          <ElCheckbox v-model="fillDialog.costPrice">{{
+          <ElCheckbox v-model="fillDialog.costPrice" :disabled="!canEditPrice">{{
             $t('page.productEditNew.costPrice')
           }}</ElCheckbox>
           <ElInputNumber
@@ -1103,14 +1110,14 @@
             :min="0"
             :precision="2"
             :controls="false"
-            :disabled="!fillDialog.costPrice"
+            :disabled="!canEditPrice || !fillDialog.costPrice"
             class="sku-fill__input"
           >
             <template #prefix>¥</template>
           </ElInputNumber>
         </div>
         <div class="sku-fill__field">
-          <ElCheckbox v-model="fillDialog.floorPrice">{{
+          <ElCheckbox v-model="fillDialog.floorPrice" :disabled="!canEditPrice">{{
             $t('page.productEditNew.floorPrice')
           }}</ElCheckbox>
           <ElInputNumber
@@ -1118,7 +1125,7 @@
             :min="0"
             :precision="2"
             :controls="false"
-            :disabled="!fillDialog.floorPrice"
+            :disabled="!canEditPrice || !fillDialog.floorPrice"
             class="sku-fill__input"
           >
             <template #prefix>¥</template>
@@ -1215,6 +1222,9 @@
   const isCreate = idParam === 'new'
   const productId = isCreate ? 0 : Number(idParam)
   const { hasPermission } = usePermission()
+  const canEditPrice = computed(() => hasPermission('product:list:price-import'))
+  const canEditSupplier = computed(() => hasPermission('product:list:supplier-edit'))
+  const canEditReplenish = computed(() => hasPermission('product:list:replenish-edit'))
   const canSave = computed(() =>
     isCreate ? hasPermission('product:list:create') : hasPermission('product:list:edit')
   )

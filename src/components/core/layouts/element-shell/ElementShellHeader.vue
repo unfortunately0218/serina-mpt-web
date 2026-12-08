@@ -1,5 +1,10 @@
 <template>
-  <header class="shell-header" :class="{ 'has-tabs': showWorkTab && tabs.length }">
+  <header
+    ref="headerRef"
+    class="shell-header"
+    :class="{ 'has-tabs': showWorkTab && tabs.length }"
+    :style="{ '--notice-anchor-left': `${noticeAnchorLeft}px` }"
+  >
     <div class="shell-header__row">
       <div class="shell-header__leading">
         <ElTooltip :content="$t('topBar.menu')" placement="bottom">
@@ -49,7 +54,7 @@
         </ElTooltip>
 
         <ElTooltip :content="$t('notice.title')" placement="bottom">
-          <span class="notice-button-wrap">
+          <span ref="noticeWrapRef" class="notice-button-wrap">
             <ElButton
               text
               circle
@@ -317,9 +322,31 @@
 
   const showNotice = ref(false)
 
+  const headerRef = ref<HTMLElement>()
+  const noticeWrapRef = ref<HTMLElement>()
+  const noticeAnchorLeft = ref(0)
+
+  /** 面板锚定铃铛：左边缘对齐图标，并保证 360px 面板不越出窗口 */
+  const updateNoticeAnchor = () => {
+    if (!headerRef.value || !noticeWrapRef.value) return
+    const headerLeft = headerRef.value.getBoundingClientRect().left
+    const wrapLeft = noticeWrapRef.value.getBoundingClientRect().left
+    const maxLeft = window.innerWidth - 360 - 12
+    noticeAnchorLeft.value = Math.round(Math.max(12, Math.min(wrapLeft - headerLeft, maxLeft)))
+  }
+
   const visibleNotice = () => {
     showNotice.value = !showNotice.value
+    if (showNotice.value) nextTick(updateNoticeAnchor)
   }
+
+  watch(
+    width,
+    () => {
+      if (showNotice.value) updateNoticeAnchor()
+    },
+    { flush: 'post' }
+  )
 
   const bodyCloseNotice = (e: MouseEvent) => {
     if (!showNotice.value) return
@@ -446,10 +473,6 @@
     border-radius: 8px;
     box-shadow: 0 0 0 2px var(--shell-surface);
     pointer-events: none;
-  }
-
-  .has-tabs :deep(.art-notification-panel) {
-    top: 96px;
   }
 
   .shell-breadcrumb {

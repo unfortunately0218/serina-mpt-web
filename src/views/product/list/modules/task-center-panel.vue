@@ -184,12 +184,14 @@
 
   const { t } = useI18n()
   const userStore = useUserStore()
-  const canImport = computed(
-    () => userStore.info.permissions?.includes('product:list:import') === true
-  )
-  const canExport = computed(
-    () => userStore.info.permissions?.includes('product:list:export') === true
-  )
+  const canImport = computed(() => {
+    const perms = userStore.info.permissions
+    return perms?.includes('product:list:import') === true || perms?.includes('product:list:supplier-edit') === true
+  })
+  const canExport = computed(() => {
+    const perms = userStore.info.permissions
+    return perms?.includes('product:list:export') === true || perms?.includes('product:list:offering-export') === true
+  })
 
   const drawerVisible = defineModel<boolean>('visible', { default: false })
 

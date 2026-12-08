@@ -2,49 +2,71 @@
   <ElDialog
     v-model="visible"
     :title="$t('page.productList.supplierPickerTitle')"
-    width="760px"
+    width="min(1100px, 94vw)"
     append-to-body
     destroy-on-close
+    align-center
     class="supplier-picker-dialog"
   >
-    <div class="supplier-picker">
-      <div class="supplier-picker__letters">
-        <button
-          v-for="letter in LETTERS"
-          :key="letter"
-          type="button"
-          class="letter-btn"
-          :class="{ 'is-disabled': !availableLetters.has(letter) }"
-          :disabled="!availableLetters.has(letter)"
-          @click="scrollTo(letter)"
-        >
-          {{ letter }}
-        </button>
-      </div>
-
-      <div class="supplier-picker__main">
+    <template #header>
+      <div class="picker-head">
+        <span class="picker-head__title">
+          {{ $t('page.productList.supplierPickerTitle') }}
+        </span>
         <ElInput
           v-model="keyword"
           clearable
           :placeholder="$t('page.productList.supplierSearchPlaceholder')"
-          class="supplier-picker__search"
-        />
+          class="picker-head__search"
+        >
+          <template #prefix>
+            <Icon icon="ri:search-line" width="15" />
+          </template>
+        </ElInput>
+      </div>
+    </template>
 
-        <div ref="listRef" class="supplier-picker__list">
-          <ElCheckboxGroup v-model="draft" class="supplier-picker__group">
+    <div class="supplier-picker">
+      <div class="picker-toolbar">
+        <ElCheckbox
+          :model-value="allSelected"
+          :indeterminate="partiallySelected"
+          @change="toggleSelectAll"
+        >
+          {{ $t('page.productList.supplierSelectAll') }}
+        </ElCheckbox>
+        <ElButton link type="primary" size="small" @click="invertVisible">
+          {{ $t('page.productList.supplierInvert') }}
+        </ElButton>
+        <ElButton link size="small" class="picker-toolbar__clear" @click="draft = []">
+          {{ $t('page.productList.supplierClear') }}
+        </ElButton>
+        <span class="picker-toolbar__divider" />
+        <ElCheckbox :model-value="unsetSelected" @change="toggleUnset">
+          {{ $t('page.productList.supplierUnset') }}
+        </ElCheckbox>
+      </div>
+
+      <div class="picker-body">
+        <div ref="listRef" class="picker-list">
+          <ElCheckboxGroup v-model="draft" class="picker-group">
             <template v-for="group in groups" :key="group.letter">
-              <div class="supplier-group__head" :data-letter="group.letter">
+              <div class="picker-group__head" :data-letter="group.letter">
                 {{ group.letter }}
               </div>
-              <div class="supplier-group__body">
-                <div v-for="item in group.items" :key="item.name" class="supplier-item">
-                  <ElCheckbox :label="item.name">
-                    <span class="supplier-item__name">{{ item.name }}</span>
-                    <span v-if="item.codes.length" class="supplier-item__codes">
-                      {{ item.codes.join(' / ') }}
-                    </span>
-                  </ElCheckbox>
-                </div>
+              <div class="picker-group__body">
+                <ElCheckbox
+                  v-for="item in group.items"
+                  :key="item.name"
+                  :label="item.name"
+                  class="picker-item"
+                  :title="itemTitle(item)"
+                >
+                  <span class="picker-item__name">{{ item.name }}</span>
+                  <span v-if="item.codes.length" class="picker-item__codes">
+                    {{ item.codes.join(' / ') }}
+                  </span>
+                </ElCheckbox>
               </div>
             </template>
           </ElCheckboxGroup>
@@ -55,31 +77,36 @@
             :image-size="72"
           />
         </div>
+
+        <div class="picker-rail">
+          <button
+            v-for="letter in LETTERS"
+            :key="letter"
+            type="button"
+            class="picker-rail__btn"
+            :class="{ 'is-disabled': !availableLetters.has(letter) }"
+            :disabled="!availableLetters.has(letter)"
+            @click="scrollTo(letter)"
+          >
+            {{ letter }}
+          </button>
+        </div>
       </div>
     </div>
 
     <template #footer>
-      <div class="supplier-picker__footer">
-        <span class="supplier-picker__count">
-          {{ $t('page.productList.supplierSelected', { count: draft.length }) }}
-        </span>
-        <div>
-          <ElButton :disabled="!draft.length" @click="draft = []">
-            {{ $t('page.productList.supplierClear') }}
-          </ElButton>
-          <ElButton @click="visible = false">{{ $t('page.common.cancel') }}</ElButton>
-          <ElButton type="primary" @click="confirm">
-            {{ $t('page.common.confirm') }}
-          </ElButton>
-        </div>
+      <div class="picker-footer">
+        <ElButton @click="visible = false">{{ $t('page.common.cancel') }}</ElButton>
+        <ElButton type="primary" @click="confirm">{{ $t('page.common.confirm') }}</ElButton>
       </div>
     </template>
   </ElDialog>
 </template>
 
 <script setup lang="ts">
+  import { Icon } from '@iconify/vue'
   import { ElButton, ElCheckbox, ElCheckboxGroup, ElDialog, ElEmpty, ElInput } from 'element-plus'
-  import type { ProductSupplierOption } from '@/api/product'
+  import { SUPPLIER_UNSET as UNSET, type ProductSupplierOption } from '@/api/product'
 
   const props = defineProps<{
     visible: boolean
@@ -135,17 +162,59 @@
 
   const availableLetters = computed(() => new Set(groups.value.map((group) => group.letter)))
 
+  const visibleNames = computed(() => filteredOptions.value.map((item) => item.name))
+  const selectedVisibleCount = computed(
+    () => visibleNames.value.filter((name) => draft.value.includes(name)).length
+  )
+  const allSelected = computed(
+    () => visibleNames.value.length > 0 && selectedVisibleCount.value === visibleNames.value.length
+  )
+  const partiallySelected = computed(
+    () => selectedVisibleCount.value > 0 && !allSelected.value
+  )
+  const unsetSelected = computed(() => draft.value.includes(UNSET))
+
+  const toggleSelectAll = (checked: boolean | string | number) => {
+    const selected = new Set(draft.value)
+    visibleNames.value.forEach((name) => {
+      if (checked) selected.add(name)
+      else selected.delete(name)
+    })
+    draft.value = [...selected]
+  }
+
+  const invertVisible = () => {
+    const selected = new Set(draft.value)
+    visibleNames.value.forEach((name) => {
+      if (selected.has(name)) selected.delete(name)
+      else selected.add(name)
+    })
+    draft.value = [...selected]
+  }
+
+  const toggleUnset = (checked: boolean | string | number) => {
+    const selected = draft.value.filter((name) => name !== UNSET)
+    draft.value = checked ? [...selected, UNSET] : selected
+  }
+
+  const itemTitle = (item: ProductSupplierOption) =>
+    item.codes.length ? `${item.name}（${item.codes.join(' / ')}）` : item.name
+
   const scrollTo = (letter: string) => {
     if (!availableLetters.value.has(letter)) return
     listRef.value
       ?.querySelector<HTMLElement>(`[data-letter="${letter}"]`)
-      ?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      ?.scrollIntoView({ block: 'start' })
   }
 
   const confirm = () => {
     emit('update:modelValue', [...draft.value])
     visible.value = false
   }
+
+  watch(keyword, () => {
+    if (listRef.value) listRef.value.scrollTop = 0
+  })
 
   watch(
     () => props.visible,
@@ -161,35 +230,165 @@
 </script>
 
 <style lang="scss" scoped>
+  .picker-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-right: 28px;
+  }
+
+  .picker-head__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--shell-text);
+    letter-spacing: -0.01em;
+  }
+
+  .picker-head__search {
+    width: 260px;
+    max-width: 42%;
+    margin-left: auto;
+  }
+
   .supplier-picker {
     display: flex;
-    gap: 14px;
-    height: 460px;
+    flex-direction: column;
+    gap: 10px;
   }
 
-  .supplier-picker__letters {
-    display: grid;
-    flex: 0 0 58px;
-    grid-template-columns: repeat(2, 1fr);
-    align-content: start;
-    gap: 2px 4px;
-    padding: 4px 4px 4px 0;
-    border-right: 1px solid var(--el-border-color-lighter);
+  .picker-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 28px;
+
+    :deep(.el-checkbox) {
+      height: 24px;
+      margin-right: 0;
+      font-size: 13px;
+    }
+
+    :deep(.el-button) {
+      font-size: 13px;
+    }
   }
 
-  .letter-btn {
-    height: 22px;
-    padding: 0;
+  .picker-toolbar__clear {
+    color: var(--el-text-color-regular);
+  }
+
+  .picker-toolbar__divider {
+    width: 1px;
+    height: 14px;
+    background: var(--shell-border);
+  }
+
+  .picker-body {
+    display: flex;
+    gap: 10px;
+  }
+
+  .picker-list {
+    position: relative;
+    flex: 1;
+    height: clamp(340px, 56vh, 560px);
+    padding: 2px 10px 8px 4px;
+    overflow-y: auto;
+    border: 1px solid var(--shell-border);
+    border-radius: 12px;
+  }
+
+  .picker-group {
+    display: block;
+  }
+
+  .picker-group__head {
+    padding: 10px 4px 4px;
     font-size: 12px;
-    line-height: 22px;
-    color: var(--el-color-primary);
-    background: transparent;
-    border: 0;
-    border-radius: 3px;
-    cursor: pointer;
+    font-weight: 600;
+    color: var(--shell-text-secondary);
+    letter-spacing: 0.02em;
+
+    &:first-child {
+      padding-top: 2px;
+    }
+  }
+
+  .picker-group__body {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 14px;
+  }
+
+  .picker-item {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 30px;
+    margin-right: 0;
+    border-radius: 7px;
 
     &:hover {
-      background: var(--el-fill-color-light);
+      background: var(--shell-hover);
+    }
+
+    :deep(.el-checkbox__label) {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+      padding-left: 8px;
+      font-size: 13px;
+      color: var(--shell-text);
+    }
+
+    :deep(.el-checkbox__input) {
+      flex-shrink: 0;
+    }
+  }
+
+  .picker-item__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .picker-item__codes {
+    flex-shrink: 1;
+    overflow: hidden;
+    font-size: 11.5px;
+    color: var(--el-text-color-placeholder);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .picker-rail {
+    display: flex;
+    flex: 0 0 20px;
+    flex-direction: column;
+    align-items: center;
+    height: clamp(340px, 56vh, 560px);
+    padding: 2px 0;
+    overflow: hidden;
+  }
+
+  .picker-rail__btn {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 16px;
+    padding: 0;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--shell-text-secondary);
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+
+    &:hover {
+      color: var(--shell-text);
+      background: var(--shell-hover);
     }
 
     &.is-disabled {
@@ -199,89 +398,29 @@
     }
   }
 
-  .supplier-picker__main {
+  .picker-footer {
     display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
+    justify-content: flex-end;
+    gap: 8px;
   }
 
-  .supplier-picker__search {
-    margin-bottom: 8px;
-  }
-
-  .supplier-picker__list {
-    flex: 1;
-    overflow-y: auto;
-    border: 1px solid var(--el-border-color-lighter);
-    border-radius: 6px;
-  }
-
-  .supplier-picker__group {
-    display: block;
-  }
-
-  .supplier-group__head {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding: 4px 12px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--el-text-color-secondary);
-    background: var(--el-fill-color-light);
-  }
-
-  .supplier-group__body {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 0 8px;
-    padding: 2px 8px 4px;
-  }
-
-  .supplier-item {
-    padding: 3px 4px;
-    border-radius: 4px;
-
-    &:hover {
-      background: var(--el-fill-color-lighter);
+  @media (width <= 900px) {
+    .picker-group__body {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  .supplier-item__name {
-    color: var(--el-text-color-primary);
-    white-space: normal;
-    word-break: break-word;
-  }
+  @media (width <= 680px) {
+    .picker-head__search {
+      width: 180px;
+    }
 
-  .supplier-item__codes {
-    display: block;
-    margin-left: 0;
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
-  }
+    .picker-group__body {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 
-  .supplier-item :deep(.el-checkbox) {
-    height: auto;
-    min-height: 22px;
-    align-items: flex-start;
-  }
-
-  .supplier-item :deep(.el-checkbox__label) {
-    display: block;
-    padding-top: 1px;
-    line-height: 1.4;
-    white-space: normal;
-  }
-
-  .supplier-picker__footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .supplier-picker__count {
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
+    .picker-rail {
+      display: none;
+    }
   }
 </style>
