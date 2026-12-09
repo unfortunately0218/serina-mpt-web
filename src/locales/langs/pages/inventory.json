@@ -66,6 +66,8 @@
       "tmallStock": "天猫仓",
       "stockBreakdown": "库存",
       "stockColumnTip": "主仓 / 进货仓 / 天猫仓 / 云仓 可售库存",
+      "stockLocation": "库位",
+      "stockQty": "数量",
       "actionColumn": "操作",
       "stockDetail": "库存明细",
       "closeDialog": "关闭",
@@ -234,7 +236,12 @@
       "wpsManualBarcodeRequired": "请填写条码",
       "wpsManualDateRequired": "请选择回货时间",
       "wpsManualQtyRequired": "在途数量需大于 0",
-      "wpsManualDeleteConfirm": "确认删除条码 {barcode} 在 {date} 的在途数量？"
+      "wpsManualDeleteConfirm": "确认删除条码 {barcode} 在 {date} 的在途数量？",
+      "msnTransitTitle": "补货在途 · {msn}",
+      "msnTransitTip": "按条码 + 回货日期维护该货号在途；保存后列表在途合计立即刷新。",
+      "msnTransitTotal": "合计在途 {qty} 件",
+      "msnTransitHint": "点击维护该货号补货在途",
+      "msnTransitEmptyManual": "暂无在途明细，可手工新增"
     },
     "inventoryBoard": {
       "title": "库存看板",
@@ -403,6 +410,8 @@
       "tmallStock": "Tmall WH",
       "stockBreakdown": "Stock",
       "stockColumnTip": "Sellable stock by main / purchase / tmall / cloud",
+      "stockLocation": "Location",
+      "stockQty": "Qty",
       "actionColumn": "Actions",
       "stockDetail": "Stock Detail",
       "closeDialog": "Close",
@@ -571,7 +580,12 @@
       "wpsManualBarcodeRequired": "Barcode is required",
       "wpsManualDateRequired": "Arrival date is required",
       "wpsManualQtyRequired": "Quantity must be greater than 0",
-      "wpsManualDeleteConfirm": "Delete in-transit quantity of {barcode} on {date}?"
+      "wpsManualDeleteConfirm": "Delete in-transit quantity of {barcode} on {date}?",
+      "msnTransitTitle": "In-transit · {msn}",
+      "msnTransitTip": "Maintain in-transit by barcode + arrival date; the list total refreshes right after saving.",
+      "msnTransitTotal": "Total in transit: {qty}",
+      "msnTransitHint": "Click to edit this style's in-transit quantity",
+      "msnTransitEmptyManual": "No in-transit records yet; add one manually"
     },
     "inventoryBoard": {
       "title": "Inventory Board",

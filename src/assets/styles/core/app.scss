@@ -322,7 +322,9 @@
 }
 
 // 销量明细弹层（商品列表 / 断货预估共用）：平台 + 销量小微表
-.sales-detail-popper {
+// mini-table-popper：断货预估的库存 / 建议补货悬浮层复用同一套小微表样式
+.sales-detail-popper,
+.mini-table-popper {
   .el-popover__content {
     padding: 0;
   }

@@ -108,8 +108,17 @@ export interface StockoutMsnRow {
   replenishMoq?: number
   /** 建议补货数量（款合计）：按条码可售差值汇总，受起订量与可补约束 */
   suggestQty?: number
+  /** 建议补货按尺码拆分（仅含建议数 > 0 的尺码），列表悬浮查看 */
+  suggestDetails?: StockoutSuggestDetail[]
   /** 商品库款记录 ID；为空表示该款不在商品库，不能在此页修改补货属性 */
   productId?: number | null
+}
+
+export interface StockoutSuggestDetail {
+  barcode: string
+  /** 尺码，为空时回退展示条码 */
+  size?: string
+  suggestQty: number
 }
 
 export interface StockoutForecastPage {
@@ -333,7 +342,8 @@ export interface InTransitRow {
   importedAt?: string | null
 }
 
-export function getInTransitRows(params: { keyword?: string; arrival?: string[] }) {
+/** msn 用于货号级维护：只返回该货号下条码的在途记录 */
+export function getInTransitRows(params: { keyword?: string; arrival?: string[]; msn?: string }) {
   return request.get<InTransitRow[]>({
     url: '/api/inventory/stockout-forecast/in-transit',
     params

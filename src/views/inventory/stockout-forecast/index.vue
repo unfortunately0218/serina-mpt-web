@@ -13,6 +13,15 @@
       @updated="onInTransitUpdated"
     />
 
+    <InTransitMsnDialog
+      v-model="transitEditVisible"
+      :row="transitEditRow"
+      :window-days="searchForm.windowDays"
+      :warehouse="searchForm.warehouse || DEFAULT_WAREHOUSE"
+      :wps-configured="!!wpsStatus"
+      @updated="onInTransitUpdated"
+    />
+
     <ElCard class="filter-card" shadow="never">
       <ElForm :model="searchForm" inline @submit.prevent>
         <ElFormItem :label="$t('page.inventoryForecast.warehouse')">
@@ -383,8 +392,11 @@
             prop="categoryName"
             :label="$t('page.inventoryForecast.categoryL3')"
             min-width="76"
-            show-overflow-tooltip
-          />
+          >
+            <template #default="{ row }">
+              <div class="cell-wrap">{{ row.categoryName || '-' }}</div>
+            </template>
+          </ElTableColumn>
           <ElTableColumn
             prop="supplier"
             :label="$t('page.inventoryForecast.supplier')"
@@ -496,19 +508,38 @@
           <ElTableColumn
             prop="totalStock"
             :label="$t('page.inventoryForecast.stockBreakdown')"
-            min-width="200"
+            min-width="96"
+            align="right"
             sortable="custom"
           >
             <template #default="{ row }">
-              <div class="stock-cell">
-                <strong>{{ row.totalStock }}</strong>
-                <span class="stock-cell__detail">
-                  {{ $t('page.inventoryForecast.mainStock') }} {{ row.mainStock }} ·
-                  {{ $t('page.inventoryForecast.purchaseStock') }} {{ row.purchaseStock }} ·
-                  {{ $t('page.inventoryForecast.tmallStock') }} {{ row.tmallStock ?? 0 }} ·
-                  {{ $t('page.inventoryForecast.cloudStock') }} {{ row.cloudStock }}
-                </span>
-              </div>
+              <ElPopover placement="top" :width="220" trigger="hover" popper-class="mini-table-popper">
+                <template #reference>
+                  <strong class="stock-total">{{ row.totalStock }}</strong>
+                </template>
+                <div class="mini-table">
+                  <div class="mini-table__head">
+                    <span>{{ $t('page.inventoryForecast.stockLocation') }}</span>
+                    <span>{{ $t('page.inventoryForecast.stockQty') }}</span>
+                  </div>
+                  <div class="mini-table__row">
+                    <span>{{ $t('page.inventoryForecast.mainStock') }}</span>
+                    <strong>{{ row.mainStock }}</strong>
+                  </div>
+                  <div class="mini-table__row">
+                    <span>{{ $t('page.inventoryForecast.purchaseStock') }}</span>
+                    <strong>{{ row.purchaseStock }}</strong>
+                  </div>
+                  <div class="mini-table__row">
+                    <span>{{ $t('page.inventoryForecast.tmallStock') }}</span>
+                    <strong>{{ row.tmallStock ?? 0 }}</strong>
+                  </div>
+                  <div class="mini-table__row">
+                    <span>{{ $t('page.inventoryForecast.cloudStock') }}</span>
+                    <strong>{{ row.cloudStock }}</strong>
+                  </div>
+                </div>
+              </ElPopover>
             </template>
           </ElTableColumn>
           <ElTableColumn
@@ -519,8 +550,15 @@
             sortable="custom"
           >
             <template #default="{ row }">
-              <strong v-if="row.inTransitQty">{{ row.inTransitQty }}</strong>
-              <span v-else class="muted-dash">—</span>
+              <span
+                class="transit-cell"
+                :class="{ 'is-editable': canEditInTransit }"
+                :title="canEditInTransit ? $t('page.inventoryForecast.msnTransitHint') : undefined"
+                @click.stop="openInTransitEdit(row)"
+              >
+                <strong v-if="row.inTransitQty">{{ row.inTransitQty }}</strong>
+                <span v-else class="muted-dash">—</span>
+              </span>
             </template>
           </ElTableColumn>
           <ElTableColumn
@@ -642,7 +680,34 @@
             </template>
             <template #default="{ row }">
               <span v-if="row.replenishable === false" class="muted-dash">—</span>
-              <strong v-else class="suggest-qty">{{ row.suggestQty || 0 }}</strong>
+              <ElPopover
+                v-else
+                placement="top"
+                :width="200"
+                trigger="hover"
+                popper-class="mini-table-popper"
+                :disabled="!row.suggestDetails?.length"
+              >
+                <template #reference>
+                  <strong class="suggest-qty">{{ row.suggestQty || 0 }}</strong>
+                </template>
+                <div class="mini-table">
+                  <div class="mini-table__head">
+                    <span>{{ $t('page.inventoryForecast.size') }}</span>
+                    <span>{{ $t('page.inventoryForecast.suggestQty') }}</span>
+                  </div>
+                  <div class="mini-table__body">
+                    <div
+                      v-for="item in row.suggestDetails"
+                      :key="item.barcode"
+                      class="mini-table__row"
+                    >
+                      <span class="mini-table__spec">{{ item.size || item.barcode }}</span>
+                      <strong>{{ item.suggestQty }}</strong>
+                    </div>
+                  </div>
+                </div>
+              </ElPopover>
             </template>
           </ElTableColumn>
           <ElTableColumn :label="$t('page.inventoryForecast.barcode')" min-width="58" align="center">
@@ -653,7 +718,7 @@
               </span>
             </template>
           </ElTableColumn>
-          <ElTableColumn :label="$t('page.inventoryForecast.barcodeAlerts')" min-width="200">
+          <ElTableColumn :label="$t('page.inventoryForecast.barcodeAlerts')" min-width="150">
             <template #default="{ row }">
               <div v-if="row.barcodeAlerts?.length" class="barcode-alerts">
                 <div
@@ -713,8 +778,9 @@
 
       <ElDialog
         v-model="detailVisible"
+        class="barcode-detail-dialog"
         :title="detailTitle"
-        width="780px"
+        width="min(1220px, 94vw)"
         align-center
         append-to-body
       >
@@ -746,8 +812,12 @@
           <ElTableColumn
             prop="barcode"
             :label="$t('page.inventoryForecast.barcode')"
-            min-width="200"
-          />
+            min-width="150"
+          >
+            <template #default="{ row: bc }">
+              <div class="cell-wrap barcode-wrap">{{ bc.barcode }}</div>
+            </template>
+          </ElTableColumn>
           <ElTableColumn :label="$t('page.inventoryForecast.size')" width="70" align="center">
             <template #default="{ row: bc }">{{ bc.size || '-' }}</template>
           </ElTableColumn>
@@ -887,6 +957,7 @@
   import BatchSearchInput from '@/components/business/batch-search-input.vue'
   import SupplierPickerDialog from '@/components/business/supplier-picker-dialog.vue'
   import InTransitDialog from './components/in-transit-dialog.vue'
+  import InTransitMsnDialog from './components/in-transit-msn-dialog.vue'
   defineOptions({ name: 'InventoryStockoutForecast' })
 
   const { t, locale } = useI18n()
@@ -982,6 +1053,8 @@
   const userStore = useUserStore()
   const wpsStatus = ref<WpsStatus | null>(null)
   const inTransitVisible = ref(false)
+  const transitEditVisible = ref(false)
+  const transitEditRow = ref<StockoutMsnRow | null>(null)
   const arrivalOptions = ref<{ date: string; qty: number; barcodeCount: number }[]>([])
 
   /** 未配置 AppID/AppSecret 时不展示补货在途入口 */
@@ -1010,15 +1083,23 @@
     } catch {
       wpsStatus.value = null
     }
-    if (wpsStatus.value) {
-      await loadArrivalOptions()
-    } else {
-      arrivalOptions.value = []
-    }
+    // 手工维护也会产生在途数据，回货时间筛选项与文档配置无关
+    await loadArrivalOptions()
   }
 
   const openInTransit = () => {
     inTransitVisible.value = true
+  }
+
+  /** 在途列点击编辑：人工在途走数据库维护，只需导入（写）权限 */
+  const canEditInTransit = computed(() =>
+    (userStore.info.permissions || []).includes('inventory:stockout-forecast:wps-import')
+  )
+
+  const openInTransitEdit = (row: StockoutMsnRow) => {
+    if (!canEditInTransit.value) return
+    transitEditRow.value = row
+    transitEditVisible.value = true
   }
 
   const onInTransitUpdated = async () => {
@@ -1918,6 +1999,7 @@
       font-size: 12px;
       line-height: 1.35;
       white-space: normal;
+      word-break: break-word;
 
       &__line {
         &.is-out {
@@ -2037,23 +2119,43 @@
       color: var(--el-text-color-placeholder);
     }
 
-    .stock-cell {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      line-height: 1.25;
+    // 长文本列自动换行（三级分类 / 条码）
+    .cell-wrap {
+      white-space: normal;
+      word-break: break-word;
+      line-height: 1.35;
+    }
 
-      strong {
-        font-size: 15px;
-        font-variant-numeric: tabular-nums;
-        color: var(--el-text-color-primary);
-      }
+    .barcode-wrap {
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
 
-      &__detail {
-        font-size: 11px;
-        line-height: 1.35;
-        color: var(--el-text-color-secondary);
-        white-space: normal;
+    .stock-total {
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      color: var(--el-text-color-primary);
+    }
+
+    .transit-cell {
+      display: inline-block;
+      min-width: 28px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+
+      &.is-editable {
+        border-bottom: 1px dashed transparent;
+        cursor: pointer;
+        transition: color 0.15s;
+
+        &:hover {
+          color: var(--el-color-primary);
+          border-bottom-color: var(--el-color-primary-light-5);
+
+          .muted-dash {
+            color: inherit;
+          }
+        }
       }
     }
 
@@ -2106,6 +2208,22 @@
       flex-shrink: 0;
       margin-top: 12px;
       justify-content: flex-end;
+    }
+  }
+</style>
+
+<!-- 条码明细弹窗传送到 body，scoped 选择器无法命中，单独定义 -->
+<style lang="scss">
+  .barcode-detail-dialog {
+    .cell-wrap {
+      white-space: normal;
+      word-break: break-word;
+      line-height: 1.35;
+    }
+
+    .barcode-wrap {
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
     }
   }
 </style>
