@@ -8,6 +8,7 @@ import { offlineReconRoutes } from './offline-recon'
 import { inventoryRoutes } from './inventory'
 import { monitorRoutes } from './monitor'
 import { ecommerceRoutes } from './ecommerce'
+import { automationRoutes } from './automation'
 import { systemRoutes, userCenterRoutes } from './system'
 
 /**
@@ -23,6 +24,7 @@ export const routeModules: AppRouteRecord[] = [
   inventoryRoutes,
   monitorRoutes,
   ecommerceRoutes,
+  automationRoutes,
   systemRoutes,
   userCenterRoutes
 ]

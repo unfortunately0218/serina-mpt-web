@@ -53,6 +53,9 @@
     ]
   },
   "dependencies": {
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
     "@element-plus/icons-vue": "^2.3.2",
     "@iconify/vue": "^5.0.0",
     "@tailwindcss/vite": "^4.1.14",
@@ -61,6 +64,7 @@
     "@wangeditor/editor": "^5.1.23",
     "@wangeditor/editor-for-vue": "next",
     "axios": "^1.12.2",
+    "codemirror": "^6.0.2",
     "cropperjs": "^1.6.2",
     "crypto-js": "^4.2.0",
     "docx-preview": "^0.4.1",

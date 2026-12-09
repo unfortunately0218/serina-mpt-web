@@ -65,11 +65,20 @@
   "setting": {
     "menuType": {
       "title": "菜单布局",
-      "list": ["垂直", "水平", "混合", "双列"]
+      "list": [
+        "垂直",
+        "水平",
+        "混合",
+        "双列"
+      ]
     },
     "theme": {
       "title": "主题风格",
-      "list": ["浅色", "深色", "系统"]
+      "list": [
+        "浅色",
+        "深色",
+        "系统"
+      ]
     },
     "menu": {
       "title": "菜单风格"
@@ -79,11 +88,17 @@
     },
     "box": {
       "title": "盒子样式",
-      "list": ["边框", "阴影"]
+      "list": [
+        "边框",
+        "阴影"
+      ]
     },
     "container": {
       "title": "容器宽度",
-      "list": ["铺满", "定宽"]
+      "list": [
+        "铺满",
+        "定宽"
+      ]
     },
     "basics": {
       "title": "基础配置",
@@ -132,8 +147,14 @@
     "btnRead": "标为已读",
     "readAll": "全部已读",
     "empty": "暂无通知",
-    "bar": ["通知", "消息", "代办"],
-    "text": ["暂无"],
+    "bar": [
+      "通知",
+      "消息",
+      "代办"
+    ],
+    "text": [
+      "暂无"
+    ],
     "viewAll": "查看全部"
   },
   "worktab": {
@@ -323,7 +344,8 @@
       "analysisOsnCompare": "货号销售对比",
       "analysisReject": "拒退分析",
       "analysisWeather": "天气销售分析",
-      "analysisActivityGantt": "活动计划甘特图"
+      "analysisActivityGantt": "活动计划甘特图",
+      "analysisSupplier": "供应商销售分析"
     },
     "inventory": {
       "title": "库存管理",
@@ -352,6 +374,14 @@
       "shopTarget": "店铺月度目标",
       "dailyReport": "电商日报表",
       "vipExternalSales": "唯品会站外销售明细"
+    },
+    "automation": {
+      "title": "自动化流程",
+      "script": "脚本库",
+      "schedule": "定时任务",
+      "public": "公共脚本库",
+      "log": "运行记录",
+      "designer": "流程设计器"
     },
     "result": {
       "title": "结果页面",

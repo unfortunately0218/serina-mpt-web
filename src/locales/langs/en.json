@@ -65,11 +65,20 @@
   "setting": {
     "menuType": {
       "title": "Menu Layout",
-      "list": ["Vertical", "Horizontal", "Mixed", "Dual"]
+      "list": [
+        "Vertical",
+        "Horizontal",
+        "Mixed",
+        "Dual"
+      ]
     },
     "theme": {
       "title": "Theme Style",
-      "list": ["Light", "Dark", "System"]
+      "list": [
+        "Light",
+        "Dark",
+        "System"
+      ]
     },
     "menu": {
       "title": "Menu Style"
@@ -79,11 +88,17 @@
     },
     "box": {
       "title": "Box Style",
-      "list": ["Border", "Shadow"]
+      "list": [
+        "Border",
+        "Shadow"
+      ]
     },
     "container": {
       "title": "Container Width",
-      "list": ["Full", "Boxed"]
+      "list": [
+        "Full",
+        "Boxed"
+      ]
     },
     "basics": {
       "title": "Basic Config",
@@ -132,8 +147,14 @@
     "btnRead": "Mark as read",
     "readAll": "Mark all as read",
     "empty": "No notifications",
-    "bar": ["Notice", "Message", "Todo"],
-    "text": ["No"],
+    "bar": [
+      "Notice",
+      "Message",
+      "Todo"
+    ],
+    "text": [
+      "No"
+    ],
     "viewAll": "View all"
   },
   "worktab": {
@@ -323,7 +344,8 @@
       "analysisOsnCompare": "OSN Sales Comparison",
       "analysisReject": "Reject Analysis",
       "analysisWeather": "Weather Sales Analysis",
-      "analysisActivityGantt": "Activity Plan Gantt"
+      "analysisActivityGantt": "Activity Plan Gantt",
+      "analysisSupplier": "Supplier Sales Analysis"
     },
     "inventory": {
       "title": "Inventory",
@@ -352,6 +374,14 @@
       "shopTarget": "Shop Monthly Targets",
       "dailyReport": "E-commerce Daily Report",
       "vipExternalSales": "Vipshop External Sales Detail"
+    },
+    "automation": {
+      "title": "Automation",
+      "script": "Script Library",
+      "schedule": "Scheduled Tasks",
+      "public": "Public Library",
+      "log": "Run History",
+      "designer": "Flow Designer"
     },
     "result": {
       "title": "Result Page",

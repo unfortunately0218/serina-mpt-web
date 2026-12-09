@@ -64,6 +64,8 @@ export interface RouteMeta extends Record<string | number | symbol, unknown> {
   activePath?: string
   /** 是否为全屏页面 */
   isFullPage?: boolean
+  /** 页面撑满内容区高度（内容区不滚动，由页面内部滚动） */
+  fillHeight?: boolean
   /** 是否为权限按钮行 */
   isAuthButton?: boolean
   /** 权限标识 */

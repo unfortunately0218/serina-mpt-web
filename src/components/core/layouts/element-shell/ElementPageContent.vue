@@ -1,6 +1,6 @@
 <template>
   <main class="shell-content" :class="{ 'is-full-page': isFullPage }">
-    <div ref="contentRef" class="shell-content__inner">
+    <div ref="contentRef" class="shell-content__inner" :class="{ 'is-fill': isFillHeight }">
       <RouterView v-slot="{ Component, route: current }">
         <Transition name="shell-fade" mode="out-in" appear>
           <KeepAlive :max="30" :exclude="keepAliveExclude">
@@ -39,6 +39,8 @@
   const { keepAliveExclude } = storeToRefs(useWorktabStore())
   const { refresh } = storeToRefs(useSettingStore())
   const isFullPage = computed(() => route.matched.some((item) => item.meta?.isFullPage))
+  /** 页面声明 fillHeight 时内容区不滚动，页面自己撑满剩余高度并在内部滚动 */
+  const isFillHeight = computed(() => route.matched.some((item) => item.meta?.fillHeight))
 
   /** 刷新序号：顶栏刷新会切换 settingStore.refresh，这里换 key 让 KeepAlive 缓存的页面真正重建 */
   const reloadSeq = ref(0)
@@ -75,6 +77,17 @@
       min-height: 0;
       padding: 24px 28px;
       overflow: auto;
+    }
+
+    &__inner.is-fill {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    &__inner.is-fill :deep(.shell-page) {
+      flex: 1;
+      min-height: 0;
     }
 
     &.is-full-page {
