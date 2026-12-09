@@ -255,28 +255,27 @@ export interface VipReportExportParams {
   styleSalesAmountMax?: number
 }
 
-/** 导出报名表（返回 xlsx Blob） */
+/** 导出报名表（返回 xlsx Blob）；勾选货号可能上千，走 POST body */
 export function exportVipReport(params: VipReportExportParams) {
-  const query: Record<string, unknown> = {
+  const data: Record<string, unknown> = {
     type: params.type,
     level: params.level,
     subLevel: params.type === 'enjoy' ? params.subLevel : undefined,
-    warnOnly: params.warnOnly || undefined
+    warnOnly: params.warnOnly || false
   }
   if (params.scope === 'selected') {
-    query.msns = params.msns ?? []
+    data.msns = params.msns ?? []
   } else {
-    query.osns = params.osns ?? []
-    query.msns = params.msns ?? []
-    query.category = params.category
-    query.online = params.online
-    query.salesAmountMin = params.salesAmountMin
-    query.salesAmountMax = params.salesAmountMax
-    query.styleSalesAmountMin = params.styleSalesAmountMin
-    query.styleSalesAmountMax = params.styleSalesAmountMax
+    data.osns = params.osns ?? []
+    data.msns = params.msns ?? []
+    data.category = params.category
+    data.online = params.online
+    data.salesAmountMin = params.salesAmountMin
+    data.salesAmountMax = params.salesAmountMax
+    data.styleSalesAmountMin = params.styleSalesAmountMin
+    data.styleSalesAmountMax = params.styleSalesAmountMax
   }
-  const qs = toQuery(query)
-  return request.getBlob({ url: `/api/vip-price-plan/export${qs ? `?${qs}` : ''}` })
+  return request.postBlob({ url: '/api/vip-price-plan/export', data })
 }
 
 export interface VipPriceExportParams {
@@ -299,32 +298,31 @@ export interface VipPriceExportParams {
   sortOrder?: string
 }
 
-/** 导出款式价格体系（勾选 / 全部，返回 xlsx Blob） */
+/** 导出款式价格体系（勾选 / 全部，返回 xlsx Blob）；货号可能上千，走 POST body */
 export function exportVipPriceSystem(params: VipPriceExportParams) {
-  const query: Record<string, unknown> = {
-    warnOnly: params.scope === 'all' ? params.warnOnly || undefined : undefined,
+  const data: Record<string, unknown> = {
+    warnOnly: params.scope === 'all' ? params.warnOnly || false : false,
     sortBy: params.sortBy,
     sortOrder: params.sortOrder
   }
   if (params.scope === 'selected') {
-    query.msns = params.msns ?? []
+    data.msns = params.msns ?? []
   } else {
-    query.osns = params.osns ?? []
-    query.msns = params.msns ?? []
-    query.category = params.category
-    query.remark = params.remark
-    query.online = params.online
-    query.salesAmountMin = params.salesAmountMin
-    query.salesAmountMax = params.salesAmountMax
-    query.styleSalesAmountMin = params.styleSalesAmountMin
-    query.styleSalesAmountMax = params.styleSalesAmountMax
-    query.priceLevel = params.priceLevel
-    query.priceMin = params.priceMin
-    query.priceMax = params.priceMax
-    query.warningCodes = params.warningCodes
+    data.osns = params.osns ?? []
+    data.msns = params.msns ?? []
+    data.category = params.category
+    data.remark = params.remark
+    data.online = params.online
+    data.salesAmountMin = params.salesAmountMin
+    data.salesAmountMax = params.salesAmountMax
+    data.styleSalesAmountMin = params.styleSalesAmountMin
+    data.styleSalesAmountMax = params.styleSalesAmountMax
+    data.priceLevel = params.priceLevel
+    data.priceMin = params.priceMin
+    data.priceMax = params.priceMax
+    data.warningCodes = params.warningCodes
   }
-  const qs = toQuery(query)
-  return request.getBlob({ url: `/api/vip-price-plan/export/prices${qs ? `?${qs}` : ''}` })
+  return request.postBlob({ url: '/api/vip-price-plan/export/prices', data })
 }
 
 /** 重建警示：勾选行（selected + msns）或当前筛选（filtered + 筛选条件） */

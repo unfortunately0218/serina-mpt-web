@@ -958,14 +958,13 @@ export function submitSupplierTask(key: string, fileName: string) {
   })
 }
 
-/** 下载商品 Excel 导入模板；传 includeFiltered 时连带当前筛选商品预填数据行 */
+/** 下载商品 Excel 导入模板；传 includeFiltered 时连带当前筛选商品预填数据行（批量款号/货号走 POST body） */
 export function downloadProductExcelTemplate(
   params?: ProductListParams & { includeFiltered?: boolean }
 ) {
-  return request.getBlob({
+  return request.postBlob({
     url: '/api/product/import/excel/template',
-    params,
-    paramsSerializer: { indexes: null }
+    data: params ?? {}
   })
 }
 

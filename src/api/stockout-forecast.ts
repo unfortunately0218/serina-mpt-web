@@ -318,11 +318,11 @@ export function getDashboardUnsetSuppliers() {
   })
 }
 
-/** 导出断货预估明细：只含已断货 / 即将断货，可售正常与已忽略款式不导出 */
+/** 导出断货预估明细：只含已断货 / 即将断货，可售正常与已忽略款式不导出；批量款号/货号走 POST body */
 export function exportStockoutForecast(params: Omit<StockoutForecastParams, 'pageNum' | 'pageSize'>) {
-  return request.getBlob({
+  return request.postBlob({
     url: '/api/inventory/stockout-forecast/export',
-    params
+    data: params
   })
 }
 
