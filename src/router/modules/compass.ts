@@ -190,6 +190,17 @@ export const compassRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['ROLE_ADMIN']
       }
+    },
+    {
+      path: 'analysis/supplier',
+      name: 'CompassAnalysisSupplier',
+      component: '/compass/analysis/supplier',
+      meta: {
+        title: 'menus.compass.analysisSupplier',
+        icon: 'ri:store-2-line',
+        keepAlive: true,
+        roles: ['ROLE_ADMIN']
+      }
     }
   ]
 }

@@ -39,15 +39,8 @@
 
     <!-- 搜索栏 -->
     <ElCard class="search-card" shadow="never">
-      <ElForm :model="searchForm" inline @submit.prevent>
-        <ElFormItem :label="$t('page.productList.productName')">
-          <ElInput
-            v-model="searchForm.name"
-            :placeholder="$t('page.productList.productNamePlaceholder')"
-            clearable
-            style="width: 160px"
-          />
-        </ElFormItem>
+      <ElForm :model="searchForm" inline class="search-form" @submit.prevent>
+        <!-- 精简筛选：款号 / 货号 / 三级分类常驻 -->
         <ElFormItem :label="$t('page.productList.osn')">
           <BatchSearchInput
             v-model="searchForm.osn"
@@ -64,7 +57,7 @@
             @search="onSearch"
           />
         </ElFormItem>
-        <ElFormItem :label="$t('page.productList.category')">
+        <ElFormItem :label="$t('page.productList.categoryLevel3')">
           <ElSelect
             v-model="searchForm.category"
             multiple
@@ -78,6 +71,29 @@
             <ElOption v-for="item in categoryOptions" :key="item" :label="item" :value="item" />
           </ElSelect>
         </ElFormItem>
+        <ElFormItem class="search-form__actions">
+          <ElButton type="primary" @click="onSearch">{{ $t('page.common.search') }}</ElButton>
+          <ElButton @click="onReset">{{ $t('page.common.reset') }}</ElButton>
+          <ElButton link type="primary" class="filter-toggle" @click="toggleFilters">
+            {{
+              filtersExpanded
+                ? $t('page.productList.collapseFilters')
+                : $t('page.productList.expandFilters')
+            }}
+            <ElIcon class="filter-toggle__icon" :class="{ 'is-expanded': filtersExpanded }">
+              <ArrowDown />
+            </ElIcon>
+          </ElButton>
+        </ElFormItem>
+        <div v-show="filtersExpanded" class="more-filters">
+          <ElFormItem :label="$t('page.productList.productName')">
+            <ElInput
+              v-model="searchForm.name"
+              :placeholder="$t('page.productList.productNamePlaceholder')"
+              clearable
+              style="width: 160px"
+            />
+          </ElFormItem>
         <ElFormItem :label="$t('page.productList.brand')">
           <ElSelect
             v-model="searchForm.brandSn"
@@ -230,10 +246,60 @@
             <ElOption :label="$t('page.productList.clearanceExclude')" :value="false" />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem>
-          <ElButton type="primary" @click="onSearch">{{ $t('page.common.search') }}</ElButton>
-          <ElButton @click="onReset">{{ $t('page.common.reset') }}</ElButton>
+        <ElFormItem :label="$t('page.productList.replenishableFilter')">
+          <ElSelect
+            v-model="searchForm.replenishable"
+            :placeholder="$t('page.common.all')"
+            clearable
+            style="width: 110px"
+          >
+            <ElOption :label="$t('page.productList.replenishableYes')" :value="true" />
+            <ElOption :label="$t('page.productList.replenishableNo')" :value="false" />
+          </ElSelect>
         </ElFormItem>
+        <ElFormItem :label="$t('page.productList.leadTimeRange')">
+          <div class="range-input">
+            <ElInputNumber
+              v-model="searchForm.leadTimeMin"
+              :min="0"
+              :max="365"
+              :controls="false"
+              :placeholder="$t('page.productList.rangeMin')"
+              class="range-input__item"
+            />
+            <span class="range-input__sep">-</span>
+            <ElInputNumber
+              v-model="searchForm.leadTimeMax"
+              :min="0"
+              :max="365"
+              :controls="false"
+              :placeholder="$t('page.productList.rangeMax')"
+              class="range-input__item"
+            />
+          </div>
+        </ElFormItem>
+        <ElFormItem :label="$t('page.productList.moqRange')">
+          <div class="range-input">
+            <ElInputNumber
+              v-model="searchForm.moqMin"
+              :min="0"
+              :max="99999"
+              :controls="false"
+              :placeholder="$t('page.productList.rangeMin')"
+              class="range-input__item"
+            />
+            <span class="range-input__sep">-</span>
+            <ElInputNumber
+              v-model="searchForm.moqMax"
+              :min="0"
+              :max="99999"
+              :controls="false"
+              :placeholder="$t('page.productList.rangeMax')"
+              class="range-input__item"
+            />
+          </div>
+        </ElFormItem>
+        </div>
       </ElForm>
     </ElCard>
 
@@ -1403,7 +1469,7 @@
   import ProductThumb from '@/components/business/product-thumb.vue'
   import ImportDialog from './modules/import-dialog.vue'
   import PriceImportDialog from './modules/price-import-dialog.vue'
-  import SupplierPickerDialog from './modules/supplier-picker-dialog.vue'
+  import SupplierPickerDialog from '@/components/business/supplier-picker-dialog.vue'
   import TaskCenterPanel from './modules/task-center-panel.vue'
   import AikucunPublishDialog from './modules/aikucun-publish-dialog.vue'
   import OfferingExportDialog from './modules/offering-export-dialog.vue'
@@ -1483,7 +1549,8 @@
     (row.availableStock ?? 0) <= 0 && (row.sales?.quantity7d ?? 0) > 0
 
   /** 补货属性：兼容旧数据里缺字段的情况 */
-  const replenishableOf = (row: ProductListVO) => row.product?.replenishable !== false
+  const replenishableOf = (row: ProductListVO) =>
+    (row.replenishable ?? row.product?.replenishable) !== false
   const leadTimeOf = (row: ProductListVO) => row.product?.leadTimeDays ?? 10
   const moqOf = (row: ProductListVO) => row.product?.replenishMoq ?? 0
 
@@ -1651,6 +1718,11 @@
     exclusivePlatform: string[]
     reservedPlatform: string[]
     clearance?: boolean | '' | null
+    replenishable?: boolean | '' | null
+    leadTimeMin?: number | null
+    leadTimeMax?: number | null
+    moqMin?: number | null
+    moqMax?: number | null
   }
 
   const createEmptySearch = (): ProductSearchForm => ({
@@ -1664,10 +1736,22 @@
     seasons: [],
     salesTier: [],
     exclusivePlatform: [],
-    reservedPlatform: []
+    reservedPlatform: [],
+    replenishable: null,
+    leadTimeMin: null,
+    leadTimeMax: null,
+    moqMin: null,
+    moqMax: null
   })
 
   const searchForm = ref<ProductSearchForm>(createEmptySearch())
+  /** 更多筛选项默认收起，仅保留款号/货号/三级分类常驻 */
+  const filtersExpanded = ref(false)
+  const toggleFilters = () => {
+    filtersExpanded.value = !filtersExpanded.value
+    // 展开/收起会改变表格上方内容高度，重新计算表格可用高度
+    nextTick(recomputeTable)
+  }
   const brandOptions = ref<ProductBrand[]>([])
   const categoryOptions = ref<string[]>([])
   const supplierOptions = ref<ProductSupplierOption[]>([])
@@ -1878,6 +1962,8 @@
   const applyQuickValue = (row: ProductListVO, field: QuickField, value: boolean | number) => {
     if (!row.product) return
     ;(row.product as any)[field] = value
+    // 是否可补展示取 SKU 聚合值（后端批量修改已同步全部 SKU）
+    if (field === 'replenishable') row.replenishable = !!value
   }
 
   const commitQuickEdit = async (row: ProductListVO, field: QuickField) => {
@@ -2466,6 +2552,13 @@
     if (s.aikucunUploaded !== undefined && s.aikucunUploaded !== null && s.aikucunUploaded !== '') {
       out.aikucunUploaded = s.aikucunUploaded
     }
+    if (s.replenishable !== undefined && s.replenishable !== null && s.replenishable !== '') {
+      out.replenishable = s.replenishable
+    }
+    if (typeof s.leadTimeMin === 'number') out.leadTimeMin = s.leadTimeMin
+    if (typeof s.leadTimeMax === 'number') out.leadTimeMax = s.leadTimeMax
+    if (typeof s.moqMin === 'number') out.moqMin = s.moqMin
+    if (typeof s.moqMax === 'number') out.moqMax = s.moqMax
     return out
   }
 

@@ -197,6 +197,9 @@ export interface JstOrderRow {
   unitPrice?: string | null
   storeName: string
   productAmount?: string | null
+  payableAmount?: string | null
+  paidAmount?: string | null
+  deductionAmount?: string | null
   subOrderNo: string
   nationalCode: string
   onlineSubOrderNo: string

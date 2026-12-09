@@ -243,7 +243,7 @@
     type ProductSupplierOption
   } from '@/api/product'
   import BatchSearchInput from '@/components/business/batch-search-input.vue'
-  import SupplierPickerDialog from '@/views/product/list/modules/supplier-picker-dialog.vue'
+  import SupplierPickerDialog from '@/components/business/supplier-picker-dialog.vue'
 
   const MAX_VISIBLE_SELECTED = 10
 

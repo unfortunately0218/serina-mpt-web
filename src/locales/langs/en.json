@@ -22,6 +22,7 @@
   },
   "topBar": {
     "refresh": "Refresh",
+    "menu": "Toggle menu",
     "fastEnter": "Quick access",
     "chat": "AI Assistant",
     "settings": "Interface settings",

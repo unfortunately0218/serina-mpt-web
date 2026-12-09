@@ -16,6 +16,18 @@ export function useTableAutoHeight(
   const update = () => {
     const el = wrapperRef.value
     if (!el) return
+    // 表格卡片进入全屏后按全屏容器计算，退出后回到页面容器口径
+    const fullscreen = el.closest('.el-full-screen') as HTMLElement | null
+    if (fullscreen) {
+      const fsRect = fullscreen.getBoundingClientRect()
+      const elRect = el.getBoundingClientRect()
+      const top = elRect.top - fsRect.top
+      maxHeight.value = Math.max(
+        Math.floor(fullscreen.clientHeight - top - bottomOffset),
+        minHeight
+      )
+      return
+    }
     // 新壳层以 .shell-content__inner 作为唯一滚动容器；按容器坐标计算，
     // 避免页面滚动后表格高度漂移，也避免再叠加 window 滚动量。
     const inner = el.closest('.shell-content__inner') as HTMLElement | null

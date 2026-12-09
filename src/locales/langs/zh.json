@@ -22,6 +22,7 @@
   },
   "topBar": {
     "refresh": "刷新",
+    "menu": "展开/收起菜单",
     "fastEnter": "快速入口",
     "chat": "AI 助手",
     "settings": "界面设置",

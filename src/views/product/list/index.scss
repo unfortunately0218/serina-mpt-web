@@ -3,6 +3,50 @@
     margin-bottom: 16px;
   }
 
+  .search-form {
+    .more-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      width: 100%;
+      padding-top: 2px;
+    }
+
+    .search-form__actions {
+      .filter-toggle {
+        margin-left: 6px;
+        font-weight: 500;
+
+        &__icon {
+          margin-left: 2px;
+          transition: transform 0.2s ease;
+
+          &.is-expanded {
+            transform: rotate(180deg);
+          }
+        }
+      }
+    }
+
+    .range-input {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+
+      &__item {
+        width: 78px;
+
+        :deep(.el-input__inner) {
+          text-align: center;
+        }
+      }
+
+      &__sep {
+        color: var(--el-text-color-secondary);
+      }
+    }
+  }
+
   .supplier-filter-trigger {
     cursor: pointer;
 
@@ -359,14 +403,14 @@
     margin: 0;
   }
 
-  /* 黑白朴素标签：白底、深色字、灰边 */
+  /* 黑白朴素标签：跟随主题底色、深色字、灰边，深色模式下同样可见 */
   .el-tag.tag-bw {
-    --el-tag-bg-color: #fff;
+    --el-tag-bg-color: var(--el-bg-color);
     --el-tag-border-color: var(--el-border-color);
     --el-tag-text-color: var(--el-text-color-primary);
 
     color: var(--el-text-color-primary);
-    background-color: #fff;
+    background-color: var(--el-bg-color);
     border-color: var(--el-border-color);
   }
 }

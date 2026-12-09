@@ -22,9 +22,7 @@
   --art-el-active-color: rgb(0 113 227 / 8%);
   --site-footer-height: 38px;
 
-  --el-font-family:
-    'Segoe UI', 'Segoe', 'DIN', 'PingFang', 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei',
-    Arial, sans-serif;
+  --el-font-family: var(--app-font-family);
   --el-font-size-base: 13px;
   --el-text-color-primary: #1d1d1f;
   --el-text-color-regular: #424245;

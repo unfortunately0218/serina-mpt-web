@@ -581,17 +581,31 @@
   const originalOverflow = ref('')
 
   /**
+   * 全屏目标容器：优先当前表头所在的表格卡片（只让表格全屏），
+   * 兼容旧布局（art-page-view）与 element-shell 布局（shell-page）
+   */
+  const resolveFullScreenEl = (): HTMLElement | null =>
+    (headerRef.value?.closest('.el-card') as HTMLElement | null) ??
+    (document.querySelector(`.${props.fullClass}`) as HTMLElement | null) ??
+    (document.querySelector('.art-page-view') as HTMLElement | null) ??
+    (document.querySelector('.shell-page') as HTMLElement | null)
+
+  /** 记录进入全屏时的目标元素，退出/卸载时即使表头已被移除也能还原 */
+  let fullScreenEl: HTMLElement | null = null
+
+  /**
    * 切换全屏状态
    * 进入全屏时会隐藏页面滚动条，退出时恢复原状态
    */
   const toggleFullScreen = () => {
-    const el = document.querySelector(`.${props.fullClass}`)
+    const el = fullScreenEl ?? resolveFullScreenEl()
     if (!el) return
 
     isFullScreen.value = !isFullScreen.value
 
     if (isFullScreen.value) {
       // 进入全屏：保存原始样式并隐藏滚动条
+      fullScreenEl = el
       originalOverflow.value = document.body.style.overflow
       document.body.style.overflow = 'hidden'
       el.classList.add('el-full-screen')
@@ -600,8 +614,11 @@
       // 退出全屏：恢复原始样式
       document.body.style.overflow = originalOverflow.value
       el.classList.remove('el-full-screen')
+      fullScreenEl = null
       tableStore.setIsFullScreen(false)
     }
+    // 容器尺寸变化后重算表格最大高度（useTableAutoHeight 监听 resize）
+    window.dispatchEvent(new Event('resize'))
   }
 
   /**
@@ -631,10 +648,11 @@
     // 如果组件在全屏状态下被卸载，恢复页面滚动状态
     if (isFullScreen.value) {
       document.body.style.overflow = originalOverflow.value
-      const el = document.querySelector(`.${props.fullClass}`)
+      const el = fullScreenEl ?? resolveFullScreenEl()
       if (el) {
         el.classList.remove('el-full-screen')
       }
+      fullScreenEl = null
     }
   })
 </script>

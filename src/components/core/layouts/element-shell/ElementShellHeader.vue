@@ -637,7 +637,8 @@
     }
   }
 
-  .mobile-more {
+  /* 需要压过 .shell-header__trailing :deep(.el-dropdown) 的 display，否则 PC 端也显示「更多」 */
+  .shell-header__trailing .mobile-more {
     display: none;
   }
 
@@ -647,7 +648,7 @@
       display: none !important;
     }
 
-    .mobile-more {
+    .shell-header__trailing .mobile-more {
       display: inline-flex;
       align-items: center;
     }

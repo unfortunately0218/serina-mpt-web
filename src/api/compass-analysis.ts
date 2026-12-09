@@ -134,6 +134,33 @@ export interface CompassCategoryAnalysisResponse {
   categories: CompassCategoryAnalysisItem[]
 }
 
+export interface CompassSupplierAnalysisResponse {
+  startDate: string | null
+  endDate: string | null
+  prevStartDate: string | null
+  prevEndDate: string | null
+  compareMode: CompassCompareMode
+  days: number
+  total: CompassAnalysisMetrics
+  changes: CompassAnalysisChanges
+  suppliers: CompassCategoryAnalysisItem[]
+}
+
+/** 未设置供应商的货号明细 */
+export interface CompassSupplierUnsetMsnRow {
+  msn: string
+  osn: string
+  productName: string
+  categoryName: string
+  salesQty: number
+  salesAmount: number
+  /** 件单价 = 销售额 / 销量 */
+  avgPrice: number
+  exposureUv: number
+  detailUv: number
+  customerCount: number
+}
+
 export interface CompassCategoryTrendPoint {
   statDate: string
   salesAmount: number
@@ -673,6 +700,23 @@ export function fetchCompassAnalysisOverview(params: AnalysisRangeParams) {
 export function fetchCompassCategoryAnalysis(params: AnalysisRangeParams) {
   return request.get<CompassCategoryAnalysisResponse>({
     url: '/api/compass/analysis/categories',
+    params: analysisParams(params),
+    showErrorMessage: false
+  })
+}
+
+export function fetchCompassSupplierAnalysis(params: AnalysisRangeParams) {
+  return request.get<CompassSupplierAnalysisResponse>({
+    url: '/api/compass/analysis/suppliers',
+    params: analysisParams(params),
+    showErrorMessage: false
+  })
+}
+
+/** 「未设置供应商」货号明细 */
+export function fetchCompassUnsetSupplierMsns(params: AnalysisRangeParams) {
+  return request.get<CompassSupplierUnsetMsnRow[]>({
+    url: '/api/compass/analysis/suppliers/unset-msns',
     params: analysisParams(params),
     showErrorMessage: false
   })

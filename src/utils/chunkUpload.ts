@@ -1,4 +1,5 @@
 import CryptoJS from 'crypto-js'
+import { preflightRefreshToken } from '@/utils/http'
 import {
   completeUpload,
   initUpload,
@@ -120,6 +121,10 @@ export async function uploadByChunks(
   }
   const hash = md5Algo.finalize().toString()
 
+  // 大文件上传前先刷新 accessToken：服务端鉴权失败会在读完 body 前断开连接，
+  // 浏览器只会报「网络连接异常」，401 刷新重放拿不到响应
+  await preflightRefreshToken()
+
   // 2. init：秒传判断 + 恢复断点
   const initRes = await initUpload({
     hash,
@@ -161,7 +166,21 @@ export async function uploadByChunks(
   }
   emitProgress()
 
-  // 3. 并发上传未完成的分片
+  // 3. 并发上传未完成的分片（网络抖动 / token 过期失败时刷新后重试）
+  const uploadChunkWithRetry = async (
+    params: Parameters<typeof uploadChunk>[0],
+    attempt = 0
+  ): Promise<Awaited<ReturnType<typeof uploadChunk>>> => {
+    try {
+      return await uploadChunk(params)
+    } catch (error) {
+      if (attempt >= 2 || signal?.aborted) throw error
+      await preflightRefreshToken()
+      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)))
+      return uploadChunkWithRetry(params, attempt + 1)
+    }
+  }
+
   const pending = chunks.map((_, i) => i).filter((i) => !uploaded.has(i))
   let cursor = 0
 
@@ -173,7 +192,7 @@ export async function uploadByChunks(
       }
       const index = pending[cursor]
       cursor += 1
-      const res = await uploadChunk({
+      const res = await uploadChunkWithRetry({
         uploadId,
         index,
         chunkHash: chunkHashes[index],

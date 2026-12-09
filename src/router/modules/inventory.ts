@@ -46,6 +46,7 @@ export const inventoryRoutes: AppRouteRecord = {
         title: 'menus.inventory.stockoutForecast',
         icon: 'ri:alert-line',
         keepAlive: true,
+        fillHeight: true,
         roles: ['ROLE_ADMIN']
       }
     }

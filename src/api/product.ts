@@ -154,6 +154,8 @@ export interface ProductListVO {
   shelfProductCode?: string | null
   /** 整个款的唯品会 SKU 聚合状态：0-全部下架，1-全部上架，2-部分上架；无 SKU 时回退商品状态 */
   skuStatus: number
+  /** 是否可补：款级可补且全部 SKU 颜色可补才算可补（与筛选口径一致） */
+  replenishable: boolean
   /** 前端商城上架状态：0-全部下架，1-全部上架，2-部分上架 */
   shopStatus: number
   /** 是否已上传到爱库存（实时比对，不落库） */
@@ -310,6 +312,16 @@ export interface ProductListParams {
   offlineStyle?: boolean
   /** 清仓款（已推进计划中审批允许清仓的款） */
   clearance?: boolean
+  /** 是否可补 */
+  replenishable?: boolean
+  /** 货期范围（天）最小值 */
+  leadTimeMin?: number
+  /** 货期范围（天）最大值 */
+  leadTimeMax?: number
+  /** 起订量范围最小值 */
+  moqMin?: number
+  /** 起订量范围最大值 */
+  moqMax?: number
   /** 服务端排序字段：marketPrice / salePrice / costPrice / floorPrice / stock / sales7d / sales30d / updateTime */
   sortField?: string
   /** 服务端排序方向：asc / desc */

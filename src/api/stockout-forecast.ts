@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import type { ProductSupplierOption } from '@/api/product'
 
 /**
  * 库存断货预估 API
@@ -32,12 +33,44 @@ export interface StockoutPlatformSales {
   quantity: number
 }
 
+export interface StockoutBarcodeAlert {
+  barcode: string
+  /** 尺码，为空时用条码代替 */
+  size: string
+  totalStock: number
+  /** 条码补货在途 */
+  inTransitQty?: number
+  salesQty: number
+  dailySales: number
+  sellableDays: number
+  status: StockoutStatus
+  /** 建议补货：覆盖货期销量的库存缺口，款起订量抬升部分按销量占比分摊 */
+  suggestQty: number
+}
+
 export interface StockoutMsnRow {
   msn: string
   osn: string
   productName: string
   imageUrl?: string | null
   categoryName: string
+  /** 商品资料供应商 */
+  supplier?: string
+  /** 商品资料供应商编码 */
+  supplierCode?: string
+  /** 与商品列表一致的标签：清仓 / 独占 / 保留 / 销售分层 / 商品标签 */
+  tags?: string[]
+  /** 商品自定义标签（不含清仓/独占/保留/分层） */
+  productTags?: string[]
+  /** 销售分层等级：1-6，0 表示未计算 */
+  salesTier?: number
+  salesTierName?: string
+  /** 销售分层附加标签（过季下架款 / 非应季爆款 / 应季款） */
+  salesTierTags?: string[]
+  /** 所属已推进清仓计划名称 */
+  clearancePlanName?: string | null
+  exclusivePlatform?: string | null
+  reservedPlatforms?: string[]
   /** 唯品会前缀分仓：主仓 / 主仓（线下款） */
   warehouse?: string
   warehouseName?: string
@@ -50,6 +83,8 @@ export interface StockoutMsnRow {
   boxStock: number
   cloudStock: number
   totalStock: number
+  /** 补货在途（按所选回货时间汇总） */
+  inTransitQty?: number
   barcodeCount: number
   outOfStockBarcodeCount: number
   salesQty: number
@@ -57,15 +92,22 @@ export interface StockoutMsnRow {
   platformSales?: StockoutPlatformSales[]
   dailySales: number
   sellableDays: number
+  /** 条码维度预警：页面按到色展示时生成「XX码已断货 / XX码即将断货」 */
+  barcodeAlerts?: StockoutBarcodeAlert[]
+  /** 行状态取条码中最严重的一个 */
   status: StockoutStatus
   /** 款号已忽略：不参与断货预警 */
   ignored?: boolean
   /** 货号备注（人工维护，可按备注筛选） */
   remark?: string
+  /** 备注有效期，到期后备注自动失效 */
+  remarkExpireAt?: string | null
   /** 款维度是否可补货 */
   replenishable?: boolean
   /** 款维度补货起订量 */
   replenishMoq?: number
+  /** 建议补货数量（款合计）：按条码可售差值汇总，受起订量与可补约束 */
+  suggestQty?: number
   /** 商品库款记录 ID；为空表示该款不在商品库，不能在此页修改补货属性 */
   productId?: number | null
 }
@@ -87,22 +129,39 @@ export interface StockoutForecastPage {
 
 export interface StockoutBarcodeRow {
   barcode: string
+  /** 尺码（product_sku.size） */
+  size?: string
   mainStock: number
   purchaseStock: number
   tmallStock: number
   boxStock: number
   cloudStock: number
   totalStock: number
+  /** 条码补货在途 */
+  inTransitQty?: number
+  salesQty?: number
+  dailySales?: number
+  sellableDays?: number
   status: StockoutStatus
+  /** 建议补货数量（条码/尺码级） */
+  suggestQty?: number
 }
 
 export interface StockoutBarcodeView {
   msn: string
   osn: string
   totalStock: number
+  /** 补货在途（款合计） */
+  inTransitQty?: number
   dailySales: number
   sellableDays: number
   msnStatus: StockoutStatus
+  /** 款维度建议补货合计，等于条码建议之和 */
+  suggestQty?: number
+  /** 款维度是否可补：不可补时建议补货全部为 0 */
+  replenishable?: boolean
+  /** 款维度起订量 */
+  replenishMoq?: number
   barcodes: StockoutBarcodeRow[]
 }
 
@@ -129,11 +188,29 @@ export interface StockoutForecastParams {
   warehouse?: string
   /** 备注模糊筛选 */
   remark?: string
+  /** 供应商（多值精确，NONE 表示未设置） */
+  supplier?: string[]
+  /** 供应商编码（多值精确） */
+  supplierCode?: string[]
+  /** 销售分层（多值取并集）：1-6 等级、0 未计算、附加分层标签 */
+  salesTier?: string[]
+  /** 清仓款：true 仅清仓，false 非清仓 */
+  clearance?: boolean
+  /** 商品自定义标签（多选，需同时包含全部所选标签） */
+  tags?: string[]
+  /** 回货时间筛选：仅统计所选回货日期的在途数量，空为全部 */
+  arrival?: string[]
 }
 
 export interface StockBranchRow {
   branchName: string
   stock: number
+}
+
+export interface StockSupplierRow {
+  supplierName: string
+  stock: number
+  msnCount: number
 }
 
 export interface StockoutDashboard {
@@ -154,6 +231,8 @@ export interface StockoutDashboard {
   composition: StockBranchRow[]
   /** 唯品会前缀分仓（主仓 / 主仓（线下款））库存分布 */
   vipBranches: StockBranchRow[]
+  /** 供应商维度库存，按库存降序，未维护供应商归入「未设置供应商」 */
+  supplierStocks: StockSupplierRow[]
   cloudBranches: StockBranchRow[]
   topRisk: StockoutMsnRow[]
 }
@@ -171,6 +250,13 @@ export function getStockoutWarehouses() {
   })
 }
 
+/** 供应商 / 商品标签筛选选项 */
+export function getStockoutFilterOptions() {
+  return request.get<{ suppliers: ProductSupplierOption[]; tags: string[] }>({
+    url: '/api/inventory/stockout-forecast/filters'
+  })
+}
+
 export function setStockoutIgnored(osns: string[], ignored: boolean) {
   return request.post<number>({
     url: '/api/inventory/stockout-forecast/ignore',
@@ -178,11 +264,11 @@ export function setStockoutIgnored(osns: string[], ignored: boolean) {
   })
 }
 
-/** 保存货号备注：传空字符串即清空 */
-export function setStockoutRemark(msn: string, remark: string) {
+/** 保存货号备注：传空字符串即清空；expireAt 为 yyyy-MM-dd，缺省按 15 天后过期 */
+export function setStockoutRemark(msn: string, remark: string, expireAt?: string) {
   return request.post<number>({
     url: '/api/inventory/stockout-forecast/remark',
-    data: { msn, remark }
+    data: { msn, remark, expireAt }
   })
 }
 
@@ -202,6 +288,7 @@ export function getStockoutBarcodes(params: {
   msn: string
   windowDays: number
   warehouse?: string
+  arrival?: string[]
 }) {
   return request.get<StockoutBarcodeView>({
     url: '/api/inventory/stockout-forecast/barcodes',
@@ -215,10 +302,48 @@ export function getStockoutDashboard() {
   })
 }
 
+/** 库存看板「未设置供应商」货号明细 */
+export function getDashboardUnsetSuppliers() {
+  return request.get<StockoutMsnRow[]>({
+    url: '/api/inventory/stockout-forecast/dashboard/unset-suppliers'
+  })
+}
+
 /** 导出断货预估明细：只含已断货 / 即将断货，可售正常与已忽略款式不导出 */
 export function exportStockoutForecast(params: Omit<StockoutForecastParams, 'pageNum' | 'pageSize'>) {
   return request.getBlob({
     url: '/api/inventory/stockout-forecast/export',
     params
+  })
+}
+
+/** 回货时间筛选项（来自金山文档导入的补货在途） */
+export function getInTransitArrivals() {
+  return request.get<{ date: string; qty: number; barcodeCount: number }[]>({
+    url: '/api/inventory/stockout-forecast/in-transit/arrivals'
+  })
+}
+
+/** 补货在途明细（数据库原始行，可人工维护；按回货日期升序，最多 1000 行） */
+export interface InTransitRow {
+  barcode: string
+  expectedDate: string
+  qty: number
+  importedBy?: string | null
+  importedAt?: string | null
+}
+
+export function getInTransitRows(params: { keyword?: string; arrival?: string[] }) {
+  return request.get<InTransitRow[]>({
+    url: '/api/inventory/stockout-forecast/in-transit',
+    params
+  })
+}
+
+/** 人工维护补货在途：qty 为 0 表示删除该条码在该回货日期的记录 */
+export function saveInTransitRow(data: { barcode: string; expectedDate: string; qty: number }) {
+  return request.post<boolean>({
+    url: '/api/inventory/stockout-forecast/in-transit',
+    data
   })
 }

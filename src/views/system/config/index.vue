@@ -38,6 +38,9 @@
         <ElTabPane :label="$t('page.systemConfig.weatherTab')" name="weather">
           <WeatherSettings />
         </ElTabPane>
+        <ElTabPane :label="$t('page.systemConfig.wpsTab')" name="wps">
+          <WpsSettings />
+        </ElTabPane>
         <ElTabPane :label="$t('page.systemConfig.aiMcpTab')" name="ai-mcp">
           <AiMcpSettings />
         </ElTabPane>
@@ -58,6 +61,7 @@
   import SecuritySettings from './modules/security-settings.vue'
   import AikucunSettings from './modules/aikucun-settings.vue'
   import WeatherSettings from './modules/weather-settings.vue'
+  import WpsSettings from './modules/wps-settings.vue'
   import AiMcpSettings from './modules/ai-mcp-settings.vue'
 
   defineOptions({ name: 'SystemConfig' })

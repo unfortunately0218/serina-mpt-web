@@ -175,6 +175,19 @@
   flex-direction: column;
 }
 
+// 表格卡片全屏：卡片体铺满视口，表格在卡片内滚动
+.el-card.el-full-screen {
+  overflow: hidden;
+
+  .el-card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
 // 表格卡片
 .art-table-card {
   flex: 1;

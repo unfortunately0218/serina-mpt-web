@@ -18,7 +18,7 @@
           </div>
           <div class="product-id__text">
             <div class="product-id__name">
-              {{ headerTitle }}
+              <span class="product-id__title">{{ headerTitle }}</span>
               <span v-if="isDirty" class="dirty-badge">{{
                 $t('page.productEditNew.unsaved')
               }}</span>

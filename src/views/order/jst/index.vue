@@ -151,6 +151,19 @@
               </span>
             </template>
           </ElTableColumn>
+
+          <ElTableColumn
+            :label="$t('page.orderJst.action')"
+            width="96"
+            fixed="right"
+            align="center"
+          >
+            <template #default="{ row }">
+              <ElButton link type="primary" @click="openDetail(row)">
+                {{ $t('page.orderJst.viewDetail') }}
+              </ElButton>
+            </template>
+          </ElTableColumn>
         </ElTable>
 
         <ElPagination
@@ -169,6 +182,39 @@
 
     <JstImportDialog v-model:visible="importVisible" @task-submitted="onTaskSubmitted" />
     <JstImportTaskPanel v-model:visible="importTasksVisible" @finished="loadList" />
+
+    <ElDialog
+      v-model="detailVisible"
+      :title="$t('page.orderJst.detailTitle')"
+      width="720px"
+      append-to-body
+    >
+      <div class="jst-detail">
+        <div
+          v-for="item in detailItems"
+          :key="item.field"
+          class="jst-detail__row"
+          :class="{ 'is-empty': item.value === '-' }"
+        >
+          <span class="jst-detail__label">{{ $t(`page.orderJst.${item.field}`) }}</span>
+          <span class="jst-detail__value" :title="item.value">{{ item.value }}</span>
+          <ElTooltip :content="$t('page.orderJst.copyValue')" placement="top" :show-after="300">
+            <button
+              class="jst-detail__copy"
+              type="button"
+              :disabled="item.value === '-'"
+              :aria-label="$t('page.orderJst.copyValue')"
+              @click="copyValue(item.value)"
+            >
+              <Icon icon="ri:file-copy-line" width="15" />
+            </button>
+          </ElTooltip>
+        </div>
+      </div>
+      <template #footer>
+        <ElButton @click="detailVisible = false">{{ $t('page.orderJst.close') }}</ElButton>
+      </template>
+    </ElDialog>
   </div>
 </template>
 
@@ -177,6 +223,7 @@
     ElButton,
     ElCard,
     ElDatePicker,
+    ElDialog,
     ElForm,
     ElFormItem,
     ElMessage,
@@ -184,8 +231,10 @@
     ElPagination,
     ElSelect,
     ElTable,
-    ElTableColumn
+    ElTableColumn,
+    ElTooltip
   } from 'element-plus'
+  import { Icon } from '@iconify/vue'
   import { useI18n } from 'vue-i18n'
   import { usePermission } from '@/hooks/core/usePermission'
   import { useTableAutoHeight } from '@/hooks/core/useTableAutoHeight'
@@ -220,33 +269,53 @@
 
   const FIELDS: FieldConfig[] = [
     { field: 'internalOrderNo', type: 'text', width: 130, fixed: 'left' },
-    { field: 'onlineOrderNo', type: 'text', minWidth: 230 },
-    { field: 'shopCode', type: 'text', width: 100 },
-    { field: 'shopName', type: 'text', minWidth: 170 },
-    { field: 'shopShortName', type: 'text', width: 110 },
+    { field: 'onlineOrderNo', type: 'text', minWidth: 210 },
+    { field: 'shopName', type: 'text', minWidth: 150 },
     { field: 'orderTime', type: 'datetime', width: 165 },
-    { field: 'buyerAccount', type: 'text', minWidth: 140 },
     { field: 'status', type: 'text', width: 90 },
-    { field: 'platformSite', type: 'text', width: 100 },
-    { field: 'paymentTime', type: 'datetime', width: 165 },
-    { field: 'osn', type: 'text', width: 150 },
-    { field: 'shipTime', type: 'datetime', width: 165 },
-    { field: 'productCode', type: 'text', width: 160 },
-    { field: 'quantity', type: 'number', width: 80, align: 'right' },
-    { field: 'unitPrice', type: 'number', width: 110, align: 'right' },
-    { field: 'storeName', type: 'text', width: 110 },
-    { field: 'productAmount', type: 'number', width: 110, align: 'right' },
-    { field: 'subOrderNo', type: 'text', width: 130 },
-    { field: 'nationalCode', type: 'text', width: 140 },
-    { field: 'onlineSubOrderNo', type: 'text', width: 160 },
-    { field: 'supplier', type: 'text', minWidth: 150 },
-    { field: 'originalOnlineOrderNo', type: 'text', minWidth: 230 },
-    { field: 'brand', type: 'text', width: 120 },
-    { field: 'productName', type: 'text', minWidth: 230 },
-    { field: 'colorSpec', type: 'text', width: 170 },
-    { field: 'originalPrice', type: 'number', width: 100, align: 'right' }
+    { field: 'osn', type: 'text', width: 140 },
+    { field: 'productCode', type: 'text', width: 150 },
+    { field: 'productName', type: 'text', minWidth: 220 },
+    { field: 'colorSpec', type: 'text', width: 150 },
+    { field: 'quantity', type: 'number', width: 70, align: 'right' },
+    { field: 'unitPrice', type: 'number', width: 100, align: 'right' },
+    { field: 'productAmount', type: 'number', width: 100, align: 'right' },
+    { field: 'subOrderNo', type: 'text', width: 130 }
   ]
   const columns = FIELDS
+
+  /** 弹窗中展示的全部 29 个维度，顺序与聚水潭导出原表一致 */
+  const DETAIL_FIELDS: FieldConfig[] = [
+    { field: 'internalOrderNo', type: 'text' },
+    { field: 'onlineOrderNo', type: 'text' },
+    { field: 'shopCode', type: 'text' },
+    { field: 'shopName', type: 'text' },
+    { field: 'shopShortName', type: 'text' },
+    { field: 'orderTime', type: 'datetime' },
+    { field: 'buyerAccount', type: 'text' },
+    { field: 'status', type: 'text' },
+    { field: 'payableAmount', type: 'number' },
+    { field: 'platformSite', type: 'text' },
+    { field: 'paymentTime', type: 'datetime' },
+    { field: 'paidAmount', type: 'number' },
+    { field: 'deductionAmount', type: 'number' },
+    { field: 'osn', type: 'text' },
+    { field: 'shipTime', type: 'datetime' },
+    { field: 'productCode', type: 'text' },
+    { field: 'quantity', type: 'number' },
+    { field: 'unitPrice', type: 'number' },
+    { field: 'storeName', type: 'text' },
+    { field: 'productAmount', type: 'number' },
+    { field: 'subOrderNo', type: 'text' },
+    { field: 'nationalCode', type: 'text' },
+    { field: 'onlineSubOrderNo', type: 'text' },
+    { field: 'supplier', type: 'text' },
+    { field: 'originalOnlineOrderNo', type: 'text' },
+    { field: 'brand', type: 'text' },
+    { field: 'productName', type: 'text' },
+    { field: 'colorSpec', type: 'text' },
+    { field: 'originalPrice', type: 'number' }
+  ]
 
   const loading = ref(false)
   const rows = ref<JstOrderRow[]>([])
@@ -277,6 +346,57 @@
 
   const importVisible = ref(false)
   const importTasksVisible = ref(false)
+
+  const detailVisible = ref(false)
+  const detailRow = ref<JstOrderRow>()
+
+  const detailItems = computed(() =>
+    DETAIL_FIELDS.map((field) => ({
+      field: field.field,
+      value: detailRow.value
+        ? displayValue(
+            (detailRow.value as unknown as Record<string, unknown>)[field.field],
+            field.type
+          )
+        : '-'
+    }))
+  )
+
+  const openDetail = (row: JstOrderRow) => {
+    detailRow.value = row
+    detailVisible.value = true
+  }
+
+  const copyValue = async (value: string) => {
+    if (!value || value === '-') return
+
+    const copyByTextarea = () => {
+      const textarea = document.createElement('textarea')
+      textarea.value = value
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      const ok = document.execCommand('copy')
+      document.body.removeChild(textarea)
+      return ok
+    }
+
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value)
+      } else if (!copyByTextarea()) {
+        throw new Error('copy failed')
+      }
+      ElMessage.success(t('page.orderJst.copied'))
+    } catch {
+      if (copyByTextarea()) {
+        ElMessage.success(t('page.orderJst.copied'))
+      } else {
+        ElMessage.error(t('page.orderJst.copyFailed'))
+      }
+    }
+  }
 
   const displayValue = (value: any, type: FieldType) => {
     if (value === null || value === undefined || value === '') return '-'
@@ -471,5 +591,82 @@
 
   .money-text {
     font-variant-numeric: tabular-nums;
+  }
+
+  .jst-detail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 20px;
+    max-height: 62vh;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .jst-detail__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 13px;
+    border-radius: 6px;
+
+    &:hover {
+      background: var(--el-fill-color-lighter);
+
+      .jst-detail__copy {
+        opacity: 1;
+      }
+    }
+  }
+
+  .jst-detail__label {
+    flex: 0 0 108px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .jst-detail__value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--el-text-color-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jst-detail__row.is-empty .jst-detail__value {
+    color: var(--el-text-color-placeholder);
+  }
+
+  .jst-detail__copy {
+    display: inline-grid;
+    flex: 0 0 24px;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    color: var(--el-text-color-secondary);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+
+    &:hover {
+      color: var(--el-color-primary);
+      background: var(--el-fill-color);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0 !important;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .jst-detail {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

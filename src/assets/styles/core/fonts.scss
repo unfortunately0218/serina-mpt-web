@@ -1,6 +1,28 @@
-// 全局字体：西文与符号优先 Segoe，数字回退 DIN，中文回退苹方
-// 前序字体不含中文字形时，中文会自动回退到苹方
+// 全局字体分工：数字 DIN、西文与符号 Segoe、中文及其他 PingFang
+// 通过 unicode-range 让同一段文字按字符类型自动切换字体
 
+// 数字：优先 DIN
+@font-face {
+  font-family: 'AppNumeric';
+  src: url('../../fonts/DIN-Regular.otf') format('opentype');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+
+// 西文与符号：优先本机 Segoe（缺失时回退到后续中文字体）
+@font-face {
+  font-family: 'AppSymbol';
+  src: local('Segoe UI'), local('Segoe UI Symbol'), local('Segoe');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2000-206F, U+20A0-20CF, U+2190-21FF,
+    U+2200-22FF, U+25A0-25FF, U+2600-26FF, U+FF00-FFEF;
+}
+
+// 中文及其他：PingFang
 @font-face {
   font-family: 'PingFang';
   src: url('../../fonts/PingFang-Regular.ttf') format('truetype');
@@ -9,10 +31,10 @@
   font-display: swap;
 }
 
+// 图表等 Canvas 场景按字体族名直接引用
 @font-face {
   font-family: 'DIN';
   src: url('../../fonts/DIN-Regular.otf') format('opentype');
-  // 只有 Regular 一个字重，声明覆盖整个字重区间，避免浏览器把数字伪粗体化
   font-weight: 300 700;
   font-style: normal;
   font-display: swap;
@@ -20,7 +42,7 @@
 
 // html:root 的优先级高于 Element Plus 自带的 :root，保证变量覆盖生效
 html:root {
-  --app-font-family: 'Segoe UI', 'Segoe', 'DIN', 'PingFang', 'PingFang SC', 'Helvetica Neue',
+  --app-font-family: 'AppNumeric', 'AppSymbol', 'PingFang', 'PingFang SC', 'Helvetica Neue',
     'Microsoft YaHei', Arial, sans-serif;
   --el-font-family: var(--app-font-family);
 }

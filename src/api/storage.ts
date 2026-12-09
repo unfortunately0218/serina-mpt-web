@@ -60,7 +60,8 @@ export interface UploadCompleteResponse {
 export function initUpload(data: UploadInitRequest) {
   return request.post<UploadInitResponse>({
     url: '/api/storage/upload/init',
-    data
+    data,
+    timeout: 30_000
   })
 }
 
@@ -68,6 +69,7 @@ export function initUpload(data: UploadInitRequest) {
  * 上传单个分片（multipart）
  *
  * uploadId / index / chunkHash 作为表单字段随 file 一起提交，与后端 @RequestParam 对齐。
+ * 默认 15s 超时对 5MB 分片在弱网/服务端落盘慢时偏紧，这里放宽到 120s。
  */
 export function uploadChunk(params: {
   uploadId: string
@@ -82,14 +84,16 @@ export function uploadChunk(params: {
   form.append('file', params.chunk)
   return request.post<ChunkUploadResponse>({
     url: '/api/storage/upload/chunk',
-    data: form
+    data: form,
+    timeout: 120_000
   })
 }
 
-/** 合并分片（uploadId 走 query，避免被 http 客户端误并入 body） */
+/** 合并分片（uploadId 走 query，避免被 http 客户端误并入 body）；大文件合并且云存储上传耗时长 */
 export function completeUpload(uploadId: string) {
   return request.post<UploadCompleteResponse>({
-    url: `/api/storage/upload/complete?uploadId=${encodeURIComponent(uploadId)}`
+    url: `/api/storage/upload/complete?uploadId=${encodeURIComponent(uploadId)}`,
+    timeout: 300_000
   })
 }
 
