@@ -2,10 +2,12 @@ import CryptoJS from 'crypto-js'
 import { preflightRefreshToken } from '@/utils/http'
 import {
   completeUpload,
+  completeDirectUpload,
   initUpload,
   uploadChunk,
   abortUpload,
-  type UploadCompleteResponse
+  type UploadCompleteResponse,
+  type UploadInitResponse
 } from '@/api/storage'
 
 /**
@@ -84,6 +86,60 @@ export class ChunkAbortedError extends Error {
 }
 
 /**
+ * 云端直传：把文件 PUT 到预签名地址。
+ * uploadHeaders 为参与签名的请求头（如 Content-Type），必须原样携带。
+ */
+function putDirect(
+  url: string,
+  headers: Record<string, string> | undefined,
+  file: File,
+  onProgress: (percent: number) => void,
+  signal?: { aborted: boolean }
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', url, true)
+    Object.entries(headers || {}).forEach(([name, value]) => xhr.setRequestHeader(name, value))
+    xhr.upload.onprogress = (event) => {
+      if (signal?.aborted) {
+        xhr.abort()
+        return
+      }
+      if (event.lengthComputable) {
+        onProgress(Math.min(99, Math.round((event.loaded / Math.max(1, event.total)) * 100)))
+      }
+    }
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve()
+      else reject(new Error(`直传失败（HTTP ${xhr.status}）`))
+    }
+    xhr.onerror = () => reject(new Error('直传失败：网络错误'))
+    xhr.onabort = () => reject(new ChunkAbortedError())
+    xhr.send(file)
+  })
+}
+
+/**
+ * 把文件上传到对象存储并返回存储 key。
+ *
+ * 云端存储下会先按 MD5 秒传判断、再走预签名直传；本地存储回落分片上传。
+ * 业务接口随后只传 key，不再经后端回传文件字节。
+ */
+export async function uploadFileToStorage(
+  file: File | Blob,
+  options: { bizType?: string; fileName?: string; onProgress?: (percent: number) => void } = {}
+): Promise<string> {
+  const target = file instanceof File
+    ? file
+    : new File([file], options.fileName || 'upload.bin', { type: file.type || 'application/octet-stream' })
+  const result = await uploadByChunks(target, {
+    bizType: options.bizType,
+    onProgress: options.onProgress
+  })
+  return result.key
+}
+
+/**
  * 分片上传一个文件
  *
  * @param file 待上传文件（图片 / zip / excel 均可）
@@ -125,8 +181,8 @@ export async function uploadByChunks(
   // 浏览器只会报「网络连接异常」，401 刷新重放拿不到响应
   await preflightRefreshToken()
 
-  // 2. init：秒传判断 + 恢复断点
-  const initRes = await initUpload({
+  // 2. init：秒传判断 + 云端直传授权 + 恢复断点
+  let initRes: UploadInitResponse = await initUpload({
     hash,
     fileName: file.name,
     fileSize,
@@ -135,19 +191,72 @@ export async function uploadByChunks(
     contentType: file.type || null
   })
 
-  // 秒传命中：直接返回
-  if (initRes.instant) {
+  const instantResult = (res: UploadInitResponse): ChunkUploadResult => {
     onPhase?.('uploading', 100)
     onProgress?.(100)
     return {
-      key: initRes.key || '',
-      url: initRes.url || '',
+      key: res.key || '',
+      url: res.url || '',
       hash,
       fileName: file.name,
       fileSize,
       provider: 'instant',
       contentType: file.type || null,
       instant: true
+    }
+  }
+
+  // 秒传命中：直接返回
+  if (initRes.instant) return instantResult(initRes)
+
+  // 2.1 云端存储直传：浏览器按预签名地址直接 PUT，完成后后端校验落地并登记记录。
+  //     跨域未配置等导致直传失败时回退服务端分片，保证上传可用。
+  if (initRes.direct && initRes.uploadUrl) {
+    try {
+      const contentType = file.type || null
+      await putDirect(
+        initRes.uploadUrl,
+        initRes.uploadHeaders,
+        file,
+        (percent) => {
+          onPhase?.('uploading', percent)
+          onProgress?.(percent)
+        },
+        signal
+      )
+      onPhase?.('merging')
+      const registered = await completeDirectUpload({
+        hash,
+        fileName: file.name,
+        fileSize,
+        contentType,
+        bizType: bizType ?? null
+      })
+      onPhase?.('uploading', 100)
+      onProgress?.(100)
+      return {
+        key: registered.key,
+        url: registered.url,
+        hash: registered.hash,
+        fileName: registered.fileName,
+        fileSize: registered.fileSize,
+        provider: registered.provider,
+        contentType: registered.contentType,
+        instant: false
+      }
+    } catch (error) {
+      if (error instanceof ChunkAbortedError || signal?.aborted) throw error
+      // 直传不可用：重新初始化并禁止直传，走下面的服务端分片流程
+      initRes = await initUpload({
+        hash,
+        fileName: file.name,
+        fileSize,
+        chunkSize,
+        bizType: bizType ?? null,
+        contentType: file.type || null,
+        direct: false
+      })
+      if (initRes.instant) return instantResult(initRes)
     }
   }
 

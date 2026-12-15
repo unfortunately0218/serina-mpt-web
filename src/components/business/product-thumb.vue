@@ -1,7 +1,6 @@
 <script setup lang="ts">
   import { computed } from 'vue'
-  import { ElImage } from 'element-plus'
-  import { resolveAssetUrl } from '@/utils/asset'
+  import CompressedImage from '@/components/business/compressed-image.vue'
 
   /**
    * 商品图统一容器：商品图固定 950×1200（19:24），
@@ -20,8 +19,8 @@
     { thumb: '', src: '', width: 72, radius: 6, placeholder: '-' }
   )
 
-  const displayUrl = computed(() => resolveAssetUrl(props.thumb || props.src || ''))
-  const previewUrl = computed(() => resolveAssetUrl(props.src || props.thumb || ''))
+  const displaySrc = computed(() => props.thumb || props.src || '')
+  const previewSrc = computed(() => props.src || props.thumb || '')
   const style = computed(() => ({
     width: `${props.width}px`,
     borderRadius: `${props.radius}px`
@@ -29,12 +28,12 @@
 </script>
 
 <template>
-  <ElImage
-    v-if="displayUrl"
-    :src="displayUrl"
-    :preview-src-list="previewUrl ? [previewUrl] : []"
-    preview-teleported
-    fit="cover"
+  <CompressedImage
+    v-if="displaySrc"
+    :src="displaySrc"
+    :preview-src-list="[previewSrc]"
+    :width="width"
+    :height="Math.round((width * 24) / 19)"
     class="product-thumb"
     :style="style"
   />

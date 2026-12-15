@@ -72,9 +72,11 @@
               </div>
               <div class="chip-list">
                 <span v-for="c in dimColors" :key="c.color" class="axis-chip">
-                  <ElImage
+                  <CompressedImage
                     v-if="c.thumb"
                     :src="c.thumb"
+                    :width="18"
+                    :height="18"
                     fit="cover"
                     class="axis-chip__thumb"
                     lazy
@@ -149,13 +151,14 @@
                         }}</span>
                       </div>
                       <div class="thumb-grid">
-                        <ElImage
+                        <CompressedImage
                           v-for="(img, idx) in kuanByType[t.value]"
                           :key="img.id"
-                          :src="resolveAssetUrl(img.url)"
+                          :src="img.url"
+                          :width="160"
+                          :height="214"
                           :preview-src-list="previewList(kuanByType[t.value])"
                           :initial-index="idx"
-                          preview-teleported
                           fit="cover"
                           class="thumb"
                           lazy
@@ -202,13 +205,14 @@
                           }}</span>
                         </div>
                         <div class="thumb-grid">
-                          <ElImage
+                          <CompressedImage
                             v-for="(img, idx) in g.byType[t.value]"
                             :key="img.id"
-                            :src="resolveAssetUrl(img.url)"
+                            :src="img.url"
+                            :width="160"
+                            :height="214"
                             :preview-src-list="previewList(g.byType[t.value])"
                             :initial-index="idx"
-                            preview-teleported
                             fit="cover"
                             class="thumb"
                             lazy
@@ -321,12 +325,12 @@
     ElDescriptions,
     ElDescriptionsItem,
     ElTag,
-    ElImage,
     ElTabs,
     ElTabPane,
     ElTable,
     ElTableColumn
   } from 'element-plus'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import { useRoute, useRouter } from 'vue-router'
   import { fetchProductDetail, type ProductDetailVO, type ProductImageEntity } from '@/api/product'
   import {
@@ -496,7 +500,7 @@
     { immediate: true }
   )
 
-  const previewList = (images: ProductImageEntity[]) => images.map((i) => resolveAssetUrl(i.url))
+  const previewList = (images: ProductImageEntity[]) => images.map((i) => i.url)
 
   const load = async (id: number) => {
     loading.value = true

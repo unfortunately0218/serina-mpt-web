@@ -571,6 +571,26 @@ html.dark .el-card {
   border-bottom-color: var(--art-gray-300) !important;
 }
 
+// 筛选卡片（.search-card / .filter-card / .header-card，以及卡片主体直接放 inline 表单的页面）：
+// inline 表单每个 form-item 默认带 18px 下外边距，最后一行会与卡片内边距叠加，
+// 导致底部空白比左右明显宽一圈。这里只去掉下外边距、行距交给 row-gap，
+// 保留 form-item 默认的右外边距，水平间距与各页面原有版式保持一致。
+.el-card.search-card,
+.el-card.filter-card,
+.el-card.header-card,
+.el-card:has(> .el-card__body > .el-form--inline) {
+  .el-form--inline {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 12px;
+    align-items: flex-start;
+  }
+
+  .el-form--inline .el-form-item {
+    margin-bottom: 0;
+  }
+}
+
 .el-alert {
   border-radius: var(--art-radius-md) !important;
   border-color: var(--art-card-border) !important;

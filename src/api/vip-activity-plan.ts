@@ -1,5 +1,6 @@
-import request, { preflightRefreshToken } from '@/utils/http'
+import request from '@/utils/http'
 import { awaitImportResult } from '@/utils/import-task'
+import { uploadFileToStorage } from '@/utils/chunkUpload'
 
 /**
  * 唯品会活动计划（/api/compass/activity-plan）
@@ -121,12 +122,9 @@ export function deleteActivityPlan(id: number) {
 }
 
 export async function importActivityPlan(file: File) {
-  const form = new FormData()
-  form.append('file', file, file.name)
-  await preflightRefreshToken()
+  const key = await uploadFileToStorage(file, { bizType: 'import/vip-activity-plan' })
   const taskId = await request.post<number>({
-    url: '/api/compass/activity-plan/import',
-    data: form,
+    url: `/api/compass/activity-plan/import/key?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(file.name)}`,
     timeout: 120000
   })
   return awaitImportResult<VipActivityPlanImportResult>(taskId)

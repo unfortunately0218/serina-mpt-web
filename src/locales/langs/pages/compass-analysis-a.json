@@ -64,12 +64,13 @@
       "tooltipActiveMsns": "动销货号：{value}（动销率 {rate}%）",
       "tooltipPieSales": "销售额：¥{value}",
       "tooltipPieShare": "占比：{share}%",
-      "trendHint": "点击柱体或饼图查看该分类到日趋势",
+      "trendHint": "点击柱体查看该分类到日趋势",
       "trendButton": "趋势",
       "trendDialogTitle": "{name} · 到日销售趋势",
       "trendRange": "区间 {start} ~ {end}",
       "trendTotal": "合计销售额 ¥{amount}，销量 {qty}",
-      "trendLoadFailed": "加载三级分类趋势失败"
+      "trendLoadFailed": "加载三级分类趋势失败",
+      "topMsnHint": "点击扇区查看该分类下款式销售排名 TOP"
     },
     "compassChannel": {
       "period": "统计区间",
@@ -250,7 +251,31 @@
       "categoryName": "三级品类",
       "exposureUv": "曝光 UV",
       "detailUv": "详情 UV",
-      "loadFailed": "加载供应商销售分析失败"
+      "loadFailed": "加载供应商销售分析失败",
+      "trendHint": "点击柱体查看该供应商到日趋势",
+      "topMsnHint": "点击扇区查看该供应商下款式销售排名 TOP",
+      "trendDialogTitle": "{name} · 到日销售趋势",
+      "trendRange": "区间 {start} ~ {end}",
+      "trendTotal": "合计销售额 ¥{amount}，销量 {qty}",
+      "trendLoadFailed": "加载供应商趋势失败"
+    },
+    "compassTopMsn": {
+      "dialogTitle": "{name} · 款式销售排名 TOP",
+      "range": "数据区间：{start} ~ {end}",
+      "total": "合计 ¥{amount} · {qty} 件",
+      "image": "图片",
+      "msn": "货号",
+      "osn": "款号",
+      "productName": "商品名",
+      "categoryName": "三级分类",
+      "salesAmount": "销售额",
+      "salesAmountShare": "销售额占比",
+      "salesQty": "销量",
+      "unitPrice": "件单价",
+      "exposureUv": "曝光UV",
+      "detailUv": "商详UV",
+      "customerCount": "客户数",
+      "loadFailed": "加载款式销售排名失败"
     }
   },
   "en": {
@@ -318,12 +343,13 @@
       "tooltipActiveMsns": "Active MSNs: {value} (sell-through rate {rate}%)",
       "tooltipPieSales": "Sales Amount: ¥{value}",
       "tooltipPieShare": "Share: {share}%",
-      "trendHint": "Click a bar or pie slice to view the daily trend",
+      "trendHint": "Click a bar to view the daily trend",
       "trendButton": "Trend",
       "trendDialogTitle": "{name} · Daily Sales Trend",
       "trendRange": "Range {start} ~ {end}",
       "trendTotal": "Total sales ¥{amount}, qty {qty}",
-      "trendLoadFailed": "Failed to load the category trend"
+      "trendLoadFailed": "Failed to load the category trend",
+      "topMsnHint": "Click a slice to view the top styles in this category"
     },
     "compassChannel": {
       "period": "Date Range",
@@ -504,7 +530,31 @@
       "categoryName": "Category",
       "exposureUv": "Exposure UV",
       "detailUv": "Detail UV",
-      "loadFailed": "Failed to load supplier analysis"
+      "loadFailed": "Failed to load supplier analysis",
+      "trendHint": "Click a bar to view the daily trend",
+      "topMsnHint": "Click a slice to view the top styles of this supplier",
+      "trendDialogTitle": "{name} · Daily Sales Trend",
+      "trendRange": "Range {start} ~ {end}",
+      "trendTotal": "Total sales ¥{amount}, qty {qty}",
+      "trendLoadFailed": "Failed to load the supplier trend"
+    },
+    "compassTopMsn": {
+      "dialogTitle": "{name} · Top styles by sales",
+      "range": "Range: {start} ~ {end}",
+      "total": "Total ¥{amount} · {qty} pcs",
+      "image": "Image",
+      "msn": "MSN",
+      "osn": "OSN",
+      "productName": "Product name",
+      "categoryName": "Level-3 category",
+      "salesAmount": "Sales amount",
+      "salesAmountShare": "Amount share",
+      "salesQty": "Sales qty",
+      "unitPrice": "Unit price",
+      "exposureUv": "Exposure UV",
+      "detailUv": "Detail UV",
+      "customerCount": "Customers",
+      "loadFailed": "Failed to load top styles"
     }
   }
 }

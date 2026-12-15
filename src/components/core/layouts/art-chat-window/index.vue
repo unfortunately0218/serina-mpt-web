@@ -184,7 +184,7 @@
                 <!-- 附件 -->
                 <div v-if="message.attachments?.length" class="message-attachments">
                   <template v-for="att in message.attachments" :key="att.key + (att.name || '')">
-                    <ElImage
+                    <CompressedImage
                       v-if="att.kind === 'image'"
                       :src="resolveAssetUrl(att.url)"
                       :preview-src-list="imagePreviewList(message.attachments)"
@@ -318,7 +318,7 @@
 
           <div v-if="pendingAttachments.length || uploadingCount > 0" class="pending-attachments">
             <div v-for="(att, i) in pendingAttachments" :key="att.key + i" class="pending-item">
-              <ElImage
+              <CompressedImage
                 v-if="att.kind === 'image'"
                 :src="resolveAssetUrl(att.url)"
                 fit="cover"
@@ -430,7 +430,6 @@
     ElButtonGroup,
     ElDrawer,
     ElIcon,
-    ElImage,
     ElInput,
     ElMessage,
     ElMessageBox,
@@ -457,6 +456,7 @@
   } from '@/api/ai'
   import meAvatar from '@/assets/images/avatar/avatar5.webp'
   import aiAvatar from '@/assets/images/avatar/ai-avatar.png'
+  import CompressedImage from '@/components/business/compressed-image.vue'
 
   defineOptions({ name: 'ArtChatWindow' })
 

@@ -202,6 +202,8 @@
                 <ElSelect
                   v-model="form.tags"
                   multiple
+                  collapse-tags
+                  collapse-tags-tooltip
                   filterable
                   allow-create
                   default-first-option
@@ -367,7 +369,7 @@
                             :key="ph.uid"
                             class="img-card img-card--uploading"
                           >
-                            <img :src="ph.previewUrl" class="img-card__img" alt="" />
+                            <CompressedImg :src="ph.previewUrl" class="img-card__img" />
                             <div class="img-card__uploading">
                               <ElProgress
                                 type="circle"
@@ -528,7 +530,7 @@
                                   :key="ph.uid"
                                   class="img-card img-card--uploading"
                                 >
-                                  <img :src="ph.previewUrl" class="img-card__img" alt="" />
+                                  <CompressedImg :src="ph.previewUrl" class="img-card__img" />
                                   <div class="img-card__uploading">
                                     <ElProgress
                                       type="circle"
@@ -1184,6 +1186,7 @@
   import { useI18n } from 'vue-i18n'
   import { usePermission } from '@/hooks/core/usePermission'
   import CompressedImage from '@/components/business/compressed-image.vue'
+  import CompressedImg from '@/components/business/compressed-img.vue'
   import { useWorktabStore } from '@/store/modules/worktab'
   import { PAGE_STALE_KEYS, usePageStaleStore } from '@/store/modules/page-stale'
   import { resolveAssetUrl } from '@/utils/asset'

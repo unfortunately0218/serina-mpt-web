@@ -31,6 +31,8 @@ export interface AikucunOverrides {
   }
   /** 颜色 -> 色号（merchantMainPropertyNo）覆盖 */
   colorMsn?: Record<string, string>
+  /** 本次上传的颜色（空 = 全部颜色） */
+  colors?: string[]
   /** 材质（与 basicProperties 中材质项一致，前后端必填 + ≤30 校验） */
   material?: string
   /** 必填基本属性（性别/季节/单位/原产国等类目属性） */
@@ -292,10 +294,7 @@ export function batchCreateAikucunForbiddenWords(data: {
 // ====================== 商品发布 ======================
 
 /** 计算将上传的图片清单 + 即时违禁词检查（不触发平台上传/发布） */
-export function fetchAikucunUploadPlan(data: {
-  productId: number
-  overrides?: AikucunOverrides
-}) {
+export function fetchAikucunUploadPlan(data: { productId: number; overrides?: AikucunOverrides }) {
   return request.post<AikucunUploadPlan>({
     url: '/api/admin/aikucun/product/upload-plan',
     data

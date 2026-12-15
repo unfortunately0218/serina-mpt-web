@@ -105,7 +105,7 @@
       <ElTableColumn :label="$t('page.compassStylePicker.styleColumn')" min-width="260">
         <template #default="{ row }">
           <div class="style-cell">
-            <ElImage v-if="row.imageUrl" :src="row.imageUrl" fit="cover" class="style-thumb" />
+            <CompressedImage v-if="row.imageUrl" :src="row.imageUrl" fit="cover" class="style-thumb" />
             <div v-else class="style-thumb no-img">
               {{ $t('page.compassStylePicker.noImage') }}
             </div>
@@ -173,13 +173,13 @@
     ElOption,
     ElTable,
     ElTableColumn,
-    ElImage,
     ElCheckbox,
     ElTag,
     ElPagination,
     ElAlert,
     ElMessage
   } from 'element-plus'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import {
     pageMonitorStyleOptions,
     getMonitorStyleOptionCategories,

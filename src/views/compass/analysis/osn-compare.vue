@@ -142,11 +142,10 @@
                   {{ $t('page.compassOsnCompare.compare') }}
                 </span>
                 <div v-else class="msn-head">
-                  <ElImage
+                  <CompressedImage
                     v-if="col.item.imageUrl"
                     :src="col.item.imageUrl"
                     :preview-src-list="[col.item.imageUrl]"
-                    preview-teleported
                     fit="cover"
                     class="thumb"
                   />
@@ -225,12 +224,12 @@
 
 <script setup lang="ts">
   import { computed, nextTick, onActivated, onMounted, ref } from 'vue'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import { useI18n } from 'vue-i18n'
   import {
     ElButton,
     ElCard,
     ElEmpty,
-    ElImage,
     ElInput,
     ElMessage,
     ElMessageBox,

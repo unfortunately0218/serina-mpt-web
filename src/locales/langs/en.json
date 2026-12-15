@@ -346,13 +346,18 @@
       "analysisReject": "Reject Analysis",
       "analysisWeather": "Weather Sales Analysis",
       "analysisActivityGantt": "Activity Plan Gantt",
-      "analysisSupplier": "Supplier Sales Analysis"
+      "analysisSupplier": "Supplier Sales Analysis",
+      "analysisPriceChange": "Price Change Analysis"
     },
     "inventory": {
       "title": "Inventory",
+      "query": "Stock Query",
       "boxStock": "Box & Location Stock",
       "cloudStock": "Cloud Warehouse Stock",
-      "stockoutForecast": "Stockout Forecast"
+      "stockoutForecast": "Stockout Forecast",
+      "replenishOrder": "Replenishment Orders",
+      "replenishOrderDetail": "Replenishment Order Detail",
+      "replenishItem": "Replenishment Items"
     },
     "monitor": {
       "title": "Service Monitor",

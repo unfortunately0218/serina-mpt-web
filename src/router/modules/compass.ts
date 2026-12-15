@@ -201,6 +201,17 @@ export const compassRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['ROLE_ADMIN']
       }
+    },
+    {
+      path: 'analysis/price-change',
+      name: 'CompassAnalysisPriceChange',
+      component: '/compass/analysis/price-change',
+      meta: {
+        title: 'menus.compass.analysisPriceChange',
+        icon: 'ri:line-chart-line',
+        keepAlive: true,
+        roles: ['ROLE_ADMIN']
+      }
     }
   ]
 }

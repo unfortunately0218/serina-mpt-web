@@ -1,5 +1,15 @@
 {
   "zh": {
+    "inventoryQuery": {
+      "barcode": "条码",
+      "totalBarcode": "条码数",
+      "salesQty": "窗口销量",
+      "outOfStockBarcode": "无库存条码",
+      "queryFailed": "查询失败，请稍后重试；若持续失败请刷新页面",
+      "export": "导出库存",
+      "exportEmpty": "当前没有可导出的数据",
+      "exportSuccess": "导出成功"
+    },
     "inventoryBox": {
       "keyword": "关键字",
       "keywordPlaceholder": "商品编码/国标码/款式编码/名称/系统箱号",
@@ -241,7 +251,17 @@
       "msnTransitTip": "按条码 + 回货日期维护该货号在途；保存后列表在途合计立即刷新。",
       "msnTransitTotal": "合计在途 {qty} 件",
       "msnTransitHint": "点击维护该货号补货在途",
-      "msnTransitEmptyManual": "暂无在途明细，可手工新增"
+      "msnTransitEmptyManual": "暂无在途明细，可手工新增",
+      "sellableDaysAfterReplenish": "补货后可售天数",
+      "sellableDaysAfterReplenishHint": "（现有库存 + 补货在途 + 建议补货）÷ 日均销量，判断按建议补货后还能卖多久",
+      "costPrice": "含税成本",
+      "createReplenish": "创建补货单",
+      "createReplenishTitle": "批量创建补货单",
+      "createReplenishHint": "已勾选 {count} 个货号，补货数量默认取建议补货，可在补货单详情中调整。",
+      "createReplenishEmpty": "请先勾选需要补货的货号",
+      "createReplenishDone": "已创建补货单，共 {count} 个货号",
+      "totalStockSum": "合计库存",
+      "totalStockSumHint": "主仓 + 进货仓 + 天猫仓 + 云仓，与所选分仓无关，按条码汇总"
     },
     "inventoryBoard": {
       "title": "库存看板",
@@ -344,6 +364,16 @@
     }
   },
   "en": {
+    "inventoryQuery": {
+      "barcode": "Barcode",
+      "totalBarcode": "Barcodes",
+      "salesQty": "Sales",
+      "outOfStockBarcode": "Out-of-stock barcodes",
+      "queryFailed": "Query failed, please retry or refresh the page",
+      "export": "Export Inventory",
+      "exportEmpty": "No data to export",
+      "exportSuccess": "Export succeeded"
+    },
     "inventoryBox": {
       "keyword": "Keyword",
       "keywordPlaceholder": "Product code / national code / style code / name / system box no.",
@@ -585,7 +615,17 @@
       "msnTransitTip": "Maintain in-transit by barcode + arrival date; the list total refreshes right after saving.",
       "msnTransitTotal": "Total in transit: {qty}",
       "msnTransitHint": "Click to edit this style's in-transit quantity",
-      "msnTransitEmptyManual": "No in-transit records yet; add one manually"
+      "msnTransitEmptyManual": "No in-transit records yet; add one manually",
+      "sellableDaysAfterReplenish": "Days after replenish",
+      "sellableDaysAfterReplenishHint": "(Stock + in-transit + suggested qty) ÷ daily sales",
+      "costPrice": "Tax-incl. cost",
+      "createReplenish": "Create Replenish Order",
+      "createReplenishTitle": "Create Replenishment Order",
+      "createReplenishHint": "{count} MSN(s) selected; quantity defaults to the suggested replenishment and can be adjusted in detail.",
+      "createReplenishEmpty": "Please select MSNs to replenish first",
+      "createReplenishDone": "Replenishment order created with {count} MSN(s)",
+      "totalStockSum": "Total stock",
+      "totalStockSumHint": "Main + Purchase + Tmall + Cloud, summed per barcode"
     },
     "inventoryBoard": {
       "title": "Inventory Board",

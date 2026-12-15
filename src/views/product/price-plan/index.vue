@@ -19,6 +19,22 @@
             @search="onSearch"
           />
         </ElFormItem>
+        <ElFormItem :label="$t('page.productPricePlan.vipMid')">
+          <BatchSearchInput
+            v-model="searchForm.mids"
+            :placeholder="$t('page.productPricePlan.vipMidPlaceholder')"
+            :title="$t('page.productPricePlan.vipMid')"
+            @search="onSearch"
+          />
+        </ElFormItem>
+        <ElFormItem :label="$t('page.productPricePlan.vipSpuId')">
+          <BatchSearchInput
+            v-model="searchForm.spuIds"
+            :placeholder="$t('page.productPricePlan.vipSpuIdPlaceholder')"
+            :title="$t('page.productPricePlan.vipSpuId')"
+            @search="onSearch"
+          />
+        </ElFormItem>
         <ElFormItem :label="$t('page.productPricePlan.category')">
           <ElSelect
             v-model="searchForm.category"
@@ -300,7 +316,7 @@
           >
             <template #default="{ row }">
               <div class="product-cell">
-                <ElImage
+                <CompressedImage
                   v-if="row.imageThumb || row.imageUrl"
                   :src="resolveAssetUrl(row.imageThumb || row.imageUrl)"
                   lazy
@@ -310,9 +326,17 @@
                 />
                 <span v-else class="thumb thumb--empty">-</span>
                 <div class="product-info">
-                  <span class="id-main">{{ row.msn || '-' }}</span>
-                  <span class="id-sub">{{ row.osn || '-' }}</span>
+                  <span class="id-main">
+                    <!-- <span>{{ row.msn || '-' }}</span> -->
+                    <el-tag type="info" size="small">
+                      {{ row.msn || '-' }}
+                      <el-divider direction="vertical" />
+                      {{ row.osn || '-' }}
+                    </el-tag>
+                  </span>
+                  <!-- <span class="id-sub">{{ row.osn || '-' }}</span> -->
                   <span v-if="row.mid" class="id-sub id-mid">MID {{ row.mid }}</span>
+                  <span v-if="row.spuId" class="id-sub id-sub-spu">SPU-ID {{ row.spuId }}</span>
                 </div>
               </div>
             </template>
@@ -616,11 +640,10 @@
     >
       <div v-if="editRow" class="edit-layout">
         <div class="edit-image">
-          <ElImage
+          <CompressedImage
             v-if="editRow.imageUrl || editRow.imageThumb"
             :src="resolveAssetUrl(editRow.imageUrl || editRow.imageThumb)"
             :preview-src-list="[resolveAssetUrl(editRow.imageUrl || editRow.imageThumb)]"
-            preview-teleported
             fit="cover"
             class="edit-image__img"
           />
@@ -943,13 +966,13 @@
     ElDropdownItem,
     ElRadioGroup,
     ElRadio,
-    ElImage,
     ElImageViewer,
     ElLink,
     ElPagination,
     ElMessage,
     ElMessageBox
   } from 'element-plus'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import { Loading } from '@element-plus/icons-vue'
   import { ArrowDown } from '@element-plus/icons-vue'
   import { useI18n } from 'vue-i18n'
@@ -1080,6 +1103,9 @@
   const searchForm = ref<{
     osns: string[]
     msns: string[]
+    /** 唯品会 MID / SPU-ID 批量筛选 */
+    mids: string[]
+    spuIds: string[]
     /** 三级分类：可多选，命中任意一个即保留 */
     category: string[]
     remark: string
@@ -1099,6 +1125,8 @@
   }>({
     osns: [],
     msns: [],
+    mids: [],
+    spuIds: [],
     category: [],
     remark: '',
     online: undefined,
@@ -1229,6 +1257,8 @@
         pageSize: pageSize.value,
         osns: searchForm.value.osns,
         msns: searchForm.value.msns,
+        mids: searchForm.value.mids.length ? searchForm.value.mids : undefined,
+        spuIds: searchForm.value.spuIds.length ? searchForm.value.spuIds : undefined,
         category: searchForm.value.category.length ? searchForm.value.category : undefined,
         remark: searchForm.value.remark || undefined,
         online: searchForm.value.online,
@@ -1264,6 +1294,8 @@
     searchForm.value = {
       osns: [],
       msns: [],
+      mids: [],
+      spuIds: [],
       category: [],
       remark: '',
       online: undefined,
@@ -1685,6 +1717,8 @@
         scope: form.scope,
         msns: form.scope === 'selected' ? selectedRows.value.map((row) => row.msn) : searchForm.value.msns,
         osns: form.scope === 'all' ? searchForm.value.osns : undefined,
+        mids: form.scope === 'all' ? searchForm.value.mids : undefined,
+        spuIds: form.scope === 'all' ? searchForm.value.spuIds : undefined,
         category:
           form.scope === 'all' && searchForm.value.category.length
             ? searchForm.value.category
@@ -1698,7 +1732,18 @@
         styleSalesAmountMin:
           form.scope === 'all' ? searchForm.value.styleSalesAmountMin ?? undefined : undefined,
         styleSalesAmountMax:
-          form.scope === 'all' ? searchForm.value.styleSalesAmountMax ?? undefined : undefined
+          form.scope === 'all' ? searchForm.value.styleSalesAmountMax ?? undefined : undefined,
+        priceLevel: form.scope === 'all' ? searchForm.value.priceLevel : undefined,
+        priceMin: form.scope === 'all' ? searchForm.value.priceMin ?? undefined : undefined,
+        priceMax: form.scope === 'all' ? searchForm.value.priceMax ?? undefined : undefined,
+        notJoinLevels:
+          form.scope === 'all' && searchForm.value.notJoinLevels.length
+            ? searchForm.value.notJoinLevels
+            : undefined,
+        warningCodes:
+          form.scope === 'all' && searchForm.value.warningCodes.length
+            ? searchForm.value.warningCodes
+            : undefined
       })
       const stamp = formatStamp(new Date())
       const fileName = `${t(`page.productPricePlan.${REPORT_FILE_KEY[form.type]}`)}-${stamp}.xlsx`
@@ -1735,6 +1780,8 @@
         scope,
         msns: scope === 'selected' ? selectedRows.value.map((row) => row.msn) : searchForm.value.msns,
         osns: scope === 'all' ? searchForm.value.osns : undefined,
+        mids: scope === 'all' ? searchForm.value.mids : undefined,
+        spuIds: scope === 'all' ? searchForm.value.spuIds : undefined,
         category:
           scope === 'all' && searchForm.value.category.length
             ? searchForm.value.category
@@ -1750,6 +1797,10 @@
         priceLevel: scope === 'all' ? searchForm.value.priceLevel : undefined,
         priceMin: scope === 'all' ? searchForm.value.priceMin ?? undefined : undefined,
         priceMax: scope === 'all' ? searchForm.value.priceMax ?? undefined : undefined,
+        notJoinLevels:
+          scope === 'all' && searchForm.value.notJoinLevels.length
+            ? searchForm.value.notJoinLevels
+            : undefined,
         warningCodes:
           scope === 'all' && searchForm.value.warningCodes.length
             ? searchForm.value.warningCodes

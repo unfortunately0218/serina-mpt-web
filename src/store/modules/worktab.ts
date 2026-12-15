@@ -438,6 +438,22 @@ export const useWorktabStore = defineStore(
     }
 
     /**
+     * 拖拽排序：仅在非固定标签之间移动，固定标签始终占据最前面的位置
+     */
+    const moveTab = (from: number, to: number): void => {
+      const fixedCount = opened.value.filter((tab) => tab.fixedTab).length
+      const lastIndex = opened.value.length - 1
+      const source = Math.min(Math.max(from, fixedCount), lastIndex)
+      const target = Math.min(Math.max(to, fixedCount), lastIndex)
+
+      if (source === target || source < 0) return
+
+      const [moved] = opened.value.splice(source, 1)
+      if (!moved) return
+      opened.value.splice(target, 0, moved)
+    }
+
+    /**
      * 验证工作台标签页的路由有效性
      */
     const validateWorktabs = (routerInstance: Router): void => {
@@ -566,6 +582,7 @@ export const useWorktabStore = defineStore(
       removeOthers,
       removeAll,
       toggleFixedTab,
+      moveTab,
       validateWorktabs,
       clearAll,
       getStateSnapshot,

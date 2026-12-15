@@ -67,11 +67,10 @@
           <ElTableColumn prop="statDate" :label="$t('page.compassSales.statDate')" width="110" />
           <ElTableColumn :label="$t('page.compassSales.listImage')" width="80">
             <template #default="{ row }">
-              <ElImage
+              <CompressedImage
                 v-if="row.imageUrl"
                 :src="row.imageUrl"
                 :preview-src-list="[row.imageUrl]"
-                preview-teleported
                 fit="cover"
                 class="list-thumb"
               />
@@ -240,11 +239,11 @@
     ElSpace,
     ElTable,
     ElTableColumn,
-    ElImage,
     ElTag,
     ElBadge,
     ElPagination
   } from 'element-plus'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import { salesPage, type CompassSkuSales } from '@/api/compass'
   import { usePermission } from '@/hooks/core/usePermission'
   import { useTableAutoHeight } from '@/hooks/core/useTableAutoHeight'

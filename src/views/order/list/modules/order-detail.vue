@@ -53,11 +53,10 @@
         <ElTable :data="detail.items" border size="small" max-height="320">
           <ElTableColumn :label="$t('page.orderDetail.snapshot')" width="80">
             <template #default="{ row }">
-              <ElImage
+              <CompressedImage
                 v-if="row.productImage"
                 :src="row.productImage"
                 :preview-src-list="[row.productImage]"
-                preview-teleported
                 fit="cover"
                 class="thumb"
               />
@@ -158,10 +157,10 @@
     ElDivider,
     ElTable,
     ElTableColumn,
-    ElImage,
     ElSpace,
     ElButton
   } from 'element-plus'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import { useI18n } from 'vue-i18n'
   import { fetchAdminOrderDetail, type OrderDetailVO } from '@/api/order'
   import { usePermission } from '@/hooks/core/usePermission'

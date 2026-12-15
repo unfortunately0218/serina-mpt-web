@@ -188,12 +188,11 @@
           <ElTableColumn :label="$t('page.productList.productName')" min-width="320">
             <template #default="{ row }">
               <div class="product-cell">
-                <ElImage
+                <CompressedImage
                   lazy
                   v-if="row.item.productThumb || row.item.productImage"
                   :src="row.item.productThumb || row.item.productImage"
                   :preview-src-list="[row.item.productImage || row.item.productThumb]"
-                  preview-teleported
                   hide-on-click-modal
                   fit="cover"
                   class="cell-thumb cell-thumb--product"
@@ -230,12 +229,11 @@
                   >
                     <PdfThumb :url="row.report.url" :width="84" :height="84" />
                   </div>
-                  <ElImage
+                  <CompressedImage
                   lazy
                     v-else-if="isImageFile(row.report.url, row.report.fileName)"
                     :src="row.report.thumbUrl || row.report.url"
                     :preview-src-list="[row.report.url]"
-                    preview-teleported
                     hide-on-click-modal
                     fit="cover"
                     class="cell-thumb"
@@ -299,11 +297,10 @@
                   >
                     <PdfThumb :url="item.url" :width="72" :height="72" />
                   </div>
-                  <ElImage
+                  <CompressedImage
                   lazy
                     v-else-if="isImageFile(item.url, item.fileName)"
                     :src="item.thumbUrl || item.url"
-                    preview-teleported
                     hide-on-click-modal
                     fit="cover"
                     class="cell-thumb cell-thumb--sm"
@@ -352,13 +349,12 @@
                 >
                   <PdfThumb :url="row.item.fabricFiles[0].url" :width="72" :height="72" />
                 </div>
-                <ElImage
+                <CompressedImage
                   lazy
                   v-else-if="
                     isImageFile(row.item.fabricFiles[0].url, row.item.fabricFiles[0].fileName)
                   "
                   :src="row.item.fabricFiles[0].thumbUrl || row.item.fabricFiles[0].url"
-                  preview-teleported
                   hide-on-click-modal
                   fit="contain"
                   class="cell-thumb cell-thumb--sm"
@@ -465,11 +461,10 @@
                   :key="item.id ?? item.storageKey"
                   class="file-row"
                 >
-                  <ElImage
+                  <CompressedImage
                   lazy
                     v-if="isImageFile(item.url, item.fileName)"
                     :src="item.thumbUrl || item.url"
-                    preview-teleported
                     hide-on-click-modal
                     fit="contain"
                     class="file-thumb"
@@ -537,12 +532,11 @@
                   </div>
                   <div v-for="item in group.items" :key="item.id" class="file-row">
                     <template v-if="item.storageKey">
-                      <ElImage
+                      <CompressedImage
                   lazy
                         v-if="isImageFile(item.url, item.fileName)"
                         :src="item.thumbUrl || item.url"
                         :preview-src-list="[item.url]"
-                        preview-teleported
                         hide-on-click-modal
                         fit="cover"
                         class="file-thumb"
@@ -637,10 +631,9 @@
                   :key="item.id ?? item.storageKey"
                   class="label-card"
                 >
-                  <ElImage
+                  <CompressedImage
                   lazy
                     :src="item.thumbUrl || item.url"
-                    preview-teleported
                     hide-on-click-modal
                     fit="contain"
                     class="label-img"
@@ -1086,7 +1079,6 @@
     ElPagination,
     ElDialog,
     ElProgress,
-    ElImage,
     ElImageViewer,
     ElAutocomplete,
     ElEmpty,
@@ -1097,6 +1089,7 @@
     ElDropdownItem,
     ElIcon
   } from 'element-plus'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import { ArrowDown, Document, Loading } from '@element-plus/icons-vue'
   import { useI18n } from 'vue-i18n'
   import {

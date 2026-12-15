@@ -1,15 +1,31 @@
 .product-list {
   .search-card {
     margin-bottom: 16px;
+
+    // 四边内边距保持一致：行间距统一交给表单的 row-gap，
+    // 最后一行不再因为 el-form-item 默认的 18px 下外边距而多出一截空白
+    :deep(.el-card__body) {
+      padding: var(--el-card-padding, 20px);
+    }
   }
 
   .search-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 12px;
+    align-items: flex-start;
+
+    :deep(.el-form-item) {
+      margin-bottom: 0;
+    }
+
+    // 展开筛选：与常驻行同一套间距，选项之间留出明显间隔
     .more-filters {
       display: flex;
       flex-wrap: wrap;
+      gap: 16px 12px;
       align-items: flex-start;
       width: 100%;
-      padding-top: 2px;
     }
 
     .search-form__actions {
@@ -93,6 +109,7 @@
     vertical-align: -2px;
     text-decoration: none;
     border-radius: 4px;
+    cursor: pointer;
     transition: color 0.15s ease;
 
     &:hover {
@@ -100,13 +117,44 @@
     }
   }
 
-  .product-code {
+  .platform-status {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 4px;
+  }
+
+  .product-code {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
     font-size: 12px;
     color: var(--el-text-color-secondary);
+  }
+
+  .product-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .brand-tag {
+    height: 18px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+
+  .color-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+
+    &__msn {
+      color: var(--el-text-color-primary);
+    }
   }
 
   .aikucun-tag {
@@ -412,6 +460,17 @@
     color: var(--el-text-color-primary);
     background-color: var(--el-bg-color);
     border-color: var(--el-border-color);
+  }
+
+  /* 黑底白字标签（清仓） */
+  .el-tag.tag-black {
+    --el-tag-bg-color: #000;
+    --el-tag-border-color: #000;
+    --el-tag-text-color: #fff;
+
+    color: #fff;
+    background-color: #000;
+    border-color: #000;
   }
 }
 

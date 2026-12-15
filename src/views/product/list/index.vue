@@ -12,11 +12,17 @@
     <!-- 任务中心（导入 / 导出） -->
     <TaskCenterPanel ref="taskPanelRef" v-model:visible="taskPanelVisible" />
 
-    <!-- 导出货盘表：勾选导出维度 -->
+    <!-- 导出商品 / 货盘表：勾选导出维度 -->
     <OfferingExportDialog
       v-model:visible="offeringVisible"
       :count="offeringCount"
       @confirm="onOfferingConfirm"
+    />
+    <OfferingExportDialog
+      v-model:visible="excelVisible"
+      export-type="EXCEL"
+      :count="excelCount"
+      @confirm="onExcelConfirm"
     />
 
     <!-- 含税成本 / 唯品会底价导入 -->
@@ -169,15 +175,39 @@
             <ElOption v-for="item in seasonOptions" :key="item" :label="item" :value="item" />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem :label="$t('page.productList.aikucunUploaded')">
+        <ElFormItem :label="$t('page.productList.platformVip')">
           <ElSelect
-            v-model="searchForm.aikucunUploaded"
+            v-model="searchForm.status"
+            :placeholder="$t('page.common.all')"
+            clearable
+            style="width: 120px"
+          >
+            <ElOption :label="$t('page.productList.published')" :value="1" />
+            <ElOption :label="$t('page.productList.partiallyPublished')" :value="2" />
+            <ElOption :label="$t('page.productList.unpublished')" :value="0" />
+          </ElSelect>
+        </ElFormItem>
+        <ElFormItem :label="$t('page.productList.platformTmall')">
+          <ElSelect
+            v-model="searchForm.tmallStatus"
             :placeholder="$t('page.common.all')"
             clearable
             style="width: 110px"
           >
-            <ElOption :label="$t('page.productList.uploaded')" :value="true" />
-            <ElOption :label="$t('page.productList.notUploaded')" :value="false" />
+            <ElOption :label="$t('page.productList.tmallOnSale')" value="出售" />
+            <ElOption :label="$t('page.productList.tmallWarehouse')" value="仓库" />
+          </ElSelect>
+        </ElFormItem>
+        <ElFormItem :label="$t('page.productList.platformAikucun')">
+          <ElSelect
+            v-model="searchForm.aikucunState"
+            :placeholder="$t('page.common.all')"
+            clearable
+            style="width: 110px"
+          >
+            <ElOption :label="$t('page.productList.aikucunOnline')" value="ONLINE" />
+            <ElOption :label="$t('page.productList.aikucunOffline')" value="OFFLINE" />
+            <ElOption :label="$t('page.productList.aikucunNotUploaded')" value="NOT_UPLOADED" />
           </ElSelect>
         </ElFormItem>
         <ElFormItem :label="$t('page.productList.salesTierFilter')">
@@ -352,6 +382,9 @@
                     <ElDropdownItem v-if="can('product:list:import')" command="zip">
                       {{ $t('page.productList.importZip') }}
                     </ElDropdownItem>
+                    <ElDropdownItem v-if="can('product:list:import')" command="tmall">
+                      {{ $t('page.productList.importTmall') }}
+                    </ElDropdownItem>
                     <ElDropdownItem v-if="can('product:list:price-import')" command="price">
                       {{ $t('page.productList.importPrice') }}
                     </ElDropdownItem>
@@ -362,7 +395,7 @@
                 v-if="can('product:list:export')"
                 placement="bottom-start"
                 trigger="click"
-                @command="(cmd) => onExportCommand('EXCEL', cmd)"
+                @command="onExcelCommand"
               >
                 <ElButton plain :loading="submittingExport === 'EXCEL'">
                   {{ $t('page.productList.exportProducts') }}
@@ -485,6 +518,7 @@
           stripe
           :default-sort="defaultSort"
           :max-height="maxHeight"
+          :row-key="rowKey"
           @selection-change="onSelectionChange"
           @sort-change="onSortChange"
         >
@@ -507,33 +541,65 @@
             <template #default="{ row }">
               <div class="product-code">
                 <ElTag
-                  v-if="row.aikucunUploaded"
-                  type="success"
+                  v-if="row.product.brandName"
                   size="small"
                   effect="plain"
-                  class="aikucun-tag"
+                  class="brand-tag"
                 >
-                  {{ $t('page.productList.aikucunUploaded') }}
+                  {{ row.product.brandName }}
                 </ElTag>
-                <span>
-                  {{ row.product.name }}
-                  <a
-                    v-if="vipDetailUrl(row)"
-                    class="product-link"
-                    :href="vipDetailUrl(row)"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    :title="$t('page.productList.openInVip')"
-                    :aria-label="$t('page.productList.openInVip')"
+                <div class="product-title-row">
+                  <ElTag
+                    v-if="row.aikucunUploaded"
+                    type="success"
+                    size="small"
+                    effect="plain"
+                    class="aikucun-tag"
                   >
-                    <Icon icon="ri:links-line" width="14" />
-                  </a>
-                </span>
-                <span>{{ row.product.spuId || '-' }}</span>
+                    {{ $t('page.productList.aikucunUploaded') }}
+                  </ElTag>
+                  <span>
+                    {{ row.product.name }}
+                    <ElDropdown
+                      v-if="productLinks(row).length"
+                      placement="bottom"
+                      trigger="click"
+                    >
+                      <span
+                        class="product-link"
+                        :title="$t('page.productList.openExternal')"
+                        :aria-label="$t('page.productList.openExternal')"
+                        @click.stop
+                      >
+                        <Icon icon="ri:links-line" width="14" />
+                      </span>
+                      <template #dropdown>
+                        <ElDropdownMenu>
+                          <ElDropdownItem
+                            v-for="link in productLinks(row)"
+                            :key="link.url"
+                            @click="openExternal(link.url)"
+                          >
+                            {{ link.label }}
+                          </ElDropdownItem>
+                        </ElDropdownMenu>
+                      </template>
+                    </ElDropdown>
+                  </span>
+                  <span>{{ row.product.spuId || '-' }}</span>
+                </div>
               </div>
             </template>
           </ElTableColumn>
           <ElTableColumn prop="product.osn" :label="$t('page.productList.osn')" width="90" />
+          <ElTableColumn :label="$t('page.productList.msn')" width="150">
+            <template #default="{ row }">
+              <div class="color-cell">
+                <span class="color-cell__msn">{{ row.msn || '-' }}</span>
+                <ElTag v-if="row.color" size="small" effect="plain">{{ row.color }}</ElTag>
+              </div>
+            </template>
+          </ElTableColumn>
           <ElTableColumn :label="$t('page.productList.season')" width="90">
             <template #default="{ row }">
               {{ row.product?.seasons || '-' }}
@@ -544,10 +610,24 @@
             :label="$t('page.productList.category')"
             width="110"
           />
-          <ElTableColumn prop="product.brandName" :label="$t('page.productList.brand')" width="120">
+          <ElTableColumn :label="$t('page.productList.platformStatus')" width="190">
             <template #default="{ row }">
-              {{ row.product.brandName }}
-              <ElTag size="small">{{ row.product.brandSn }}</ElTag>
+              <div class="platform-status">
+                <ElTag :type="skuStatusTag(row).type" effect="light" size="small">
+                  {{ $t('page.productList.platformVip') }}:{{ skuStatusTag(row).label }}
+                </ElTag>
+                <ElTag
+                  v-if="tmallStatusTag(row)"
+                  :type="tmallStatusTag(row)!.type"
+                  effect="light"
+                  size="small"
+                >
+                  {{ $t('page.productList.platformTmall') }}:{{ tmallStatusTag(row)!.label }}
+                </ElTag>
+                <ElTag :type="aikucunStatusTag(row).type" effect="light" size="small">
+                  {{ $t('page.productList.platformAikucun') }}:{{ aikucunStatusTag(row).label }}
+                </ElTag>
+              </div>
             </template>
           </ElTableColumn>
           <ElTableColumn
@@ -576,7 +656,7 @@
                     size="small"
                     :type="item.type"
                     :effect="item.effect"
-                    :class="item.bw ? 'tag-bw' : ''"
+                    :class="item.bw ? 'tag-bw' : item.black ? 'tag-black' : ''"
                   >
                     {{ item.label }}
                   </ElTag>
@@ -1412,7 +1492,6 @@
     ElSpace,
     ElTable,
     ElTableColumn,
-    ElImage,
     ElTag,
     ElPopover,
     ElPagination,
@@ -1464,7 +1543,6 @@
   import { useTableAutoHeight } from '@/hooks/core/useTableAutoHeight'
   import { usePageStaleStore, PAGE_STALE_KEYS } from '@/store/modules/page-stale'
   import { useUserStore } from '@/store/modules/user'
-  import { resolveAssetUrl } from '@/utils/asset'
   import BatchSearchInput from '@/components/business/batch-search-input.vue'
   import ProductThumb from '@/components/business/product-thumb.vue'
   import ImportDialog from './modules/import-dialog.vue'
@@ -1506,6 +1584,21 @@
     return mid ? `https://detail.vip.com/detail-1234-${mid}.html` : undefined
   }
 
+  /** 商品外链下拉：唯品会详情 + 天猫详情（有天猫链接时才展示天猫项） */
+  const productLinks = (row: ProductListVO): { label: string; url: string }[] => {
+    const links: { label: string; url: string }[] = []
+    const vip = vipDetailUrl(row)
+    if (vip) links.push({ label: t('page.productList.openInVip'), url: vip })
+    const tmall = row.tmallItemUrl
+    if (tmall) links.push({ label: t('page.productList.openInTmall'), url: tmall })
+    return links
+  }
+
+  /** 新窗口打开外部链接 */
+  const openExternal = (url: string) => {
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
   /** 气泡内仅展示该时间窗口有销量的平台 */
   const salesPlatforms = (row: ProductListVO, field: 'quantity7d' | 'quantity30d') =>
     (row.sales?.platforms ?? []).filter((p) => p[field] > 0)
@@ -1514,7 +1607,6 @@
   const formatDateTime = (v?: string | null) => (v ? v.replace('T', ' ').slice(0, 16) : '-')
 
   /** 唯品会状态使用后端按款内 SKU 实际上下架聚合的结果，与状态筛选口径一致 */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 仅在模板插槽中调用，ESLint 未识别
   const skuStatusTag = (
     row: ProductListVO
   ): { label: string; type: 'info' | 'warning' | 'success' } => {
@@ -1522,6 +1614,27 @@
     if (row.skuStatus === 2)
       return { label: t('page.productList.partiallyPublished'), type: 'warning' }
     return { label: t('page.productList.unpublished'), type: 'info' }
+  }
+
+  /** 天猫出售状态标签：出售 / 仓库；未匹配到天猫商品时返回 null（不展示） */
+  const tmallStatusTag = (
+    row: ProductListVO
+  ): { label: string; type: 'success' | 'info' } | null => {
+    if (!row.tmallStatus) return null
+    if (row.tmallStatus === '出售')
+      return { label: t('page.productList.tmallOnSale'), type: 'success' }
+    return { label: t('page.productList.tmallWarehouse'), type: 'info' }
+  }
+
+  /** 爱库存状态标签：未上传 / 在线 / 离线（已上传但未上架） */
+  const aikucunStatusTag = (
+    row: ProductListVO
+  ): { label: string; type: 'success' | 'info' | 'warning' } => {
+    if (!row.aikucunUploaded)
+      return { label: t('page.productList.aikucunNotUploaded'), type: 'info' }
+    if (row.aikucunOnline)
+      return { label: t('page.productList.aikucunOnline'), type: 'success' }
+    return { label: t('page.productList.aikucunOffline'), type: 'warning' }
   }
 
   /** 金额展示：空值显示 -，两位小数 */
@@ -1713,7 +1826,12 @@
     tags: string[]
     /** 季节（多选，按款号推导，如 2026冬） */
     seasons: string[]
-    aikucunUploaded?: boolean | '' | null
+    /** 唯品会 SKU 聚合状态：0-全部下架，1-全部上架，2-部分上架 */
+    status?: number | null
+    /** 爱库存状态：ONLINE 在线 / OFFLINE 离线 / NOT_UPLOADED 未上传 */
+    aikucunState?: string | '' | null
+    /** 天猫出售状态（出售 / 仓库） */
+    tmallStatus?: string | '' | null
     salesTier: string[]
     exclusivePlatform: string[]
     reservedPlatform: string[]
@@ -1734,6 +1852,9 @@
     supplierCode: [],
     tags: [],
     seasons: [],
+    status: null,
+    aikucunState: null,
+    tmallStatus: null,
     salesTier: [],
     exclusivePlatform: [],
     reservedPlatform: [],
@@ -1833,7 +1954,7 @@
   }
 
   const importVisible = ref(false)
-  const importMode = ref<'excel' | 'size' | 'supplier' | 'zip'>('excel')
+  const importMode = ref<'excel' | 'size' | 'supplier' | 'zip' | 'tmall'>('excel')
   const priceImportVisible = ref(false)
 
   const onPriceImported = () => {
@@ -1861,6 +1982,12 @@
   const offeringScope = ref<'FILTER' | 'SELECTED'>('FILTER')
   const offeringCount = computed(() =>
     offeringScope.value === 'SELECTED' ? selectedProducts.value.length : total.value
+  )
+  // 导出商品（Excel，先弹窗勾选维度再提交）
+  const excelVisible = ref(false)
+  const excelScope = ref<'FILTER' | 'SELECTED'>('FILTER')
+  const excelCount = computed(() =>
+    excelScope.value === 'SELECTED' ? selectedProducts.value.length : total.value
   )
 
   // ===== 单元格快速编辑（补货状态 / 货期 / 起订量）：默认只读，点击才进入编辑 =====
@@ -2163,6 +2290,8 @@
     tip?: string
     /** 黑白朴素样式：白底、深色字、灰边（滞销款 / 非应季爆款 / 过季下架款 / 商品标签） */
     bw?: boolean
+    /** 黑底白字（清仓标签） */
+    black?: boolean
   }
 
   /** 标签列最多展示 4 个，其余进悬浮预览 */
@@ -2178,8 +2307,7 @@
       items.push({
         key: 'clearance',
         label: `${t('page.productList.clearanceTag')}${row.clearancePlanName}`,
-        type: 'danger',
-        effect: 'dark',
+        black: true,
         tip: t('page.productList.clearanceTagTip', { name: row.clearancePlanName })
       })
     }
@@ -2492,6 +2620,8 @@
     selectedProducts.value = rows
   }
 
+  const rowKey = (row: ProductListVO) => `${row.product.osn}__${row.msn || ''}`
+
   const openPublish = (ids: number[]) => {
     if (!ids.length) {
       ElMessage.warning(t('page.productList.selectProductsToPublish'))
@@ -2549,8 +2679,20 @@
       out.clearance = s.clearance
     }
     if (s.seasons?.length) out.seasons = s.seasons
-    if (s.aikucunUploaded !== undefined && s.aikucunUploaded !== null && s.aikucunUploaded !== '') {
-      out.aikucunUploaded = s.aikucunUploaded
+    if (s.status !== undefined && s.status !== null) {
+      out.status = s.status
+    }
+    if (s.tmallStatus !== undefined && s.tmallStatus !== null && s.tmallStatus !== '') {
+      out.tmallStatus = s.tmallStatus
+    }
+    // 爱库存三态：ONLINE 在线 / OFFLINE 已上传但离线 / NOT_UPLOADED 未上传
+    if (s.aikucunState === 'ONLINE') {
+      out.aikucunOnline = true
+    } else if (s.aikucunState === 'OFFLINE') {
+      out.aikucunUploaded = true
+      out.aikucunOnline = false
+    } else if (s.aikucunState === 'NOT_UPLOADED') {
+      out.aikucunUploaded = false
     }
     if (s.replenishable !== undefined && s.replenishable !== null && s.replenishable !== '') {
       out.replenishable = s.replenishable
@@ -2607,6 +2749,17 @@
     if (!fields.length) return
     offeringVisible.value = false
     await onSubmitExport('OFFERING', offeringScope.value, { fields })
+  }
+
+  const onExcelCommand = (command: string | number | object) => {
+    excelScope.value = command as ExportScope
+    excelVisible.value = true
+  }
+
+  const onExcelConfirm = async (fields: string[]) => {
+    if (!fields.length) return
+    excelVisible.value = false
+    await onSubmitExport('EXCEL', excelScope.value, { fields })
   }
 
   const openTaskCenter = () => {
@@ -2739,7 +2892,7 @@
     }
   }
 
-  const openImport = (mode: 'excel' | 'size' | 'supplier' | 'zip') => {
+  const openImport = (mode: 'excel' | 'size' | 'supplier' | 'zip' | 'tmall') => {
     importMode.value = mode
     importVisible.value = true
   }
@@ -2749,7 +2902,13 @@
       priceImportVisible.value = true
       return
     }
-    if (command === 'excel' || command === 'size' || command === 'supplier' || command === 'zip') {
+    if (
+      command === 'excel' ||
+      command === 'size' ||
+      command === 'supplier' ||
+      command === 'zip' ||
+      command === 'tmall'
+    ) {
       openImport(command)
     }
   }

@@ -1,5 +1,6 @@
 import request from '@/utils/http'
 import { awaitImportResult } from '@/utils/import-task'
+import { uploadFileToStorage } from '@/utils/chunkUpload'
 
 /**
  * 唯品会价格体系 API（/api/vip-price-plan）
@@ -102,6 +103,10 @@ export interface VipPricePlanQuery {
   pageSize?: number
   osns?: string[]
   msns?: string[]
+  /** 唯品会 MID（商品ID）批量筛选 */
+  mids?: string[]
+  /** 唯品会 SPU-ID（款级）批量筛选 */
+  spuIds?: string[]
   category?: string[]
   warnOnly?: boolean
   /** 款式在线状态：1=只看在线、0=只看不在线、不传=全部（任一款下货号在线即款在线） */
@@ -244,6 +249,9 @@ export interface VipReportExportParams {
   scope: 'selected' | 'all'
   osns?: string[]
   msns?: string[]
+  /** 唯品会 MID / SPU-ID 批量筛选 */
+  mids?: string[]
+  spuIds?: string[]
   category?: string[]
   /** 备注模糊筛选 */
   remark?: string
@@ -253,6 +261,14 @@ export interface VipReportExportParams {
   salesAmountMax?: number
   styleSalesAmountMin?: number
   styleSalesAmountMax?: number
+  /** 活动价格筛选 */
+  priceLevel?: number
+  priceMin?: number
+  priceMax?: number
+  /** 不参与活动等级：导出范围与列表筛选保持一致 */
+  notJoinLevels?: number[]
+  /** 警示类型筛选 */
+  warningCodes?: string[]
 }
 
 /** 导出报名表（返回 xlsx Blob）；勾选货号可能上千，走 POST body */
@@ -268,12 +284,20 @@ export function exportVipReport(params: VipReportExportParams) {
   } else {
     data.osns = params.osns ?? []
     data.msns = params.msns ?? []
+    data.mids = params.mids ?? []
+    data.spuIds = params.spuIds ?? []
     data.category = params.category
+    data.remark = params.remark
     data.online = params.online
     data.salesAmountMin = params.salesAmountMin
     data.salesAmountMax = params.salesAmountMax
     data.styleSalesAmountMin = params.styleSalesAmountMin
     data.styleSalesAmountMax = params.styleSalesAmountMax
+    data.priceLevel = params.priceLevel
+    data.priceMin = params.priceMin
+    data.priceMax = params.priceMax
+    data.notJoinLevels = params.notJoinLevels
+    data.warningCodes = params.warningCodes
   }
   return request.postBlob({ url: '/api/vip-price-plan/export', data })
 }
@@ -282,6 +306,8 @@ export interface VipPriceExportParams {
   scope: 'selected' | 'all'
   osns?: string[]
   msns?: string[]
+  mids?: string[]
+  spuIds?: string[]
   category?: string[]
   remark?: string
   warnOnly?: boolean
@@ -293,6 +319,7 @@ export interface VipPriceExportParams {
   priceLevel?: number
   priceMin?: number
   priceMax?: number
+  notJoinLevels?: number[]
   warningCodes?: string[]
   sortBy?: string
   sortOrder?: string
@@ -310,6 +337,8 @@ export function exportVipPriceSystem(params: VipPriceExportParams) {
   } else {
     data.osns = params.osns ?? []
     data.msns = params.msns ?? []
+    data.mids = params.mids ?? []
+    data.spuIds = params.spuIds ?? []
     data.category = params.category
     data.remark = params.remark
     data.online = params.online
@@ -320,6 +349,7 @@ export function exportVipPriceSystem(params: VipPriceExportParams) {
     data.priceLevel = params.priceLevel
     data.priceMin = params.priceMin
     data.priceMax = params.priceMax
+    data.notJoinLevels = params.notJoinLevels
     data.warningCodes = params.warningCodes
   }
   return request.postBlob({ url: '/api/vip-price-plan/export/prices', data })
@@ -358,11 +388,9 @@ export function recalcVipWarnings(params: VipWarningRecalcParams) {
 
 /** 提交价格体系导入任务并等待结果 */
 export async function importVipPricePlan(file: File, options?: { timeoutMs?: number }) {
-  const form = new FormData()
-  form.append('file', file, file.name)
+  const key = await uploadFileToStorage(file, { bizType: 'import/vip-price-plan' })
   const taskId = await request.post<number>({
-    url: '/api/vip-price-plan/prices/import',
-    data: form,
+    url: `/api/vip-price-plan/prices/import/key?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(file.name)}`,
     timeout: 120000
   })
   return awaitImportResult<ProductPriceImportResult>(taskId, options)
@@ -374,11 +402,9 @@ export async function importVipPriceBenchmark(
   level: VipPriceLevel,
   options?: { timeoutMs?: number }
 ) {
-  const form = new FormData()
-  form.append('file', file, file.name)
+  const key = await uploadFileToStorage(file, { bizType: 'import/vip-price-benchmark' })
   const taskId = await request.post<number>({
-    url: `/api/vip-price-plan/benchmark/import?level=${level}`,
-    data: form,
+    url: `/api/vip-price-plan/benchmark/import/key?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(file.name)}&level=${level}`,
     timeout: 120000
   })
   return awaitImportResult<ProductPriceImportResult>(taskId, options)

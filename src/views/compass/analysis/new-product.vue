@@ -387,11 +387,10 @@
                   >
                     <template #default="{ row }">
                       <div class="msn-cell">
-                        <ElImage
+                        <CompressedImage
                           v-if="row.imageUrl"
                           :src="row.imageUrl"
                           :preview-src-list="[row.imageUrl]"
-                          preview-teleported
                           fit="cover"
                           class="msn-thumb"
                         />
@@ -490,6 +489,7 @@
 
 <script setup lang="ts">
   import { computed, nextTick, onActivated, onMounted, ref } from 'vue'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   import { graphic, type EChartsOption } from '@/plugins/echarts'

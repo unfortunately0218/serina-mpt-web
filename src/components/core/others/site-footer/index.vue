@@ -1,7 +1,7 @@
 <!-- 站点页脚：版权、备案、前后端版本与作者，登录页与应用内共用 -->
 <template>
   <footer class="site-footer" :class="`site-footer--${variant}`">
-    <span class="site-footer__item">{{ copyright }}</span>
+    <span v-if="copyright" class="site-footer__item">{{ copyright }}</span>
 
     <a
       v-if="siteStore.icp"
@@ -47,13 +47,11 @@
   // eslint-disable-next-line no-undef
   const frontendVersion = __APP_VERSION__
 
-  /** 后台可按语言配置版权文案，{year}/{title} 由站点信息替换 */
+  /** 后台可按语言配置版权文案，{year}/{title} 由站点信息替换；未配置则不展示任何版权内容 */
   const copyright = computed(() => {
     const raw = locale.value === 'en' ? siteStore.copyrightEn : siteStore.copyrightZh
-    if (raw) {
-      return raw.replaceAll('{year}', String(year)).replaceAll('{title}', siteStore.title)
-    }
-    return `© ${year} ${siteStore.title} · ${t('siteFooter.rights')}`
+    if (!raw) return ''
+    return raw.replaceAll('{year}', String(year)).replaceAll('{title}', siteStore.title)
   })
 </script>
 

@@ -78,6 +78,7 @@
     submitSizeTask,
     submitSupplierTask,
     submitImagesTask,
+    submitTmallTask,
     type ProductListParams
   } from '@/api/product'
 
@@ -85,7 +86,7 @@
 
   const props = defineProps<{
     visible: boolean
-    mode: 'excel' | 'size' | 'supplier' | 'zip'
+    mode: 'excel' | 'size' | 'supplier' | 'zip' | 'tmall'
     /** 当前筛选条件，用于「连带当前筛选商品」导出模板 */
     filters?: ProductListParams
     /** 当前筛选命中数量 */
@@ -109,7 +110,9 @@
         ? t('page.productImport.sizeTitle')
         : props.mode === 'supplier'
           ? t('page.productImport.supplierTitle')
-          : t('page.productImport.zipTitle')
+          : props.mode === 'tmall'
+            ? t('page.productImport.tmallTitle')
+            : t('page.productImport.zipTitle')
   )
   const bizType = computed(() => (props.mode === 'zip' ? 'archive/zip' : 'archive/excel'))
   const accept = computed(() => (props.mode === 'zip' ? '.zip' : '.xlsx,.xls'))
@@ -118,7 +121,9 @@
       ? t('page.productImport.zipDropHint')
       : props.mode === 'supplier'
         ? t('page.productImport.supplierDropHint')
-        : t('page.productImport.excelDropHint')
+        : props.mode === 'tmall'
+          ? t('page.productImport.tmallDropHint')
+          : t('page.productImport.excelDropHint')
   )
 
   const submitting = ref(false)
@@ -197,6 +202,8 @@
         await submitSizeTask(res.key, res.fileName)
       } else if (props.mode === 'supplier') {
         await submitSupplierTask(res.key, res.fileName)
+      } else if (props.mode === 'tmall') {
+        await submitTmallTask(res.key, res.fileName)
       } else {
         await submitImagesTask(res.key, res.fileName)
       }

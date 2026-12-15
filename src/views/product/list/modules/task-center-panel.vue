@@ -214,6 +214,7 @@
     if (type === 'EXCEL') return t('page.productTaskCenter.excelType')
     if (type === 'SIZE') return t('page.productTaskCenter.sizeType')
     if (type === 'SUPPLIER') return t('page.productTaskCenter.supplierType')
+    if (type === 'TMALL') return t('page.productTaskCenter.tmallType')
     return t('page.productTaskCenter.imageZipType')
   }
 

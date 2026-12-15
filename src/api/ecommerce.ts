@@ -1,5 +1,19 @@
-import request, { preflightRefreshToken } from '@/utils/http'
+import request from '@/utils/http'
 import { awaitImportResult } from '@/utils/import-task'
+import { uploadFileToStorage } from '@/utils/chunkUpload'
+
+/** 先上传到对象存储，再用存储 key 提交导入任务 */
+async function importByStoredKey(
+  url: string,
+  file: File,
+  bizType: string,
+  extraQuery = ''
+) {
+  const key = await uploadFileToStorage(file, { bizType })
+  const query =
+    `?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(file.name)}${extraQuery}`
+  return request.post<number>({ url: `${url}${query}`, timeout: 120000 })
+}
 
 /**
  * 电商日销数据 API（天猫 / 拼多多）
@@ -76,13 +90,7 @@ export function updateTmallDaily(id: number, data: Record<string, unknown>) {
 
 /** 导入天猫日销：提交异步任务后轮询，返回与原同步接口一致的导入结果 */
 export async function importTmallDaily(file: File) {
-  const form = new FormData()
-  form.append('file', file, file.name)
-  const taskId = await request.post<number>({
-    url: '/api/ecommerce/tmall-daily/import',
-    data: form,
-    timeout: 120000
-  })
+  const taskId = await importByStoredKey('/api/ecommerce/tmall-daily/import/key', file, 'import/ecommerce-tmall')
   return awaitImportResult<DailyImportResult>(taskId)
 }
 
@@ -109,13 +117,7 @@ export function updatePddDaily(id: number, data: Record<string, unknown>) {
 
 /** 导入拼多多日销：提交异步任务后轮询 */
 export async function importPddDaily(file: File) {
-  const form = new FormData()
-  form.append('file', file, file.name)
-  const taskId = await request.post<number>({
-    url: '/api/ecommerce/pdd-daily/import',
-    data: form,
-    timeout: 120000
-  })
+  const taskId = await importByStoredKey('/api/ecommerce/pdd-daily/import/key', file, 'import/ecommerce-pdd')
   return awaitImportResult<DailyImportResult>(taskId)
 }
 
@@ -276,14 +278,7 @@ export function quickSaveDailyReport(data: {
 
 /** 导入店铺日销：按「店铺 + 统计日期」upsert */
 export async function importShopDaily(file: File) {
-  const form = new FormData()
-  form.append('file', file, file.name)
-  await preflightRefreshToken()
-  const taskId = await request.post<number>({
-    url: '/api/ecommerce/shop-daily/import',
-    data: form,
-    timeout: 120000
-  })
+  const taskId = await importByStoredKey('/api/ecommerce/shop-daily/import/key', file, 'import/ecommerce-shop-daily')
   return awaitImportResult<DailyImportResult>(taskId)
 }
 
@@ -399,14 +394,7 @@ export function downloadShopTargetTemplate(month: string) {
 
 /** 导入店铺月度目标：按「店铺代号 + 目标月份」upsert */
 export async function importShopTargets(file: File) {
-  const form = new FormData()
-  form.append('file', file, file.name)
-  await preflightRefreshToken()
-  const taskId = await request.post<number>({
-    url: '/api/ecommerce/shop-targets/import',
-    data: form,
-    timeout: 120000
-  })
+  const taskId = await importByStoredKey('/api/ecommerce/shop-targets/import/key', file, 'import/ecommerce-shop-target')
   return awaitImportResult<DailyImportResult>(taskId)
 }
 
@@ -432,14 +420,7 @@ export function downloadShopYearTargetTemplate(year: string) {
 
 /** 导入店铺年度目标：按「店铺代号 + 目标年份」upsert */
 export async function importShopYearTargets(file: File) {
-  const form = new FormData()
-  form.append('file', file, file.name)
-  await preflightRefreshToken()
-  const taskId = await request.post<number>({
-    url: '/api/ecommerce/shop-year-targets/import',
-    data: form,
-    timeout: 120000
-  })
+  const taskId = await importByStoredKey('/api/ecommerce/shop-year-targets/import/key', file, 'import/ecommerce-shop-year-target')
   return awaitImportResult<DailyImportResult>(taskId)
 }
 
@@ -569,13 +550,6 @@ export function fetchVipExternalSalesChannels() {
 
 /** 导入唯品会站外销售明细（第三方货号粒度 Excel） */
 export async function importVipExternalSales(file: File) {
-  const form = new FormData()
-  form.append('file', file, file.name)
-  await preflightRefreshToken()
-  const taskId = await request.post<number>({
-    url: '/api/ecommerce/vip-external-sales/import',
-    data: form,
-    timeout: 120000
-  })
+  const taskId = await importByStoredKey('/api/ecommerce/vip-external-sales/import/key', file, 'import/vip-external-sales')
   return awaitImportResult<DailyImportResult>(taskId)
 }

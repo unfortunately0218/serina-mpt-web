@@ -346,13 +346,18 @@
       "analysisReject": "拒退分析",
       "analysisWeather": "天气销售分析",
       "analysisActivityGantt": "活动计划甘特图",
-      "analysisSupplier": "供应商销售分析"
+      "analysisSupplier": "供应商销售分析",
+      "analysisPriceChange": "价格变化分析"
     },
     "inventory": {
       "title": "库存管理",
+      "query": "库存查询",
       "boxStock": "箱及仓位库存",
       "cloudStock": "云仓库存",
-      "stockoutForecast": "断货预估"
+      "stockoutForecast": "断货预估",
+      "replenishOrder": "补货单列表",
+      "replenishOrderDetail": "补货单详情",
+      "replenishItem": "补货商品列表"
     },
     "monitor": {
       "title": "服务监控",

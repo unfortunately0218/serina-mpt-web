@@ -1,10 +1,5 @@
 <template>
-  <header
-    ref="headerRef"
-    class="shell-header"
-    :class="{ 'has-tabs': showWorkTab && tabs.length }"
-    :style="{ '--notice-anchor-left': `${noticeAnchorLeft}px` }"
-  >
+  <header class="shell-header" :class="{ 'has-tabs': showWorkTab && tabs.length }">
     <div class="shell-header__row">
       <div class="shell-header__leading">
         <ElTooltip :content="$t('topBar.menu')" placement="bottom">
@@ -53,22 +48,34 @@
           </ElButton>
         </ElTooltip>
 
-        <ElTooltip :content="$t('notice.title')" placement="bottom">
-          <span ref="noticeWrapRef" class="notice-button-wrap">
+        <span class="notice-button-wrap">
+          <ElTooltip :content="$t('notice.title')" placement="bottom">
             <ElButton
+              ref="noticeButtonRef"
               text
               circle
               class="shell-icon-btn notice-button"
               :aria-label="$t('notice.title')"
-              @click="visibleNotice"
+              @click.stop="toggleNotice"
             >
               <Icon icon="ri:notification-2-line" width="18" />
             </ElButton>
-            <span v-if="unreadCount" class="notice-badge">
-              {{ unreadCount > 99 ? '99+' : unreadCount }}
-            </span>
+          </ElTooltip>
+          <span v-if="unreadCount" class="notice-badge">
+            {{ unreadCount > 99 ? '99+' : unreadCount }}
           </span>
-        </ElTooltip>
+          <!-- 面板左上角对齐铃铛左下角：按按钮实时坐标定位，避免虚拟锚点漂移 -->
+          <Teleport to="body">
+            <div
+              v-if="showNotice"
+              class="shell-notice-panel"
+              :style="noticePanelStyle"
+              @click.stop
+            >
+              <ArtNotification v-model:value="showNotice" inline />
+            </div>
+          </Teleport>
+        </span>
 
         <ElTooltip :content="isFullscreen ? '退出全屏' : '全屏'" placement="bottom">
           <ElButton text circle class="shell-icon-btn mobile-hide" @click="toggleFullscreen">
@@ -147,7 +154,7 @@
 
         <ElDropdown trigger="click" @command="onUserCommand">
           <button class="shell-user" type="button">
-            <img v-if="avatar" :src="avatar" alt="" class="shell-user__avatar" />
+            <CompressedImg v-if="avatar" :src="avatar" alt="" class="shell-user__avatar" />
             <span v-else class="shell-user__avatar shell-user__avatar--text">
               {{ displayName.slice(0, 1).toUpperCase() }}
             </span>
@@ -193,8 +200,6 @@
         </span>
       </button>
     </div>
-
-    <ArtNotification v-model:value="showNotice" />
   </header>
 </template>
 
@@ -218,6 +223,7 @@
   import aiAvatar from '@/assets/images/avatar/ai-avatar.png'
   import ElementFastEnter from './ElementFastEnter.vue'
   import type { LanguageEnum } from '@/enums/appEnum'
+  import CompressedImg from '@/components/business/compressed-img.vue'
 
   defineOptions({ name: 'ElementShellHeader' })
 
@@ -321,49 +327,50 @@
   }
 
   const showNotice = ref(false)
+  const noticeWidth = computed(() => Math.max(260, Math.min(360, width.value - 24)))
+  const noticeButtonRef = ref<{ $el?: HTMLElement }>()
+  const noticePanelStyle = ref<Record<string, string>>({})
 
-  const headerRef = ref<HTMLElement>()
-  const noticeWrapRef = ref<HTMLElement>()
-  const noticeAnchorLeft = ref(0)
-
-  /** 面板锚定铃铛：左边缘对齐图标，并保证 360px 面板不越出窗口 */
-  const updateNoticeAnchor = () => {
-    if (!headerRef.value || !noticeWrapRef.value) return
-    const headerLeft = headerRef.value.getBoundingClientRect().left
-    const wrapLeft = noticeWrapRef.value.getBoundingClientRect().left
-    const maxLeft = window.innerWidth - 360 - 12
-    noticeAnchorLeft.value = Math.round(Math.max(12, Math.min(wrapLeft - headerLeft, maxLeft)))
-  }
-
-  const visibleNotice = () => {
-    showNotice.value = !showNotice.value
-    if (showNotice.value) nextTick(updateNoticeAnchor)
-  }
-
-  watch(
-    width,
-    () => {
-      if (showNotice.value) updateNoticeAnchor()
-    },
-    { flush: 'post' }
-  )
-
-  const bodyCloseNotice = (e: MouseEvent) => {
-    if (!showNotice.value) return
-    const target = e.target as HTMLElement
-    if (!target.closest('.notice-button') && !target.closest('.art-notification-panel')) {
-      showNotice.value = false
+  /** 面板左上角贴住铃铛左下角；右边界不足时收窄面板而不是左移 */
+  const updateNoticePosition = () => {
+    const button = noticeButtonRef.value?.$el
+    if (!button) return
+    const rect = button.getBoundingClientRect()
+    const left = Math.max(8, Math.round(rect.left))
+    const available = window.innerWidth - left - 8
+    const panelWidth = Math.max(240, Math.min(noticeWidth.value, available))
+    noticePanelStyle.value = {
+      left: `${left}px`,
+      top: `${rect.bottom + 6}px`,
+      width: `${panelWidth}px`
     }
+  }
+
+  const toggleNotice = () => {
+    if (!showNotice.value) {
+      updateNoticePosition()
+      requestAnimationFrame(updateNoticePosition)
+    }
+    showNotice.value = !showNotice.value
+  }
+
+  const closeNotice = (event: MouseEvent) => {
+    if (!showNotice.value) return
+    const target = event.target as HTMLElement
+    if (target.closest('.notice-button') || target.closest('.shell-notice-panel')) return
+    showNotice.value = false
   }
 
   onMounted(() => {
     notificationStore.startPolling()
-    document.addEventListener('click', bodyCloseNotice)
+    window.addEventListener('resize', updateNoticePosition)
+    document.addEventListener('click', closeNotice)
   })
 
   onUnmounted(() => {
     notificationStore.stopPolling()
-    document.removeEventListener('click', bodyCloseNotice)
+    window.removeEventListener('resize', updateNoticePosition)
+    document.removeEventListener('click', closeNotice)
   })
 
   const onUserCommand = async (command: string) => {
@@ -455,6 +462,12 @@
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
+  }
+
+  .shell-notice-panel {
+    position: fixed;
+    z-index: 3000;
+    max-height: calc(100vh - 96px);
   }
 
   .notice-badge {

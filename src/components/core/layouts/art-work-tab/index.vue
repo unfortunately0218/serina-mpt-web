@@ -22,7 +22,10 @@
           class="art-card-xs inline-flex flex-cc h-8 mr-1.5 text-xs c-p hover:text-theme group"
           :class="[
             item.path === activeTab ? 'activ-tab !text-theme' : 'text-g-600 dark:text-g-800',
-            tabStyle === 'tab-google' ? 'google-tab relative !h-8 !leading-8 !border-none' : ''
+            tabStyle === 'tab-google' ? 'google-tab relative !h-8 !leading-8 !border-none' : '',
+            dragIndex === index ? 'is-dragging' : '',
+            dropIndex === index && dragIndex !== index ? 'is-drop-target' : '',
+            item.fixedTab ? 'is-fixed' : ''
           ]"
           :style="{
             padding: item.fixedTab ? '0 10px' : '0 8px 0 12px',
@@ -35,8 +38,13 @@
           :key="item.path"
           :ref="item.path"
           :id="`scroll-li-${index}`"
+          :draggable="!item.fixedTab"
           @click="clickTab(item)"
           @contextmenu.prevent="(e: MouseEvent) => showMenu(e, item.path)"
+          @dragstart="onDragStart(index, item, $event)"
+          @dragover.prevent="onDragOver(index, $event)"
+          @drop.prevent="onDrop(index)"
+          @dragend="onDragEnd"
         >
           <ArtSvgIcon
             v-show="item.icon"
@@ -449,6 +457,53 @@
   const { clickTab, closeWorktab, showMenu, handleSelect } =
     useTabOperations(adjustPositionAfterClose)
 
+  // ====================== 拖拽排序 ======================
+  // 固定标签（工作台）不可拖动，也不能被插入到它前面。
+  // 拖动过程中只记录落点，不改动列表，避免拖拽中途移动 DOM 导致拖拽被打断；
+  // 松手（drop）时才真正调整顺序，顺序随 worktab 持久化到 localStorage。
+  const dragIndex = ref<number | null>(null)
+  const dropIndex = ref<number | null>(null)
+
+  /** 固定标签数量：它们始终占据最前面的位置 */
+  const fixedTabCount = () => list.value.filter((tab) => tab.fixedTab).length
+
+  const resetDrag = () => {
+    dragIndex.value = null
+    dropIndex.value = null
+  }
+
+  const onDragStart = (index: number, tab: WorkTab, event: DragEvent) => {
+    if (tab.fixedTab) {
+      event.preventDefault()
+      return
+    }
+    dragIndex.value = index
+    dropIndex.value = null
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move'
+      event.dataTransfer.setData('text/plain', tab.path || '')
+    }
+  }
+
+  const onDragOver = (index: number, event: DragEvent) => {
+    if (dragIndex.value === null) return
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+    dropIndex.value = index < fixedTabCount() ? null : index
+  }
+
+  const onDrop = (index: number) => {
+    const from = dragIndex.value
+    if (from === null) return
+    // 落到固定标签上时，改为插到第一个非固定标签的位置
+    const to = Math.max(index, fixedTabCount())
+    if (from !== to) store.moveTab(from, to)
+    resetDrag()
+  }
+
+  const onDragEnd = () => {
+    resetDrag()
+  }
+
   // 生命周期
   onMounted(() => {
     setupEventListeners()
@@ -480,6 +535,25 @@
 </script>
 
 <style scoped>
+  /* 拖拽排序：可拖动的标签用抓取光标，拖动中的标签半透明，落点标签高亮 */
+  li[draggable='true'] {
+    cursor: grab;
+  }
+
+  li.is-fixed {
+    cursor: default;
+  }
+
+  li.is-dragging {
+    cursor: grabbing;
+    opacity: 0.5;
+  }
+
+  li.is-drop-target {
+    background-color: var(--el-color-primary-light-9);
+    box-shadow: inset 2px 0 0 var(--theme-color);
+  }
+
   .google-tab.activ-tab {
     color: var(--theme-color) !important;
     background-color: var(--el-color-primary-light-9) !important;

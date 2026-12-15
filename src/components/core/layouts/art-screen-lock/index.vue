@@ -23,7 +23,7 @@
     <div v-if="!isLock">
       <ElDialog v-model="visible" :width="370" :show-close="false" @open="handleDialogOpen">
         <div class="flex-c flex-col">
-          <img
+          <CompressedImg
             v-if="avatarUrl"
             class="lock-avatar"
             :src="avatarUrl"
@@ -71,7 +71,7 @@
     <!-- 解锁界面 -->
     <div v-else class="unlock-content">
       <div class="flex-c flex-col w-80">
-        <img
+        <CompressedImg
           v-if="avatarUrl"
           class="lock-avatar lock-avatar--unlock"
           :src="avatarUrl"
@@ -131,6 +131,7 @@
   import { useUserStore } from '@/store/modules/user'
   import { mittBus } from '@/utils/sys'
   import { resolveAssetUrl } from '@/utils/asset'
+  import CompressedImg from '@/components/business/compressed-img.vue'
 
   // 国际化
   const { t } = useI18n()

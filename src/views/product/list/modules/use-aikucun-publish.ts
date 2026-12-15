@@ -131,6 +131,10 @@ export const useAikucunPublish = (props: DialogProps, emit: DialogEmit) => {
   })
 
   const colorOptions = ref<string[]>([])
+  /** 颜色 -> 代表图（该颜色第一个货号的第 1 张图），用于卡片式多选 */
+  const colorImages = ref<Record<string, string>>({})
+  /** 本次上传的颜色（空 = 全部颜色） */
+  const uploadColors = ref<string[]>([])
   const colorMsn = ref<Record<string, string>>({})
 
   watch(colorOptions, (cols) => {
@@ -423,6 +427,7 @@ export const useAikucunPublish = (props: DialogProps, emit: DialogEmit) => {
       props.productIds.map((id) => fetchProductDetail(id).catch(() => null))
     )
     const colors: string[] = []
+    const imagesByColor: Record<string, string> = {}
     details.forEach((d, i) => {
       const entry = plans.value.find((p) => p.productId === props.productIds[i])
       if (d && entry) {
@@ -432,10 +437,24 @@ export const useAikucunPublish = (props: DialogProps, emit: DialogEmit) => {
         list.forEach((c) => {
           if (c && !colors.includes(c)) colors.push(c)
         })
+        // 颜色代表图：该颜色第一个货号（msn）的第一张图
+        const firstByMsn = new Map<string, string>()
+        ;(d.images || []).forEach((img) => {
+          if (img.msn && img.url && !firstByMsn.has(img.msn)) firstByMsn.set(img.msn, img.url)
+        })
+        ;(d.skus || []).forEach((sku) => {
+          const msn = sku.msn || ''
+          if (sku.color && msn && !imagesByColor[sku.color] && firstByMsn.has(msn)) {
+            imagesByColor[sku.color] = firstByMsn.get(msn) as string
+          }
+        })
       }
     })
+    colorImages.value = imagesByColor
     if (details[0]?.product) seasonsDefault.value = details[0].product.seasons || ''
     colorOptions.value = colors
+    // 颜色默认全选（不再提供「全部」选项，避免空选与全选语义混淆）
+    uploadColors.value = [...colors]
   }
 
   /** 刷新将上传的图片清单，同时拿到随图返回的即时违禁词检查结果 */
@@ -489,13 +508,21 @@ export const useAikucunPublish = (props: DialogProps, emit: DialogEmit) => {
       error: '',
       result: null
     }))
-    await Promise.all([loadProductDetails(), refreshPlans()])
+    initializing = true
+    try {
+      await Promise.all([loadProductDetails(), refreshPlans()])
+    } finally {
+      initializing = false
+    }
   }
 
   /** 色号/尺码图变化后防抖刷新将上传的图片清单 */
   let planRefreshTimer: ReturnType<typeof setTimeout> | null = null
+  /** 打开弹窗时的初始化赋值（默认颜色全选等）不算用户改动，不触发重复刷新 */
+  let initializing = false
   const schedulePlanRefresh = () => {
-    if (!props.visible || planLoading.value || publishing.value || publishFinished.value) return
+    if (initializing || !props.visible) return
+    if (planLoading.value || publishing.value || publishFinished.value) return
     if (planRefreshTimer) clearTimeout(planRefreshTimer)
     planRefreshTimer = setTimeout(() => {
       planRefreshTimer = null
@@ -504,6 +531,7 @@ export const useAikucunPublish = (props: DialogProps, emit: DialogEmit) => {
   }
 
   watch(colorMsn, schedulePlanRefresh, { deep: true })
+  watch(uploadColors, schedulePlanRefresh, { deep: true })
   watch([sizeImageImageId, sizeImageKey], schedulePlanRefresh)
   // 成分/基本属性参与文本检查，变化后重新检查
   watch([() => publishParams.value.material, basicValues], schedulePlanRefresh, { deep: true })
@@ -523,6 +551,10 @@ export const useAikucunPublish = (props: DialogProps, emit: DialogEmit) => {
       if (k && (v || '').trim()) msn[k] = v.trim()
     })
     if (Object.keys(msn).length) o.colorMsn = msn
+    // 全选时不下发 colors（等价于全部颜色，保留颜色为空的规格）
+    if (uploadColors.value.length && uploadColors.value.length < colorOptions.value.length) {
+      o.colors = [...uploadColors.value]
+    }
 
     // 必填基本属性：先收动态属性（已过滤 P1003），再补固定的成分/面料 P1003，去重
     const materialValue = p.material.trim()
@@ -654,6 +686,8 @@ export const useAikucunPublish = (props: DialogProps, emit: DialogEmit) => {
     sizeImageImageId.value = undefined
     sizeImageKey.value = ''
     colorOptions.value = []
+    colorImages.value = {}
+    uploadColors.value = []
     colorMsn.value = {}
   }
 
@@ -702,6 +736,8 @@ export const useAikucunPublish = (props: DialogProps, emit: DialogEmit) => {
     sizeFileInput,
     publishParams,
     colorOptions,
+    colorImages,
+    uploadColors,
     colorMsn,
     catL2Options,
     sceneLabel,
@@ -722,4 +758,3 @@ export const useAikucunPublish = (props: DialogProps, emit: DialogEmit) => {
     onClosed
   }
 }
-

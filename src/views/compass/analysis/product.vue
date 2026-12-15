@@ -204,11 +204,10 @@
             >
               <ElTableColumn :label="$t('page.compassProduct.image')" width="84" fixed="left">
                 <template #default="{ row }">
-                  <ElImage
+                  <CompressedImage
                     v-if="row.imageUrl"
                     :src="row.imageUrl"
                     :preview-src-list="[row.imageUrl]"
-                    preview-teleported
                     fit="cover"
                     class="thumb"
                   />
@@ -440,11 +439,10 @@
         />
         <template v-else-if="detail">
           <div class="detail-head">
-            <ElImage
+            <CompressedImage
               v-if="detail.imageUrl"
               :src="detail.imageUrl"
               :preview-src-list="[detail.imageUrl]"
-              preview-teleported
               fit="cover"
               class="detail-thumb"
             />
@@ -603,6 +601,7 @@
 
 <script setup lang="ts">
   import { computed, nextTick, onActivated, onMounted, ref } from 'vue'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute } from 'vue-router'
   import { useStorage } from '@vueuse/core'
@@ -620,7 +619,6 @@
     ElEmpty,
     ElTable,
     ElTableColumn,
-    ElImage,
     ElTag,
     ElPagination,
     ElDrawer,

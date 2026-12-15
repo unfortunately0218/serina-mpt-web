@@ -7,21 +7,6 @@
       @update:model-value="searchForm.supplier = $event"
     />
 
-    <InTransitDialog
-      v-model="inTransitVisible"
-      :status="wpsStatus"
-      @updated="onInTransitUpdated"
-    />
-
-    <InTransitMsnDialog
-      v-model="transitEditVisible"
-      :row="transitEditRow"
-      :window-days="searchForm.windowDays"
-      :warehouse="searchForm.warehouse || DEFAULT_WAREHOUSE"
-      :wps-configured="!!wpsStatus"
-      @updated="onInTransitUpdated"
-    />
-
     <ElCard class="filter-card" shadow="never">
       <ElForm :model="searchForm" inline @submit.prevent>
         <ElFormItem :label="$t('page.inventoryForecast.warehouse')">
@@ -182,31 +167,15 @@
             @clear="onSearch"
           />
         </ElFormItem>
-        <ElFormItem v-if="arrivalOptions.length" :label="$t('page.inventoryForecast.arrivalFilter')">
-          <ElSelect
-            v-model="searchForm.arrival"
-            multiple
-            clearable
-            collapse-tags
-            collapse-tags-tooltip
-            :placeholder="$t('page.inventoryForecast.allArrivals')"
-            style="width: 220px"
-            @change="onSearch"
-          >
-            <ElOption
-              v-for="item in arrivalOptions"
-              :key="item.date"
-              :label="`${item.date}（${item.qty}）`"
-              :value="item.date"
-            />
-          </ElSelect>
-        </ElFormItem>
         <ElFormItem :label="$t('page.inventoryForecast.status')">
           <ElSelect
             v-model="searchForm.status"
             :placeholder="$t('page.inventoryForecast.statusPlaceholder')"
+            multiple
+            collapse-tags
+            collapse-tags-tooltip
             clearable
-            style="width: 130px"
+            style="width: 200px"
             @change="onSearch"
           >
             <ElOption :label="$t('page.inventoryForecast.outOfStock')" value="OUT_OF_STOCK" />
@@ -251,42 +220,47 @@
 
     <ElCard class="main-card" shadow="never">
       <div class="summary-cards">
-        <div class="stat-card" :class="{ active: activeStatus === '' }" @click="filterByStatus('')">
+        <div class="stat-card plain">
+          <div class="stat-value">{{ formatInt(summary.totalStock) }}</div>
+          <div class="stat-label">{{ $t('page.inventoryForecast.totalStock') }}</div>
+        </div>
+        <ElDivider direction="vertical" class="summary-divider" />
+        <div
+          class="stat-card"
+          :class="{ active: activeStatuses.length === 0 }"
+          @click="clearStatus"
+        >
           <div class="stat-value">{{ formatInt(summary.totalCount) }}</div>
           <div class="stat-label">{{ $t('page.inventoryForecast.totalMsn') }}</div>
         </div>
         <div
           class="stat-card danger"
-          :class="{ active: activeStatus === 'OUT_OF_STOCK' }"
-          @click="filterByStatus('OUT_OF_STOCK')"
+          :class="{ active: activeStatuses.includes('OUT_OF_STOCK') }"
+          @click="toggleStatus('OUT_OF_STOCK')"
         >
           <div class="stat-value">{{ formatInt(summary.outOfStockCount) }}</div>
           <div class="stat-label">{{ $t('page.inventoryForecast.outOfStock') }}</div>
         </div>
         <div
           class="stat-card warning"
-          :class="{ active: activeStatus === 'LOW_STOCK' }"
-          @click="filterByStatus('LOW_STOCK')"
+          :class="{ active: activeStatuses.includes('LOW_STOCK') }"
+          @click="toggleStatus('LOW_STOCK')"
         >
           <div class="stat-value">{{ formatInt(summary.lowStockCount) }}</div>
           <div class="stat-label">{{ $t('page.inventoryForecast.lowStock') }}</div>
         </div>
         <div
           class="stat-card success"
-          :class="{ active: activeStatus === 'NORMAL' }"
-          @click="filterByStatus('NORMAL')"
+          :class="{ active: activeStatuses.includes('NORMAL') }"
+          @click="toggleStatus('NORMAL')"
         >
           <div class="stat-value">{{ formatInt(summary.normalCount) }}</div>
           <div class="stat-label">{{ $t('page.inventoryForecast.normalSellable') }}</div>
         </div>
-        <div class="stat-card plain">
-          <div class="stat-value">{{ formatInt(summary.totalStock) }}</div>
-          <div class="stat-label">{{ $t('page.inventoryForecast.totalStock') }}</div>
-        </div>
         <div
           class="stat-card ignored"
-          :class="{ active: activeStatus === 'IGNORED' }"
-          @click="filterByStatus('IGNORED')"
+          :class="{ active: activeStatuses.includes('IGNORED') }"
+          @click="toggleStatus('IGNORED')"
         >
           <div class="stat-value">{{ formatInt(summary.ignoredCount) }}</div>
           <div class="stat-label">{{ $t('page.inventoryForecast.ignoredStatus') }}</div>
@@ -322,8 +296,14 @@
               <ElButton :disabled="!selectedRows.length" @click="batchUnreplenishable">
                 {{ $t('page.inventoryForecast.batchUnreplenishable') }}
               </ElButton>
-              <ElButton v-if="inTransitEntryVisible" plain @click="openInTransit">
-                {{ $t('page.inventoryForecast.wpsEntry') }}
+              <ElButton
+                v-if="canCreateReplenish"
+                type="success"
+                plain
+                :disabled="!selectedRows.length"
+                @click="openCreateReplenish"
+              >
+                {{ $t('page.inventoryForecast.createReplenish') }}
               </ElButton>
               <ElButton type="primary" plain :loading="exporting" @click="exportDetail">
                 {{ $t('page.inventoryForecast.exportDetail') }}
@@ -346,19 +326,19 @@
           @selection-change="onSelectionChange"
           @cell-click="onCellClick"
         >
-          <ElTableColumn type="selection" width="44" />
+          <ElTableColumn type="selection" width="44" fixed="left" />
           <ElTableColumn
             :label="$t('page.inventoryForecast.imageColumn')"
             min-width="58"
             align="center"
             class-name="image-col"
+            fixed="left"
           >
             <template #default="{ row }">
-              <ElImage
+              <CompressedImage
                 v-if="row.imageUrl"
-                :src="thumbOf(row)"
+                :src="row.imageUrl"
                 :preview-src-list="[resolveAssetUrl(row.imageUrl)]"
-                preview-teleported
                 fit="cover"
                 class="msn-thumb"
               />
@@ -372,6 +352,7 @@
             :label="$t('page.inventoryForecast.msn')"
             min-width="116"
             sortable="custom"
+            fixed="left"
           >
             <template #default="{ row }">
               <span class="msn-code">{{ row.msn }}</span>
@@ -409,6 +390,18 @@
             min-width="90"
             show-overflow-tooltip
           />
+          <ElTableColumn
+            prop="costPrice"
+            :label="$t('page.inventoryForecast.costPrice')"
+            min-width="96"
+            align="right"
+            sortable="custom"
+          >
+            <template #default="{ row }">
+              <span v-if="row.costPrice != null">¥{{ fmtMoney(row.costPrice) }}</span>
+              <span v-else class="muted-dash">—</span>
+            </template>
+          </ElTableColumn>
           <ElTableColumn :label="$t('page.inventoryForecast.tags')" min-width="190">
             <template #default="{ row }">
               <div v-if="rowTagView(row).shown.length" class="lock-tags">
@@ -423,7 +416,7 @@
                     size="small"
                     :type="item.type"
                     :effect="item.effect"
-                    :class="item.bw ? 'tag-bw' : ''"
+                    :class="item.bw ? 'tag-bw' : item.black ? 'tag-black' : ''"
                   >
                     {{ item.label }}
                   </ElTag>
@@ -513,7 +506,12 @@
             sortable="custom"
           >
             <template #default="{ row }">
-              <ElPopover placement="top" :width="220" trigger="hover" popper-class="mini-table-popper">
+              <ElPopover
+                placement="top"
+                :width="220"
+                trigger="hover"
+                popper-class="mini-table-popper"
+              >
                 <template #reference>
                   <strong class="stock-total">{{ row.totalStock }}</strong>
                 </template>
@@ -550,15 +548,8 @@
             sortable="custom"
           >
             <template #default="{ row }">
-              <span
-                class="transit-cell"
-                :class="{ 'is-editable': canEditInTransit }"
-                :title="canEditInTransit ? $t('page.inventoryForecast.msnTransitHint') : undefined"
-                @click.stop="openInTransitEdit(row)"
-              >
-                <strong v-if="row.inTransitQty">{{ row.inTransitQty }}</strong>
-                <span v-else class="muted-dash">—</span>
-              </span>
+              <strong v-if="row.inTransitQty">{{ row.inTransitQty }}</strong>
+              <span v-else class="muted-dash">—</span>
             </template>
           </ElTableColumn>
           <ElTableColumn
@@ -710,7 +701,31 @@
               </ElPopover>
             </template>
           </ElTableColumn>
-          <ElTableColumn :label="$t('page.inventoryForecast.barcode')" min-width="58" align="center">
+          <ElTableColumn
+            prop="sellableDaysAfterReplenish"
+            :label="$t('page.inventoryForecast.sellableDaysAfterReplenish')"
+            min-width="110"
+            align="right"
+            sortable="custom"
+          >
+            <template #header>
+              <ElTooltip
+                :content="$t('page.inventoryForecast.sellableDaysAfterReplenishHint')"
+                placement="top"
+                effect="dark"
+              >
+                <span>{{ $t('page.inventoryForecast.sellableDaysAfterReplenish') }}</span>
+              </ElTooltip>
+            </template>
+            <template #default="{ row }">
+              <span class="days-value is-after">{{ fmt(row.sellableDaysAfterReplenish) }}</span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn
+            :label="$t('page.inventoryForecast.barcode')"
+            min-width="58"
+            align="center"
+          >
             <template #default="{ row }">
               {{ row.barcodeCount }}
               <span v-if="row.outOfStockBarcodeCount" class="out-count">
@@ -733,11 +748,7 @@
               <span v-else>-</span>
             </template>
           </ElTableColumn>
-          <ElTableColumn
-            :label="$t('page.inventoryForecast.status')"
-            min-width="76"
-            fixed="right"
-          >
+          <ElTableColumn :label="$t('page.inventoryForecast.status')" min-width="90" fixed="right">
             <template #default="{ row }">
               <ElTag v-if="row.ignored" type="info" size="small">
                 {{ $t('page.inventoryForecast.ignoredStatus') }}
@@ -879,7 +890,11 @@
           </ElTableColumn>
         </ElTable>
         <div v-else v-loading="detailLoading" class="barcode-empty">
-          {{ detailLoading ? $t('page.inventoryForecast.loadingBarcode') : $t('page.inventoryForecast.noStockRecord') }}
+          {{
+            detailLoading
+              ? $t('page.inventoryForecast.loadingBarcode')
+              : $t('page.inventoryForecast.noStockRecord')
+          }}
         </div>
         <template #footer>
           <ElButton @click="detailVisible = false">
@@ -900,6 +915,15 @@
         @size-change="onSizeChange"
       />
     </ElCard>
+
+    <!-- 批量创建补货单：勾选货号 → 逐款逐条码填写数量 -->
+    <ReplenishCreateDialog
+      v-model:visible="replenishState.visible"
+      :preset-msns="replenishState.msns"
+      :preset-warehouses="replenishState.warehouses"
+      :preset-window-days="searchForm.windowDays"
+      @created="onReplenishCreated"
+    />
   </div>
 </template>
 
@@ -922,17 +946,17 @@
     ElTooltip,
     ElPopover,
     ElPagination,
-    ElImage,
+    ElDialog,
     ElMessage,
     ElMessageBox
   } from 'element-plus'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import { CircleClose } from '@element-plus/icons-vue'
   import {
     pageStockoutForecast,
     getStockoutBarcodes,
     getStockoutFilterOptions,
     getStockoutWarehouses,
-    getInTransitArrivals,
     setStockoutIgnored,
     setStockoutRemark,
     updateStockoutReplenish,
@@ -947,20 +971,20 @@
     type WarehouseOption
   } from '@/api/stockout-forecast'
   import { SUPPLIER_UNSET, type ProductSupplierOption } from '@/api/product'
-  import { getWpsStatus, type WpsStatus } from '@/api/wps'
   import { useUserStore } from '@/store/modules/user'
   import { useI18n } from 'vue-i18n'
+  import { useRouter } from 'vue-router'
+  import ReplenishCreateDialog from '../replenish-order/create-dialog.vue'
   import { resolveAssetUrl } from '@/utils/asset'
-  import { compressImage } from '@/utils/image-compress'
 
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
   import BatchSearchInput from '@/components/business/batch-search-input.vue'
   import SupplierPickerDialog from '@/components/business/supplier-picker-dialog.vue'
-  import InTransitDialog from './components/in-transit-dialog.vue'
-  import InTransitMsnDialog from './components/in-transit-msn-dialog.vue'
   defineOptions({ name: 'InventoryStockoutForecast' })
 
   const { t, locale } = useI18n()
+  const router = useRouter()
+  const userStore = useUserStore()
 
   const WINDOW_OPTIONS = [7, 14, 30]
   /** 标签列最多展示 4 个，与商品列表一致 */
@@ -1001,7 +1025,7 @@
     msn: string[]
     name: string
     category: string[]
-    status?: StockoutStatusFilter | ''
+    status: StockoutStatusFilter[]
     warehouse: string
     remark: string
     supplier: string[]
@@ -1009,22 +1033,20 @@
     salesTier: string[]
     clearance?: boolean
     tags: string[]
-    arrival: string[]
   }>({
     windowDays: 7,
     osn: [],
     msn: [],
     name: '',
     category: [],
-    status: '',
+    status: [],
     warehouse: DEFAULT_WAREHOUSE,
     remark: '',
     supplier: [],
     supplierCode: [],
     salesTier: [],
     clearance: undefined,
-    tags: [],
-    arrival: []
+    tags: []
   })
 
   const selectedRows = ref<StockoutMsnRow[]>([])
@@ -1044,85 +1066,7 @@
     return `${t('page.inventoryForecast.barcodeDetail')} · ${row.msn}${name}`
   })
 
-  const activeStatus = computed(() => searchForm.value.status || '')
-
-  // ====================== 补货在途（金山文档） ======================
-
-  const route = useRoute()
-  const router = useRouter()
-  const userStore = useUserStore()
-  const wpsStatus = ref<WpsStatus | null>(null)
-  const inTransitVisible = ref(false)
-  const transitEditVisible = ref(false)
-  const transitEditRow = ref<StockoutMsnRow | null>(null)
-  const arrivalOptions = ref<{ date: string; qty: number; barcodeCount: number }[]>([])
-
-  /** 未配置 AppID/AppSecret 时不展示补货在途入口 */
-  const inTransitEntryVisible = computed(() => {
-    if (!wpsStatus.value?.configured) return false
-    const permissions = userStore.info.permissions || []
-    return [
-      'inventory:stockout-forecast:wps-auth',
-      'inventory:stockout-forecast:wps-doc',
-      'inventory:stockout-forecast:wps-import'
-    ].some((code) => permissions.includes(code))
-  })
-
-  const loadArrivalOptions = async () => {
-    try {
-      arrivalOptions.value = (await getInTransitArrivals()) || []
-    } catch {
-      arrivalOptions.value = []
-    }
-  }
-
-  const loadWpsStatus = async () => {
-    try {
-      const status = await getWpsStatus()
-      wpsStatus.value = status?.configured ? status : null
-    } catch {
-      wpsStatus.value = null
-    }
-    // 手工维护也会产生在途数据，回货时间筛选项与文档配置无关
-    await loadArrivalOptions()
-  }
-
-  const openInTransit = () => {
-    inTransitVisible.value = true
-  }
-
-  /** 在途列点击编辑：人工在途走数据库维护，只需导入（写）权限 */
-  const canEditInTransit = computed(() =>
-    (userStore.info.permissions || []).includes('inventory:stockout-forecast:wps-import')
-  )
-
-  const openInTransitEdit = (row: StockoutMsnRow) => {
-    if (!canEditInTransit.value) return
-    transitEditRow.value = row
-    transitEditVisible.value = true
-  }
-
-  const onInTransitUpdated = async () => {
-    await loadWpsStatus()
-    loadList()
-  }
-
-  /** 金山文档授权回调：?wps=ok 或 ?wps=error&reason= */
-  const handleWpsCallback = () => {
-    const flag = route.query.wps
-    if (!flag) return
-    if (flag === 'ok') {
-      ElMessage.success(t('page.inventoryForecast.wpsAuthOk'))
-    } else if (flag === 'error') {
-      ElMessage.error(
-        t('page.inventoryForecast.wpsAuthError', { reason: String(route.query.reason || '') })
-      )
-    }
-    const query = { ...route.query }
-    delete query.wps
-    delete query.reason
-    router.replace({ query })
-  }
+  const activeStatuses = computed(() => searchForm.value.status)
 
   const formatInt = (v?: number | null) =>
     Number.isFinite(Number(v)) ? Number(v).toLocaleString('zh-CN') : '0'
@@ -1134,29 +1078,10 @@
       .replace(/(\.\d*?)0+$/, '$1')
       .replace(/\.$/, '')
   }
-
-  /** 列表缩略图：前端 canvas 重采样到 40×52（按屏幕像素比放大），避免原图直接缩小产生锯齿 */
-  const thumbSrc = reactive<Record<string, string>>({})
-  const thumbLoading = new Set<string>()
-  const thumbOf = (row: StockoutMsnRow) => {
-    if (!row.imageUrl) return ''
-    const url = resolveAssetUrl(row.imageUrl)
-    const cached = thumbSrc[url]
-    if (cached) return cached
-    if (!thumbLoading.has(url)) {
-      thumbLoading.add(url)
-      compressImage(url, 40, 52)
-        .then((data) => {
-          thumbSrc[url] = data || url
-        })
-        .catch(() => {
-          thumbSrc[url] = url
-        })
-        .finally(() => thumbLoading.delete(url))
-    }
-    // 压缩完成前先显示原图，避免列表出现空白格
-    return url
-  }
+  const fmtMoney = (v?: number | null) =>
+    Number.isFinite(Number(v))
+      ? Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : '-'
 
   const statusLabel = (status: StockoutStatus) => {
     if (status === 'OUT_OF_STOCK') return t('page.inventoryForecast.outOfStock')
@@ -1192,6 +1117,8 @@
     tip?: string
     /** 黑白朴素样式：白底、深色字、灰边 */
     bw?: boolean
+    /** 黑底白字（清仓标签） */
+    black?: boolean
   }
 
   /** 销售分层文案与配色沿用商品列表，保证两处展示一致 */
@@ -1226,8 +1153,7 @@
       items.push({
         key: 'clearance',
         label: `${t('page.productList.clearanceTag')}${row.clearancePlanName}`,
-        type: 'danger',
-        effect: 'dark',
+        black: true,
         tip: t('page.productList.clearanceTagTip', { name: row.clearancePlanName })
       })
     }
@@ -1339,17 +1265,16 @@
   const loadWarehouses = async () => {
     try {
       const list = await getStockoutWarehouses()
-      // 合并项已下线，即便后端仍返回也让其不出现
-      const mine = (list ?? []).filter((o) => o.code !== 'ALL')
-      if (mine.length) {
-        warehouseOptions.value = mine
-        if (!mine.some((o) => o.code === searchForm.value.warehouse)) {
-          searchForm.value.warehouse = mine[0].code
-          loadList()
-        }
+      if (!list?.length) return
+      warehouseOptions.value = list
+      const current = searchForm.value.warehouse
+      if (!list.some((o) => o.code === current)) {
+        const preferred = list.find((o) => o.code === DEFAULT_WAREHOUSE) ?? list[0]
+        searchForm.value.warehouse = preferred?.code ?? list[0].code
+        loadList()
       }
     } catch {
-      // 拦截器已提示，保留默认主仓
+      // 拦截器已提示，保留默认分仓
     }
   }
 
@@ -1366,7 +1291,7 @@
         category: searchForm.value.category.length
           ? searchForm.value.category.join(',')
           : undefined,
-        status: searchForm.value.status || undefined,
+        status: searchForm.value.status.length ? searchForm.value.status : undefined,
         sortBy: sortBy.value,
         sortOrder: sortOrder.value,
         warehouse: searchForm.value.warehouse || DEFAULT_WAREHOUSE,
@@ -1377,8 +1302,7 @@
           : undefined,
         salesTier: searchForm.value.salesTier.length ? searchForm.value.salesTier : undefined,
         clearance: searchForm.value.clearance,
-        tags: searchForm.value.tags.length ? searchForm.value.tags : undefined,
-        arrival: searchForm.value.arrival.length ? searchForm.value.arrival : undefined
+        tags: searchForm.value.tags.length ? searchForm.value.tags : undefined
       }
       // 首屏偶发空响应（app 初始化阶段 token/签名未就绪），补一次重试，避免误显示“暂无有效订单”
       let page = await pageStockoutForecast(params).catch(() => null)
@@ -1409,15 +1333,14 @@
       msn: [],
       name: '',
       category: [],
-      status: '',
+      status: [],
       warehouse: DEFAULT_WAREHOUSE,
       remark: '',
       supplier: [],
       supplierCode: [],
       salesTier: [],
       clearance: undefined,
-      tags: [],
-      arrival: []
+      tags: []
     }
     sortBy.value = 'sellableDays'
     sortOrder.value = 'asc'
@@ -1426,8 +1349,17 @@
     loadList()
   }
 
-  const filterByStatus = (status: StockoutStatusFilter | '') => {
-    searchForm.value.status = status
+  const toggleStatus = (status: StockoutStatusFilter) => {
+    const list = searchForm.value.status
+    const idx = list.indexOf(status)
+    if (idx >= 0) list.splice(idx, 1)
+    else list.push(status)
+    onSearch()
+  }
+
+  const clearStatus = () => {
+    if (!searchForm.value.status.length) return
+    searchForm.value.status = []
     onSearch()
   }
 
@@ -1488,9 +1420,7 @@
       row.remarkExpireAt = next ? `${expire}T23:59:59` : null
       cancelRemark()
       ElMessage.success(
-        next
-          ? t('page.inventoryForecast.remarkSaved')
-          : t('page.inventoryForecast.remarkCleared')
+        next ? t('page.inventoryForecast.remarkSaved') : t('page.inventoryForecast.remarkCleared')
       )
       // 备注筛选生效时，改完备注需要重排列表
       if (searchForm.value.remark.trim()) loadList()
@@ -1533,9 +1463,7 @@
     leadDraft.value = row.leadTimeDays ?? 10
     bindLeadOutside()
     await nextTick()
-    document
-      .querySelector<HTMLInputElement>('.lead-edit-host.is-editing input')
-      ?.focus()
+    document.querySelector<HTMLInputElement>('.lead-edit-host.is-editing input')?.focus()
   }
 
   const cancelLeadTime = () => {
@@ -1638,6 +1566,38 @@
     selectedRows.value = rows
   }
 
+  // ====================== 批量创建补货单 ======================
+
+  const canCreateReplenish = computed(() =>
+    (userStore.info.permissions || []).includes('inventory:replenish:create')
+  )
+
+  const replenishState = reactive({
+    visible: false,
+    msns: [] as string[],
+    warehouses: [] as string[]
+  })
+
+  /** 勾选货号 → 打开建单弹窗：勾选款式直接生成条码明细，补货数量默认填建议数量 */
+  const openCreateReplenish = () => {
+    const msns = [...new Set(selectedRows.value.map((row) => row.msn).filter(Boolean))]
+    if (!msns.length) {
+      ElMessage.warning(t('page.inventoryForecast.createReplenishEmpty'))
+      return
+    }
+    replenishState.msns = msns
+    // 勾选行可能分属主仓 / 主仓（线下款），建单弹窗按这些分仓取条码明细
+    replenishState.warehouses = [
+      ...new Set(selectedRows.value.map((row) => row.warehouse).filter((w): w is string => !!w))
+    ]
+    replenishState.visible = true
+  }
+
+  const onReplenishCreated = (id: number) => {
+    selectedRows.value = []
+    if (id) router.push(`/inventory/replenish-order/${id}`)
+  }
+
   const ignoreSelected = async (ignored: boolean) => {
     const osns = [...new Set(selectedRows.value.map((row) => row.osn).filter(Boolean))]
     if (!osns.length) {
@@ -1705,8 +1665,7 @@
       detailView.value = await getStockoutBarcodes({
         msn: row.msn,
         windowDays: searchForm.value.windowDays,
-        warehouse: searchForm.value.warehouse || DEFAULT_WAREHOUSE,
-        arrival: searchForm.value.arrival.length ? searchForm.value.arrival : undefined
+        warehouse: searchForm.value.warehouse || DEFAULT_WAREHOUSE
       })
     } catch {
       // 拦截器已提示
@@ -1739,8 +1698,7 @@
           : undefined,
         salesTier: searchForm.value.salesTier.length ? searchForm.value.salesTier : undefined,
         clearance: searchForm.value.clearance,
-        tags: searchForm.value.tags.length ? searchForm.value.tags : undefined,
-        arrival: searchForm.value.arrival.length ? searchForm.value.arrival : undefined
+        tags: searchForm.value.tags.length ? searchForm.value.tags : undefined
       })
       const d = new Date()
       const p = (n: number) => String(n).padStart(2, '0')
@@ -1763,10 +1721,8 @@
   }
 
   onMounted(() => {
-    handleWpsCallback()
     loadWarehouses()
     loadFilterOptions()
-    loadWpsStatus()
     loadList()
   })
 </script>
@@ -1820,6 +1776,12 @@
       gap: 12px;
       margin-bottom: 10px;
       overflow-x: auto;
+    }
+
+    .summary-divider {
+      align-self: stretch;
+      height: auto;
+      margin: 4px 0;
     }
 
     .stat-card {
@@ -2033,6 +1995,17 @@
         border-color: var(--el-border-color);
       }
 
+      /* 黑底白字标签（清仓） */
+      :deep(.el-tag.tag-black) {
+        --el-tag-bg-color: #000;
+        --el-tag-border-color: #000;
+        --el-tag-text-color: #fff;
+
+        color: #fff;
+        background-color: #000;
+        border-color: #000;
+      }
+
       .tag-more {
         cursor: default;
       }
@@ -2083,7 +2056,8 @@
       }
     }
 
-    .days-value {      font-weight: 600;
+    .days-value {
+      font-weight: 600;
 
       &.danger {
         color: var(--el-color-danger);

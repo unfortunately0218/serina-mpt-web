@@ -1,5 +1,6 @@
-import request, { preflightRefreshToken } from '@/utils/http'
+import request from '@/utils/http'
 import { awaitImportResult } from '@/utils/import-task'
+import { uploadFileToStorage } from '@/utils/chunkUpload'
 
 /**
  * 线下业务对账（/api/offline-recon）
@@ -194,17 +195,22 @@ export async function importRecon(payload: {
   vipFile?: File | null
   manualFile?: File | null
 }) {
-  const form = new FormData()
-  form.append('period', payload.period)
-  form.append('rawFile', payload.rawFile, payload.rawFile.name)
-  form.append('tmallFile', payload.tmallFile, payload.tmallFile.name)
-  if (payload.vipFile) form.append('vipFile', payload.vipFile, payload.vipFile.name)
-  if (payload.manualFile) form.append('manualFile', payload.manualFile, payload.manualFile.name)
-  await preflightRefreshToken()
-  // 提交异步任务：4 张月表落存储后入队，解析在 MQ worker 里完成，前端轮询任务状态
+  // 4 张月表先直传对象存储（云端为预签名直传），再按 key 提交异步任务
+  const [rawKey, tmallKey, vipKey, manualKey] = await Promise.all([
+    uploadFileToStorage(payload.rawFile, { bizType: 'import/offline-recon-raw' }),
+    uploadFileToStorage(payload.tmallFile, { bizType: 'import/offline-recon-tmall' }),
+    payload.vipFile
+      ? uploadFileToStorage(payload.vipFile, { bizType: 'import/offline-recon-vip' })
+      : Promise.resolve(''),
+    payload.manualFile
+      ? uploadFileToStorage(payload.manualFile, { bizType: 'import/offline-recon-manual' })
+      : Promise.resolve('')
+  ])
+  const params = new URLSearchParams({ period: payload.period, rawKey, tmallKey })
+  if (vipKey) params.set('vipKey', vipKey)
+  if (manualKey) params.set('manualKey', manualKey)
   const taskId = await request.post<number>({
-    url: '/api/offline-recon/import',
-    data: form,
+    url: `/api/offline-recon/import/key?${params.toString()}`,
     timeout: 120000
   })
   return awaitImportResult<ReconBatch>(taskId, { timeoutMs: 30 * 60 * 1000 })

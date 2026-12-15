@@ -296,11 +296,10 @@
           >
             <template #default="{ row }">
               <div class="style-cell">
-                <ElImage
+                <CompressedImage
                   v-if="row.imageUrl"
                   :src="row.imageUrl"
                   :preview-src-list="[row.imageUrl]"
-                  preview-teleported
                   fit="cover"
                   class="style-thumb"
                 />
@@ -754,13 +753,13 @@
     ElOption,
     ElTable,
     ElTableColumn,
-    ElImage,
     ElPagination,
     ElDialog,
     ElDrawer,
     ElMessage,
     ElMessageBox
   } from 'element-plus'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import { Download } from '@element-plus/icons-vue'
   import { useI18n } from 'vue-i18n'
   import {

@@ -180,6 +180,42 @@ export interface CompassCategoryTrendResponse {
   points: CompassCategoryTrendPoint[]
 }
 
+export interface CompassSupplierTrendResponse {
+  supplierName: string
+  startDate: string | null
+  endDate: string | null
+  totalAmount: number
+  totalQty: number
+  points: CompassCategoryTrendPoint[]
+}
+
+/** 供应商 / 分类下的货号销售排名行 */
+export interface CompassTopMsnRow {
+  msn: string
+  osn: string | null
+  productName: string | null
+  imageUrl: string | null
+  categoryName: string | null
+  salesQty: number
+  salesAmount: number
+  avgPrice: number
+  /** 占该供应商 / 分类销售额的比例，百分比 */
+  salesAmountShare: number
+  exposureUv: number
+  detailUv: number
+  customerCount: number
+}
+
+export interface CompassTopMsnResponse {
+  /** 供应商名或分类名 */
+  name: string
+  startDate: string | null
+  endDate: string | null
+  totalAmount: number
+  totalQty: number
+  rows: CompassTopMsnRow[]
+}
+
 export interface CompassNewProductSummary {
   newMsns: number
   activeMsns: number
@@ -722,14 +758,54 @@ export function fetchCompassUnsetSupplierMsns(params: AnalysisRangeParams) {
   })
 }
 
-export function fetchCompassCategoryTrend(
-  params: AnalysisRangeParams & { categoryName: string }
-) {
+export function fetchCompassCategoryTrend(params: AnalysisRangeParams & { categoryName: string }) {
   return request.get<CompassCategoryTrendResponse>({
     url: '/api/compass/analysis/categories/trend',
     params: {
       ...analysisParams(params),
       categoryName: params.categoryName
+    },
+    showErrorMessage: false
+  })
+}
+
+/** 供应商销售变化曲线 */
+export function fetchCompassSupplierTrend(params: AnalysisRangeParams & { supplierName: string }) {
+  return request.get<CompassSupplierTrendResponse>({
+    url: '/api/compass/analysis/suppliers/trend',
+    params: {
+      ...analysisParams(params),
+      supplierName: params.supplierName
+    },
+    showErrorMessage: false
+  })
+}
+
+/** 供应商下的货号销售排名 TOP */
+export function fetchCompassSupplierTopMsns(
+  params: AnalysisRangeParams & { supplierName: string; limit?: number }
+) {
+  return request.get<CompassTopMsnResponse>({
+    url: '/api/compass/analysis/suppliers/top-msns',
+    params: {
+      ...analysisParams(params),
+      supplierName: params.supplierName,
+      limit: params.limit
+    },
+    showErrorMessage: false
+  })
+}
+
+/** 三级分类下的货号销售排名 TOP */
+export function fetchCompassCategoryTopMsns(
+  params: AnalysisRangeParams & { categoryName: string; limit?: number }
+) {
+  return request.get<CompassTopMsnResponse>({
+    url: '/api/compass/analysis/categories/top-msns',
+    params: {
+      ...analysisParams(params),
+      categoryName: params.categoryName,
+      limit: params.limit
     },
     showErrorMessage: false
   })
@@ -799,6 +875,104 @@ export function fetchCompassOsnCompare(params: CompassOsnCompareParams) {
   return request.post<CompassOsnCompareResponse>({
     url: '/api/compass/analysis/osn-compare',
     data: params,
+    showErrorMessage: false
+  })
+}
+
+// ==================== 价格变化分析 ====================
+
+/** 价格变化分析：货号区间内成交均价变化（首日 → 末日）与跌破底价判断 */
+export interface CompassPriceChangeItem {
+  msn: string
+  osn?: string | null
+  productName?: string | null
+  imageUrl?: string | null
+  categoryName?: string | null
+  warehouse?: string | null
+  salesDays: number
+  salesQty: number
+  salesAmount: number
+  firstDate?: string | null
+  firstPrice?: number | null
+  lastDate?: string | null
+  lastPrice?: number | null
+  minPrice?: number | null
+  maxPrice?: number | null
+  changeAmount?: number | null
+  /** 变化率（百分比） */
+  changeRate?: number | null
+  /** 期间价格变动次数 */
+  changeCount: number
+  floorPrice?: number | null
+  dailyPrice?: number | null
+  /** 当前成交均价低于唯品会底价 */
+  belowFloor: boolean
+}
+
+export interface CompassPriceChangeSummary {
+  upCount: number
+  downCount: number
+  flatCount: number
+  belowFloorCount: number
+  avgChangeRate?: number | null
+}
+
+export interface CompassPriceChangePage {
+  current: number
+  size: number
+  total: number
+  records: CompassPriceChangeItem[]
+  summary: CompassPriceChangeSummary
+  categories: string[]
+  statStart?: string | null
+  statEnd?: string | null
+}
+
+export interface CompassPriceChangeTrendPoint {
+  date: string
+  avgPrice: number
+  salesQty: number
+  salesAmount: number
+}
+
+export interface CompassPriceChangeTrend {
+  msn: string
+  points: CompassPriceChangeTrendPoint[]
+}
+
+export interface CompassPriceChangeParams extends AnalysisRangeParams {
+  categories?: string[]
+  keyword?: string
+  /** up 涨价 / down 降价 / flat 未变 */
+  direction?: 'up' | 'down' | 'flat'
+  sortBy?: string
+  sortOrder?: string
+  pageNum: number
+  pageSize: number
+}
+
+export function fetchCompassPriceChange(params: CompassPriceChangeParams) {
+  return request.get<CompassPriceChangePage>({
+    url: '/api/compass/analysis/price-change',
+    params: analysisParams(params),
+    showErrorMessage: false
+  })
+}
+
+export function fetchCompassPriceChangeTrend(params: {
+  msn: string
+  startDate?: string
+  endDate?: string
+  warehouses?: string[]
+}) {
+  return request.get<CompassPriceChangeTrend>({
+    url: '/api/compass/analysis/price-change/trend',
+    params: {
+      msn: params.msn,
+      startDate: params.startDate,
+      endDate: params.endDate,
+      warehouses: params.warehouses?.length ? params.warehouses.join(',') : undefined
+    },
     showErrorMessage: false
   })
 }

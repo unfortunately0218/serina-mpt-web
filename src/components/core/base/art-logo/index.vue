@@ -1,10 +1,11 @@
 <!-- 系统logo -->
 <template>
   <div class="flex-cc">
+    <!-- logo 常为透明 PNG，必须原样渲染，任何压缩都会填充白底 -->
     <img
       v-if="customLogoSrc"
       :style="logoStyle"
-      :src="customLogoSrc"
+      :src="siteStore.logoUrl"
       alt="logo"
       class="w-full h-full"
     />

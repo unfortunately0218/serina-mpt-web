@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import { uploadFileToStorage } from '@/utils/chunkUpload'
 
 /**
  * 个人中心：头像上传 / 手机邮箱安全换绑
@@ -52,15 +53,15 @@ export function updateMenuVisibility(hiddenPaths: string[]) {
 }
 
 /**
- * 上传头像（multipart，字段 file）
+ * 上传头像：直传对象存储后按 key 绑定
  */
 export function uploadAvatar(file: Blob) {
-  const form = new FormData()
-  form.append('file', file, 'avatar.jpg')
-  return request.post<AvatarUploadResult>({
-    url: '/api/profile/avatar',
-    data: form
-  })
+  const fileName = (file as File).name || 'avatar.jpg'
+  return uploadFileToStorage(file, { fileName, bizType: 'user-avatar' }).then((key) =>
+    request.post<AvatarUploadResult>({
+      url: `/api/profile/avatar/key?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName)}`
+    })
+  )
 }
 
 /**

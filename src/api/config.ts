@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import { uploadFileToStorage } from '@/utils/chunkUpload'
 
 /**
  * 系统配置管理接口（sys_config 全量 key）
@@ -31,12 +32,11 @@ export function batchUpdateConfig(items: Api.SystemManage.SystemConfigUpdateBody
   })
 }
 
-/** 上传网站 Logo（multipart，字段 file），成功后同步写入 site.logo */
+/** 上传网站 Logo：直传对象存储后按 key 绑定到 site.logo */
 export function uploadSiteLogo(file: Blob, fileName = 'site-logo.png') {
-  const form = new FormData()
-  form.append('file', file, fileName)
-  return request.post<{ key: string; url: string }>({
-    url: '/api/admin/config/site-logo',
-    data: form
-  })
+  return uploadFileToStorage(file, { fileName, bizType: 'site-logo' }).then((key) =>
+    request.post<{ key: string; url: string }>({
+      url: `/api/admin/config/site-logo/key?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName)}`
+    })
+  )
 }

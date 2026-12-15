@@ -62,13 +62,13 @@
             <div v-if="selectedList.length" class="style-tags">
               <ElTag
                 v-for="item in visibleSelected"
-                :key="item.osn"
+                :key="optionKey(item)"
                 closable
                 size="small"
-                :title="`${item.styleName}（${item.osn}）`"
-                @close="removeStyle(item.osn)"
+                :title="`${item.styleName}（${item.osn} / ${item.color || '-'}）`"
+                @close="removeStyle(optionKey(item))"
               >
-                {{ item.osn }}
+                {{ item.color ? `${item.color} · ${item.msn || item.osn}` : (item.msn || item.osn) }}
               </ElTag>
               <ElTag v-if="selectedList.length > MAX_VISIBLE_SELECTED" type="info" size="small">
                 +{{ selectedList.length - MAX_VISIBLE_SELECTED }}
@@ -198,13 +198,15 @@
     pickerVisible.value = true
   }
 
+  const optionKey = (style: ClearanceStyleOption) => style.msn || style.osn
+
   const onPickerConfirm = (styles: ClearanceStyleOption[]) => {
-    selectedMap.value = new Map(styles.map((style) => [style.osn, style]))
+    selectedMap.value = new Map(styles.map((style) => [optionKey(style), style]))
   }
 
-  const removeStyle = (osn: string) => {
+  const removeStyle = (key: string) => {
     const map = new Map(selectedMap.value)
-    map.delete(osn)
+    map.delete(key)
     selectedMap.value = map
   }
 
@@ -233,18 +235,19 @@
       form.approverUsernames = detail.plan.approvers.map((item) => item.username)
       mergeApproverOptions(detail.plan.approvers)
       selectedMap.value = new Map(
-        detail.styles.map((style) => [
-          style.osn,
-          {
+        detail.styles.map((style) => {
+          const option: ClearanceStyleOption = {
             osn: style.osn,
             styleName: style.styleName,
             msn: style.msn,
+            color: style.color,
             category: style.category,
             selectable: true,
             reservedPlatforms: [],
             disabledReason: ''
           }
-        ])
+          return [optionKey(option), option]
+        })
       )
     } catch {
       visible.value = false
@@ -267,11 +270,15 @@
       ElMessage.warning(t('page.productClearance.stylesRequired'))
       return
     }
+    const allHaveMsn = selectedList.value.every((style) => !!style.msn)
     const body = {
       name,
       remark: form.remark.trim(),
       approverUsernames: form.approverUsernames,
-      osns: selectedList.value.map((style) => style.osn)
+      msns: allHaveMsn
+        ? selectedList.value.map((style) => style.msn as string)
+        : [],
+      osns: allHaveMsn ? [] : selectedList.value.map((style) => style.osn)
     }
     saving.value = true
     try {

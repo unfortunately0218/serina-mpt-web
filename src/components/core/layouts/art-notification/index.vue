@@ -2,23 +2,26 @@
 <template>
   <div
     class="art-notification-panel art-card-sm !shadow-xl"
-    :style="{
-      transform: show ? 'scaleY(1)' : 'scaleY(0.9)',
-      opacity: show ? 1 : 0
-    }"
-    v-show="visible"
+    :class="{ 'is-inline': inline }"
+    :style="
+      inline
+        ? undefined
+        : {
+            transform: show ? 'scaleY(1)' : 'scaleY(0.9)',
+            opacity: show ? 1 : 0
+          }
+    "
+    v-show="inline || visible"
     @click.stop
   >
     <div class="notice-head">
       <span class="notice-title">
         {{ $t('notice.title') }}
-        <span v-if="unreadCount" class="notice-count">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+        <span v-if="unreadCount" class="notice-count">{{
+          unreadCount > 99 ? '99+' : unreadCount
+        }}</span>
       </span>
-      <span
-        class="notice-read-all"
-        :class="{ disabled: !unreadCount }"
-        @click="handleReadAll"
-      >
+      <span class="notice-read-all" :class="{ disabled: !unreadCount }" @click="handleReadAll">
         {{ $t('notice.readAll') }}
       </span>
     </div>
@@ -57,6 +60,8 @@
 
   const props = defineProps<{
     value: boolean
+    /** 作为 ElPopover 内容时使用：不再自行绝对定位与动画 */
+    inline?: boolean
   }>()
 
   const emit = defineEmits<{
@@ -112,15 +117,19 @@
     if (item.link) router.push(item.link)
   }
 
+  // immediate：面板由父级 v-if 挂载时 value 已经是 true，不会触发普通 watch，
+  // 会导致角标有未读数但列表空白，这里挂载即同步一次
   watch(
     () => props.value,
     (newValue) => {
       showNotice(newValue)
       if (newValue) {
+        visible.value = true
         notificationStore.loadList()
         notificationStore.refreshUnreadCount()
       }
-    }
+    },
+    { immediate: true }
   )
 </script>
 
@@ -146,6 +155,15 @@
       width: 100%;
       height: 80vh;
       border-radius: 0;
+    }
+
+    /* ElPopover 内容：位置与动画交给 popper，面板保留站点默认卡片外观 */
+    &.is-inline {
+      position: static;
+      width: 100%;
+      transition: none;
+      transform: none !important;
+      opacity: 1 !important;
     }
   }
 

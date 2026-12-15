@@ -176,7 +176,7 @@
               <div>
                 <h3>{{ $t('page.compassCategory.compositionTitle') }}</h3>
                 <span>{{ $t('page.compassCategory.compositionSub') }}</span>
-                <span class="click-hint">{{ $t('page.compassCategory.trendHint') }}</span>
+                <span class="click-hint">{{ $t('page.compassCategory.topMsnHint') }}</span>
               </div>
             </div>
             <div ref="pieChartRef" class="sub-chart"></div>
@@ -360,6 +360,13 @@
         <div ref="trendChartRef" class="trend-chart"></div>
       </div>
     </ElDialog>
+
+    <TopMsnDialog
+      v-model="topVisible"
+      :loading="topLoading"
+      :name="topName"
+      :data="topData"
+    />
   </div>
 </template>
 
@@ -373,14 +380,17 @@
   import {
     fetchCompassCategoryAnalysis,
     fetchCompassCategoryTrend,
+    fetchCompassCategoryTopMsns,
     fetchCompassAnalysisWarehouses,
     type AnalysisRangeParams,
     type CompassAnalysisChanges,
     type CompassAnalysisMetrics,
     type CompassCategoryAnalysisResponse,
     type CompassCategoryTrendResponse,
-    type CompassCompareMode
+    type CompassCompareMode,
+    type CompassTopMsnResponse
   } from '@/api/compass-analysis'
+  import TopMsnDialog from './modules/top-msn-dialog.vue'
   import { ElMessage } from 'element-plus'
   import { useQuickDateRange } from '@/hooks/core/useQuickDateRange'
   import { useAnalysisExport } from '@/hooks/core/useAnalysisExport'
@@ -445,6 +455,10 @@
   const trendLoading = ref(false)
   const trendCategory = ref('')
   const trendData = ref<CompassCategoryTrendResponse | null>(null)
+  const topVisible = ref(false)
+  const topLoading = ref(false)
+  const topName = ref('')
+  const topData = ref<CompassTopMsnResponse | null>(null)
   const pageStaleStore = usePageStaleStore()
   const { exporting, exportExcel } = useAnalysisExport()
   const { hasPermission } = usePermission()
@@ -893,7 +907,7 @@
         pie.off('click')
         pie.on('click', (params: any) => {
           if (params?.name && params.name !== t('page.compassCategory.other')) {
-            openTrend(String(params.name))
+            openTopMsns(String(params.name))
           }
         })
       }
@@ -1079,6 +1093,26 @@
       )
     } finally {
       trendLoading.value = false
+    }
+  }
+
+  const openTopMsns = async (name: string) => {
+    if (!name || name === t('page.compassCategory.other')) return
+    topName.value = name
+    topVisible.value = true
+    topLoading.value = true
+    topData.value = null
+    try {
+      topData.value = await fetchCompassCategoryTopMsns({
+        ...params.value,
+        categoryName: name,
+        limit: 50
+      })
+    } catch (error) {
+      topVisible.value = false
+      ElMessage.error((error as Error)?.message || t('page.compassTopMsn.loadFailed'))
+    } finally {
+      topLoading.value = false
     }
   }
 

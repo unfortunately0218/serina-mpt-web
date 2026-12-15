@@ -20,6 +20,11 @@ export interface UploadInitRequest {
   bizType?: string | null
   /** 内容类型 */
   contentType?: string | null
+  /**
+   * 是否允许云端直传（默认 true）；
+   * 直传因跨域/签名不可用时前端回传 false 重新初始化，走服务端分片
+   */
+  direct?: boolean
 }
 
 /** 初始化上传响应 */
@@ -35,6 +40,22 @@ export interface UploadInitResponse {
   totalChunks: number
   /** 已上传分片下标（断点续传） */
   uploadedChunks: number[]
+  /** true 表示云端存储直传：把文件 PUT 到 uploadUrl 后再回传 direct-complete */
+  direct?: boolean
+  uploadUrl?: string | null
+  /** 直传时必须原样携带的请求头（参与签名） */
+  uploadHeaders?: Record<string, string>
+  /** 预签名有效秒数 */
+  expiresIn?: number
+}
+
+/** 直传完成回传请求 */
+export interface DirectUploadCompleteRequest {
+  hash: string
+  fileName: string
+  fileSize: number
+  contentType?: string | null
+  bizType?: string | null
 }
 
 /** 单片上传响应 */
@@ -94,6 +115,15 @@ export function completeUpload(uploadId: string) {
   return request.post<UploadCompleteResponse>({
     url: `/api/storage/upload/complete?uploadId=${encodeURIComponent(uploadId)}`,
     timeout: 300_000
+  })
+}
+
+/** 直传完成回传：服务端校验对象已落地后登记去重记录 */
+export function completeDirectUpload(data: DirectUploadCompleteRequest) {
+  return request.post<UploadCompleteResponse>({
+    url: '/api/storage/upload/direct-complete',
+    data,
+    timeout: 30_000
   })
 }
 

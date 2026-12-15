@@ -106,14 +106,14 @@
     <div v-if="selectedList.length" class="selected-panel">
       <ElTag
         v-for="item in visibleSelected"
-        :key="item.osn"
+        :key="optionKey(item)"
         closable
         size="small"
         class="selected-tag"
-        :title="`${item.styleName}（${item.osn}）`"
-        @close="remove(item.osn)"
+        :title="`${item.styleName}（${item.osn} / ${item.color || '-'}）`"
+        @close="remove(optionKey(item))"
       >
-        {{ item.osn }}
+        {{ item.color ? `${item.color} · ${item.msn || item.osn}` : (item.msn || item.osn) }}
       </ElTag>
       <ElTag v-if="selectedList.length > MAX_VISIBLE_SELECTED" type="info" size="small">
         +{{ selectedList.length - MAX_VISIBLE_SELECTED }}
@@ -140,7 +140,7 @@
           >
             <span>
               <ElCheckbox
-                :model-value="selectedMap.has(row.osn)"
+                :model-value="selectedMap.has(optionKey(row))"
                 :disabled="!row.selectable"
                 @change="toggleRow(row)"
               />
@@ -151,7 +151,7 @@
       <ElTableColumn :label="$t('page.productClearance.pickerStyle')" min-width="280">
         <template #default="{ row }">
           <div class="style-cell">
-            <ElImage
+            <CompressedImage
               v-if="row.thumbUrl || row.imageUrl"
               :src="row.thumbUrl || row.imageUrl"
               fit="cover"
@@ -162,7 +162,11 @@
             </div>
             <div class="style-meta">
               <div class="style-name" :title="row.styleName">{{ row.styleName || '-' }}</div>
-              <div class="style-osn">{{ row.osn }}</div>
+              <div class="style-osn">
+                <span>{{ row.osn }}</span>
+                <ElTag v-if="row.color" size="small" effect="plain">{{ row.color }}</ElTag>
+                <span v-if="row.msn" class="style-msn">{{ row.msn }}</span>
+              </div>
             </div>
           </div>
         </template>
@@ -223,12 +227,12 @@
     ElOption,
     ElTable,
     ElTableColumn,
-    ElImage,
     ElCheckbox,
     ElTag,
     ElPagination,
     ElTooltip
   } from 'element-plus'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import {
     fetchClearanceStyleOptions,
     type ClearanceStyleOption
@@ -295,27 +299,30 @@
       : `${selected.slice(0, 2).join('、')} 等 ${selected.length} 个`
   })
 
+  const optionKey = (row: ClearanceStyleOption) => row.msn || row.osn
+
   const selectedList = computed(() => Array.from(selectedMap.value.values()))
   const visibleSelected = computed(() => selectedList.value.slice(0, MAX_VISIBLE_SELECTED))
   const selectableRows = computed(() => rows.value.filter((row) => row.selectable))
   const pageAllSelected = computed(
     () =>
       selectableRows.value.length > 0 &&
-      selectableRows.value.every((row) => selectedMap.value.has(row.osn))
+      selectableRows.value.every((row) => selectedMap.value.has(optionKey(row)))
   )
   const pageIndeterminate = computed(
     () =>
       !pageAllSelected.value &&
-      selectableRows.value.some((row) => selectedMap.value.has(row.osn))
+      selectableRows.value.some((row) => selectedMap.value.has(optionKey(row)))
   )
 
   const toggleRow = (row: ClearanceStyleOption) => {
     if (!row.selectable) return
     const map = new Map(selectedMap.value)
-    if (map.has(row.osn)) {
-      map.delete(row.osn)
+    const key = optionKey(row)
+    if (map.has(key)) {
+      map.delete(key)
     } else {
-      map.set(row.osn, row)
+      map.set(key, row)
     }
     selectedMap.value = map
   }
@@ -324,18 +331,19 @@
     const checked = Boolean(value)
     const map = new Map(selectedMap.value)
     selectableRows.value.forEach((row) => {
+      const key = optionKey(row)
       if (checked) {
-        map.set(row.osn, row)
+        map.set(key, row)
       } else {
-        map.delete(row.osn)
+        map.delete(key)
       }
     })
     selectedMap.value = map
   }
 
-  const remove = (osn: string) => {
+  const remove = (key: string) => {
     const map = new Map(selectedMap.value)
-    map.delete(osn)
+    map.delete(key)
     selectedMap.value = map
   }
 
@@ -434,7 +442,7 @@
       if (!open) return
       pageNum.value = 1
       resetFilter()
-      selectedMap.value = new Map((props.selected ?? []).map((item) => [item.osn, item]))
+      selectedMap.value = new Map((props.selected ?? []).map((item) => [optionKey(item), item]))
       loadFilterOptions().catch(() => undefined)
       loadRows()
     },
@@ -521,9 +529,17 @@
   }
 
   .style-osn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     margin-top: 2px;
     font-size: 12px;
     color: var(--el-text-color-secondary);
+  }
+
+  .style-msn {
+    font-family: var(--el-font-family-mono, monospace);
+    color: var(--el-text-color-regular);
   }
 
   .lock-state {

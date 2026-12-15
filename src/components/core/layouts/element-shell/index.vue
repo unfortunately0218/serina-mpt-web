@@ -2,6 +2,7 @@
   <div class="shell-layout" :class="{ 'is-collapsed': isCollapsed, 'is-narrow': isNarrow }">
     <aside class="shell-sidebar">
       <div class="shell-brand" @click="goHome">
+        <!-- logo 常为透明 PNG，必须原样渲染，压缩会填白底 -->
         <img v-if="logoSrc" :src="logoSrc" alt="" class="shell-brand__logo" />
         <span v-else class="shell-brand__mark">M</span>
         <span v-show="!isCollapsed" class="shell-brand__title">{{ siteStore.title }}</span>

@@ -1,0 +1,25 @@
+/* 弹窗外壳：最高 80vh，标题与底部按钮固定，仅内容区滚动（非 scoped，命中 ElDialog 内部节点） */
+.aikucun-publish-dialog {
+  display: flex !important;
+  flex-direction: column;
+  max-height: 80vh;
+  margin-bottom: 0;
+  overflow: hidden;
+
+  .el-dialog__header {
+    flex: 0 0 auto;
+  }
+
+  .el-dialog__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 4px 20px 12px;
+    overflow-y: auto;
+  }
+
+  .el-dialog__footer {
+    flex: 0 0 auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--el-border-color-lighter);
+  }
+}

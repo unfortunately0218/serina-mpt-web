@@ -226,7 +226,13 @@
             <div class="style-cell">
               <div class="style-meta">
                 <div class="style-name" :title="row.styleName">{{ row.styleName || '-' }}</div>
-                <div class="style-osn">{{ row.osn }}</div>
+                <div class="style-osn">
+                  {{ row.osn }}
+                  <ElTag v-if="row.color" size="small" effect="plain" class="style-color">
+                    {{ row.color }}
+                  </ElTag>
+                  <span v-if="row.msn" class="style-msn">{{ row.msn }}</span>
+                </div>
               </div>
             </div>
           </template>
@@ -339,6 +345,10 @@
         <div v-else-if="approveState.row" class="approve-style">
           <span class="approve-osn">{{ approveState.row.osn }}</span>
           <span class="approve-name">{{ approveState.row.styleName }}</span>
+          <ElTag v-if="approveState.row.color" size="small" effect="plain">
+            {{ approveState.row.color }}
+          </ElTag>
+          <span v-if="approveState.row.msn" class="approve-msn">{{ approveState.row.msn }}</span>
         </div>
         <ElRadioGroup v-model="approveState.approved" class="approve-radio">
           <ElRadio :value="true">{{ $t('page.productClearance.allowClearance') }}</ElRadio>
@@ -888,9 +898,19 @@
   }
 
   .style-osn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     margin-top: 2px;
     font-size: 12px;
     color: var(--el-text-color-secondary);
+  }
+
+  .style-msn,
+  .approve-msn {
+    font-family: var(--el-font-family-mono, monospace);
+    font-size: 12px;
+    color: var(--el-text-color-regular);
   }
 
   .stock-num {

@@ -44,6 +44,8 @@ export interface ClearanceStyle {
   osn: string
   styleName: string
   msn?: string | null
+  /** 颜色（快照） */
+  color?: string
   category: string
   brandSn: string
   brandName: string
@@ -93,6 +95,8 @@ export interface ClearanceStyleOption {
   osn: string
   styleName: string
   msn?: string | null
+  /** 颜色 */
+  color?: string
   category: string
   imageUrl?: string | null
   thumbUrl?: string | null
@@ -107,7 +111,10 @@ export interface ClearancePlanSaveBody {
   name: string
   remark: string
   approverUsernames: string[]
-  osns: string[]
+  /** 选中的颜色（货号） */
+  msns: string[]
+  /** 兼容字段：未传 msns 时后端展开款下全部颜色 */
+  osns?: string[]
 }
 
 export interface ClearancePlanQuery {

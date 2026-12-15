@@ -1,28 +1,32 @@
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed } from 'vue'
   import { ElImage } from 'element-plus'
   import { resolveAssetUrl } from '@/utils/asset'
-  import { compressImage } from '@/utils/image-compress'
+  import { useSmartImage } from '@/hooks/core/useSmartImage'
 
   /**
-   * canvas 压缩后的图片展示
+   * 无锯齿图片（ElImage 版，支持点击预览原图）
    *
-   * 原图多为 950×1200，直接塞进几十/一两百像素的容器里由浏览器硬缩放会发虚；
-   * 这里按容器实际像素尺寸用离屏 canvas 重采样成 dataURL，预览仍打开原图。
+   * 先按容器实测尺寸向服务端换取压缩后的地址（本地存储后端压缩 / 云存储图片处理），
+   * 取不到再回落 canvas 重采样；预览始终打开原图。
    */
   const props = withDefaults(
     defineProps<{
       /** 未拼接资源域名的原始地址 */
       src?: string | null
-      /** 容器显示宽度（CSS px） */
+      /** 容器不可测量时的兜底显示宽度（CSS px） */
       width?: number
-      /** 容器显示高度（CSS px） */
+      /** 容器不可测量时的兜底显示高度（CSS px） */
       height?: number
       fit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down'
       quality?: number
       lazy?: boolean
       /** 是否可点击放大，放大时使用原图 */
       preview?: boolean
+      /** 自定义预览图列表（原图地址，未解析），用于分组内左右切换 */
+      previewSrcList?: string[]
+      /** 预览打开时定位的图片下标 */
+      initialIndex?: number
     }>(),
     {
       src: '',
@@ -31,34 +35,56 @@
       fit: 'cover',
       quality: 0.92,
       lazy: true,
-      preview: false
+      preview: false,
+      previewSrcList: () => [],
+      initialIndex: 0
     }
   )
 
   const rawUrl = computed(() => resolveAssetUrl(props.src || ''))
-  const displayUrl = ref('')
+  const previewUrls = computed(() => {
+    const list = props.previewSrcList?.length
+      ? props.previewSrcList
+      : props.preview
+        ? [props.src || '']
+        : []
+    return list.map((url) => resolveAssetUrl(url)).filter(Boolean)
+  })
 
-  watch(
-    rawUrl,
-    async (url) => {
-      displayUrl.value = ''
-      if (!url) return
-      const target = url
-      const result = await compressImage(url, props.width, props.height, props.quality)
-      // 地址在压缩期间发生变化时丢弃旧结果
-      if (rawUrl.value === target) displayUrl.value = result
-    },
-    { immediate: true }
-  )
+  const { rootRef, displayUrl, handleLoadError } = useSmartImage({
+    src: () => props.src || '',
+    width: props.width,
+    height: props.height,
+    quality: props.quality
+  })
+
+  /** ElImage 的组件实例需要取 $el 才能观察真实尺寸 */
+  const setRootRef = (el: unknown) => {
+    const target = (el as { $el?: HTMLElement } | null)?.$el ?? el
+    rootRef.value = (target as HTMLElement | null) ?? null
+  }
 </script>
 
 <template>
   <ElImage
-    v-if="rawUrl"
-    :src="displayUrl || rawUrl"
-    :preview-src-list="preview ? [rawUrl] : []"
+    v-if="displayUrl"
+    :ref="setRootRef"
+    :src="displayUrl"
+    :preview-src-list="previewUrls"
+    :initial-index="initialIndex"
     preview-teleported
     :fit="fit"
     :lazy="lazy"
+    @error="handleLoadError"
   />
+  <span v-else-if="rawUrl" :ref="setRootRef" class="compressed-image__placeholder" />
 </template>
+
+<style scoped lang="scss">
+  .compressed-image__placeholder {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--el-fill-color-light);
+  }
+</style>

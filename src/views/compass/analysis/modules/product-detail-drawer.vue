@@ -15,11 +15,10 @@
       />
       <template v-else-if="detail">
         <div class="detail-head">
-          <ElImage
+          <CompressedImage
             v-if="detail.imageUrl"
             :src="detail.imageUrl"
             :preview-src-list="[detail.imageUrl]"
-            preview-teleported
             fit="cover"
             class="detail-thumb"
           />
@@ -157,12 +156,12 @@
 
 <script setup lang="ts">
   import { computed, nextTick, ref, watch } from 'vue'
+  import CompressedImage from '@/components/business/compressed-image.vue'
   import { useI18n } from 'vue-i18n'
   import {
     ElCard,
     ElDrawer,
     ElEmpty,
-    ElImage,
     ElTable,
     ElTableColumn,
     ElTag

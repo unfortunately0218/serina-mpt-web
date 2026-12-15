@@ -1,5 +1,6 @@
 import request from '@/utils/http'
 import { awaitImportResult } from '@/utils/import-task'
+import { uploadFileToStorage } from '@/utils/chunkUpload'
 
 /**
  * 商品管理 API（商品 + 图片 + SKU + 导入）
@@ -143,6 +144,10 @@ export interface SkuPriceVO {
 /** 商品列表项：商品 + 列表图 + 款内货号状态 + 销量 */
 export interface ProductListVO {
   product: ProductEntity
+  /** 当前行颜色：货号（msn） */
+  msn?: string | null
+  /** 当前行颜色名称 */
+  color?: string
   listImage?: string | null
   /** 列表图缩略图地址（云端为官方图片处理，本地为后端压缩） */
   listThumb?: string | null
@@ -160,6 +165,8 @@ export interface ProductListVO {
   shopStatus: number
   /** 是否已上传到爱库存（实时比对，不落库） */
   aikucunUploaded: boolean
+  /** 爱库存是否在线（平台上下架状态 shelf_status=1 表示上架/在线） */
+  aikucunOnline: boolean
   sales?: ProductSalesVO
   /** 销售分层（未计算时为 null） */
   salesTier?: ProductSalesTierVO | null
@@ -175,6 +182,10 @@ export interface ProductListVO {
   reserved?: ProductLockTagVO[]
   /** 清仓计划名称（已推进计划中审批允许清仓的款才有） */
   clearancePlanName?: string | null
+  /** 天猫出售状态（出售 / 仓库；未匹配到天猫商品时为 null） */
+  tmallStatus?: string | null
+  /** 天猫商品链接（未匹配到天猫商品时为 null） */
+  tmallItemUrl?: string | null
 }
 
 /** 独占 / 保留标签 */
@@ -295,6 +306,10 @@ export interface ProductListParams {
   status?: number
   /** 是否已上传到爱库存 */
   aikucunUploaded?: boolean
+  /** 爱库存是否在线（上下架） */
+  aikucunOnline?: boolean
+  /** 天猫出售状态（出售 / 仓库） */
+  tmallStatus?: string
   /** 商品标签（多值，同时包含全部所选标签） */
   tags?: string[]
   /**
@@ -591,7 +606,7 @@ export interface ProductExportParams {
   seasons?: string[]
   /** 是否线下款（按唯品会款号前缀分仓判定） */
   offlineStyle?: boolean
-  /** 货盘表导出维度 key（仅 OFFERING 使用，为空导出全部维度） */
+  /** 导出维度 key（EXCEL / OFFERING 使用，为空导出全部维度） */
   fields?: string[]
 }
 
@@ -680,6 +695,13 @@ export interface ProductExportSchemeSaveParams {
 export function fetchOfferingFields() {
   return request.get<OfferingField[]>({
     url: '/api/product/export/offering/fields'
+  })
+}
+
+/** 导出商品（Excel）可选维度 */
+export function fetchExcelFields() {
+  return request.get<OfferingField[]>({
+    url: '/api/product/export/excel/fields'
   })
 }
 
@@ -926,7 +948,7 @@ export function importImagesByKey(key: string) {
 /** 导入任务 */
 export interface ImportTask {
   id: number
-  taskType: 'EXCEL' | 'SIZE' | 'SUPPLIER' | 'IMAGES'
+  taskType: 'EXCEL' | 'SIZE' | 'SUPPLIER' | 'IMAGES' | 'TMALL'
   status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
   storageKey: string
   fileName: string
@@ -955,6 +977,13 @@ export function submitSizeTask(key: string, fileName: string) {
 export function submitSupplierTask(key: string, fileName: string) {
   return request.post<number>({
     url: `/api/product/import/supplier/task?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName)}`
+  })
+}
+
+/** 提交天猫商品状态导入任务 */
+export function submitTmallTask(key: string, fileName: string) {
+  return request.post<number>({
+    url: `/api/product/import/tmall/task?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName)}`
   })
 }
 
@@ -1019,13 +1048,11 @@ export function downloadMsnPriceTemplate() {
   return request.getBlob({ url: '/api/product/msn-price/template' })
 }
 
-/** 提交成本底价导入任务（返回 taskId） */
-export function submitMsnPriceImport(file: File) {
-  const form = new FormData()
-  form.append('file', file, file.name)
+/** 提交成本底价导入任务（先直传对象存储，再按 key 入队） */
+export async function submitMsnPriceImport(file: File) {
+  const key = await uploadFileToStorage(file, { bizType: 'import/msn-price' })
   return request.post<number>({
-    url: '/api/product/msn-price/import',
-    data: form,
+    url: `/api/product/msn-price/import/key?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(file.name)}`,
     timeout: 120000
   })
 }

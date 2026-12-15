@@ -1,7 +1,7 @@
 <template>
   <ElDialog
     :model-value="visible"
-    :title="$t('page.productList.offeringExportTitle')"
+    :title="dialogTitle"
     width="760px"
     class="offering-export-dialog"
     append-to-body
@@ -113,6 +113,7 @@
   import {
     createExportScheme,
     deleteExportScheme,
+    fetchExcelFields,
     fetchExportSchemes,
     fetchOfferingFields,
     updateExportScheme,
@@ -121,12 +122,14 @@
   } from '@/api/product'
 
   /**
-   * 货盘表导出弹窗：勾选导出维度，可保存为服务器方案（按用户隔离）
+   * 商品导出维度弹窗（导出商品 / 货盘表共用）：勾选导出维度，可保存为服务器方案（按用户隔离）
    */
   const props = defineProps<{
     visible: boolean
     /** 本次导出商品数量（筛选命中或勾选数量） */
     count: number
+    /** 导出类型：OFFERING 货盘表 / EXCEL 导出商品 */
+    exportType?: 'OFFERING' | 'EXCEL'
   }>()
 
   const emit = defineEmits<{
@@ -135,9 +138,18 @@
   }>()
 
   const { t } = useI18n()
+  const exportType = computed(() => props.exportType || 'OFFERING')
+  const dialogTitle = computed(() =>
+    t(
+      exportType.value === 'EXCEL'
+        ? 'page.productList.excelExportTitle'
+        : 'page.productList.offeringExportTitle'
+    )
+  )
 
   const loading = ref(false)
   const saving = ref(false)
+  const loadedType = ref<'OFFERING' | 'EXCEL' | ''>('')
   const allFields = ref<OfferingField[]>([])
   const schemes = ref<ProductExportScheme[]>([])
   const fields = ref<string[]>([])
@@ -195,12 +207,15 @@
   }
 
   const ensureFields = async () => {
-    if (allFields.value.length) return
-    allFields.value = await fetchOfferingFields()
+    if (loadedType.value === exportType.value && allFields.value.length) return
+    loadedType.value = exportType.value
+    fields.value = []
+    allFields.value =
+      exportType.value === 'EXCEL' ? await fetchExcelFields() : await fetchOfferingFields()
   }
 
   const loadSchemes = async () => {
-    schemes.value = await fetchExportSchemes('OFFERING')
+    schemes.value = await fetchExportSchemes(exportType.value)
   }
 
   const applyScheme = (scheme: ProductExportScheme) => {
@@ -215,6 +230,7 @@
 
   const init = async () => {
     loading.value = true
+    activeSchemeId.value = undefined
     try {
       await ensureFields()
       await loadSchemes()
@@ -256,7 +272,7 @@
     try {
       const id = await createExportScheme({
         name,
-        exportType: 'OFFERING',
+        exportType: exportType.value,
         fields: fields.value,
         isDefault: saveAsDefault.value
       })
@@ -279,7 +295,7 @@
     try {
       await updateExportScheme(scheme.id, {
         name: scheme.name,
-        exportType: 'OFFERING',
+        exportType: exportType.value,
         fields: fields.value,
         isDefault: scheme.isDefault
       })
@@ -298,7 +314,7 @@
     try {
       await updateExportScheme(scheme.id, {
         name: scheme.name,
-        exportType: 'OFFERING',
+        exportType: exportType.value,
         fields: scheme.fields,
         isDefault: true
       })

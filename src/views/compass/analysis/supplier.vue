@@ -129,6 +129,7 @@
               <div>
                 <h3>{{ $t('page.compassSupplier.topChartTitle') }}</h3>
                 <span>{{ $t('page.compassSupplier.topChartSub') }}</span>
+                <span class="click-hint">{{ $t('page.compassSupplier.trendHint') }}</span>
               </div>
               <span class="card-total">{{
                 $t('page.compassSupplier.cardTotal', { amount: compactAmount(total.salesAmount) })
@@ -142,6 +143,7 @@
               <div>
                 <h3>{{ $t('page.compassSupplier.compositionTitle') }}</h3>
                 <span>{{ $t('page.compassSupplier.compositionSub') }}</span>
+                <span class="click-hint">{{ $t('page.compassSupplier.topMsnHint') }}</span>
               </div>
             </div>
             <div ref="pieChartRef" class="sub-chart"></div>
@@ -363,6 +365,34 @@
         {{ $t('page.compassSupplier.emptyDetail') }}
       </div>
     </ElDialog>
+
+    <ElDialog
+      v-model="trendVisible"
+      :title="$t('page.compassSupplier.trendDialogTitle', { name: trendName })"
+      width="860px"
+      append-to-body
+      destroy-on-close
+    >
+      <div v-loading="trendLoading" class="trend-body">
+        <div class="trend-meta">
+          <span>{{ trendName }}</span>
+          <span v-if="trendData?.startDate">
+            {{ $t('page.compassSupplier.trendRange', { start: trendData.startDate, end: trendData.endDate }) }}
+          </span>
+          <span v-if="trendData">
+            {{
+              $t('page.compassSupplier.trendTotal', {
+                amount: amountText(trendData.totalAmount),
+                qty: numberText(trendData.totalQty)
+              })
+            }}
+          </span>
+        </div>
+        <div ref="trendChartRef" class="trend-chart"></div>
+      </div>
+    </ElDialog>
+
+    <TopMsnDialog v-model="topVisible" :loading="topLoading" :name="topName" :data="topData" />
   </div>
 </template>
 
@@ -376,14 +406,19 @@
   import {
     fetchCompassAnalysisWarehouses,
     fetchCompassSupplierAnalysis,
+    fetchCompassSupplierTopMsns,
+    fetchCompassSupplierTrend,
     fetchCompassUnsetSupplierMsns,
     type AnalysisRangeParams,
     type CompassAnalysisChanges,
     type CompassAnalysisMetrics,
     type CompassCompareMode,
     type CompassSupplierAnalysisResponse,
+    type CompassSupplierTrendResponse,
+    type CompassTopMsnResponse,
     type CompassSupplierUnsetMsnRow
   } from '@/api/compass-analysis'
+  import TopMsnDialog from './modules/top-msn-dialog.vue'
   import { ElMessage } from 'element-plus'
   import { ANALYSIS_FORMATS, analysisNumber, exportAnalysisSheets } from '@/utils/analysis-export'
   import { useQuickDateRange } from '@/hooks/core/useQuickDateRange'
@@ -436,6 +471,14 @@
   const forbidden = ref(false)
   const errorText = ref('')
   const data = ref<CompassSupplierAnalysisResponse | null>(null)
+  const trendVisible = ref(false)
+  const trendLoading = ref(false)
+  const trendName = ref('')
+  const trendData = ref<CompassSupplierTrendResponse | null>(null)
+  const topVisible = ref(false)
+  const topLoading = ref(false)
+  const topName = ref('')
+  const topData = ref<CompassTopMsnResponse | null>(null)
   const pageStaleStore = usePageStaleStore()
   const { hasPermission } = usePermission()
   const canView = computed(() => hasPermission('compass:analysis:supplier:view'))
@@ -443,8 +486,17 @@
   const tableWrapRef = ref<HTMLElement>()
   const { maxHeight, recompute } = useTableAutoHeight(tableWrapRef)
 
-  const { chartRef: barChartRef, initChart: initBarChart } = useChart()
-  const { chartRef: pieChartRef, initChart: initPieChart } = useChart()
+  const {
+    chartRef: barChartRef,
+    initChart: initBarChart,
+    getChartInstance: getBarChart
+  } = useChart()
+  const {
+    chartRef: pieChartRef,
+    initChart: initPieChart,
+    getChartInstance: getPieChart
+  } = useChart()
+  const { chartRef: trendChartRef, initChart: initTrendChart } = useChart()
 
   const params = computed<AnalysisRangeParams>(() => {
     const rangeParam: AnalysisRangeParams =
@@ -636,6 +688,7 @@
       series: [
         {
           type: 'bar',
+          cursor: 'pointer',
           data: list.map((item) => item.salesAmount),
           barWidth: 14,
           itemStyle: {
@@ -689,6 +742,7 @@
       series: [
         {
           type: 'pie',
+          cursor: 'pointer',
           radius: ['46%', '70%'],
           center: ['36%', '50%'],
           avoidLabelOverlap: true,
@@ -713,6 +767,224 @@
     if (!supplierRows.value.length) return
     initBarChart(buildBarOption())
     initPieChart(buildPieOption())
+
+    const bar = getBarChart()
+    if (bar) {
+      bar.off('click')
+      bar.on('click', (params: any) => {
+        if (params?.name) openTrend(String(params.name))
+      })
+    }
+    const pie = getPieChart()
+    if (pie) {
+      pie.off('click')
+      pie.on('click', (params: any) => {
+        if (params?.name && params.name !== t('page.compassSupplier.otherSuppliers')) {
+          openTopMsns(String(params.name))
+        }
+      })
+    }
+  }
+
+  const trendDateList = () => {
+    const start = trendData.value?.startDate
+    const end = trendData.value?.endDate
+    if (!start || !end) {
+      return (trendData.value?.points ?? []).map((point) => point.statDate)
+    }
+    const dates: string[] = []
+    const current = new Date(`${start}T00:00:00Z`)
+    const stop = new Date(`${end}T00:00:00Z`)
+    while (current.getTime() <= stop.getTime()) {
+      dates.push(current.toISOString().slice(0, 10))
+      current.setUTCDate(current.getUTCDate() + 1)
+    }
+    return dates
+  }
+
+  const renderTrendChart = () => {
+    const dates = trendDateList()
+    const pointMap = new Map((trendData.value?.points ?? []).map((point) => [point.statDate, point]))
+    const amounts = dates.map((date) => Number(pointMap.get(date)?.salesAmount ?? 0))
+    const quantities = dates.map((date) => Number(pointMap.get(date)?.salesQty ?? 0))
+    const amountShares = dates.map((date) => Number(pointMap.get(date)?.salesAmountShare ?? 0))
+    const text = getCssVar('--art-gray-600') || '#7987a1'
+    const split = getCssVar('--art-card-border') || 'rgba(0, 0, 0, 0.08)'
+    const primary = getCssVar('--el-color-primary') || '#409eff'
+
+    initTrendChart(
+      {
+        animationDuration: 500,
+        grid: { top: 34, left: 8, right: 78, bottom: 8, containLabel: true },
+        legend: {
+          top: 0,
+          left: 'center',
+          itemWidth: 12,
+          itemHeight: 12,
+          itemGap: 18,
+          textStyle: { fontSize: 11 }
+        },
+        tooltip: {
+          trigger: 'axis',
+          ...tooltipStyle(),
+          formatter: (params: unknown) => {
+            const list = Array.isArray(params) ? params : [params]
+            const date = (list[0] as { axisValue?: string })?.axisValue ?? ''
+            const point = pointMap.get(date)
+            const rows = list
+              .map((item: any) => {
+                const name = item.seriesName ?? ''
+                const value = Number(item.value ?? 0)
+                const valueText =
+                  item.seriesIndex === 0
+                    ? `¥${amountText(value)}`
+                    : item.seriesIndex === 2
+                      ? `${value.toFixed(2)}%`
+                      : `${numberText(value)}（${Number(point?.salesQtyShare ?? 0).toFixed(2)}%）`
+                return `<div>${name}：${valueText}</div>`
+              })
+              .join('')
+            return `<div style="font-weight:600;margin-bottom:4px">${date}</div>${rows}`
+          }
+        },
+        xAxis: {
+          type: 'category',
+          data: dates,
+          boundaryGap: false,
+          axisLine: { lineStyle: { color: split } },
+          axisTick: { show: false },
+          axisLabel: {
+            color: text,
+            fontSize: 11,
+            formatter: (value: string) => value.slice(5)
+          }
+        },
+        yAxis: [
+          {
+            type: 'value',
+            name: t('page.compassSupplier.salesAmount'),
+            nameTextStyle: { color: text, fontSize: 11 },
+            splitLine: { lineStyle: { color: split, type: 'dashed' } },
+            axisLabel: {
+              color: text,
+              fontSize: 11,
+              formatter: (value: number) => compactAmount(value)
+            }
+          },
+          {
+            type: 'value',
+            name: t('page.compassSupplier.salesQty'),
+            nameTextStyle: { color: text, fontSize: 11 },
+            splitLine: { show: false },
+            axisLabel: {
+              color: text,
+              fontSize: 11,
+              formatter: (value: number) => compactNumber(value)
+            }
+          },
+          {
+            type: 'value',
+            name: t('page.compassSupplier.salesAmountShare'),
+            position: 'right',
+            offset: 52,
+            min: 0,
+            nameTextStyle: { color: text, fontSize: 11 },
+            splitLine: { show: false },
+            axisLabel: {
+              color: text,
+              fontSize: 11,
+              formatter: (value: number) =>
+                value === 0 ? '0%' : `${value.toFixed(value >= 10 ? 0 : 2)}%`
+            }
+          }
+        ],
+        series: [
+          {
+            name: t('page.compassSupplier.salesAmount'),
+            type: 'line',
+            smooth: true,
+            symbolSize: 5,
+            data: amounts,
+            itemStyle: { color: primary },
+            areaStyle: {
+              color: {
+                type: 'linear',
+                x: 0,
+                y: 0,
+                x2: 0,
+                y2: 1,
+                colorStops: [
+                  { offset: 0, color: 'rgba(64,158,255,0.22)' },
+                  { offset: 1, color: 'rgba(64,158,255,0.02)' }
+                ]
+              }
+            }
+          },
+          {
+            name: t('page.compassSupplier.salesQty'),
+            type: 'line',
+            yAxisIndex: 1,
+            smooth: true,
+            symbolSize: 4,
+            data: quantities,
+            itemStyle: { color: '#14DEBA' },
+            lineStyle: { type: 'dashed', width: 2 }
+          },
+          {
+            name: t('page.compassSupplier.salesAmountShare'),
+            type: 'line',
+            yAxisIndex: 2,
+            smooth: true,
+            symbolSize: 4,
+            data: amountShares,
+            itemStyle: { color: '#FF9F43' },
+            lineStyle: { width: 2 }
+          }
+        ]
+      },
+      dates.length === 0
+    )
+  }
+
+  const openTrend = async (name: string) => {
+    if (!name) return
+    trendName.value = name
+    trendVisible.value = true
+    trendLoading.value = true
+    trendData.value = null
+    try {
+      trendData.value = await fetchCompassSupplierTrend({
+        ...params.value,
+        supplierName: name
+      })
+      await nextTick()
+      renderTrendChart()
+    } catch (error) {
+      trendVisible.value = false
+      ElMessage.error((error as Error)?.message || t('page.compassSupplier.trendLoadFailed'))
+    } finally {
+      trendLoading.value = false
+    }
+  }
+
+  const openTopMsns = async (name: string) => {
+    if (!name) return
+    topName.value = name
+    topVisible.value = true
+    topLoading.value = true
+    topData.value = null
+    try {
+      topData.value = await fetchCompassSupplierTopMsns({
+        ...params.value,
+        supplierName: name,
+        limit: 50
+      })
+    } catch (error) {
+      topVisible.value = false
+      ElMessage.error((error as Error)?.message || t('page.compassTopMsn.loadFailed'))
+    } finally {
+      topLoading.value = false
+    }
   }
 
   const load = async () => {
@@ -933,6 +1205,35 @@
     font-weight: 600;
     color: var(--el-color-primary);
     white-space: nowrap;
+  }
+
+  .click-hint {
+    margin-top: 2px !important;
+    font-size: 11px !important;
+    color: var(--el-color-primary) !important;
+  }
+
+  .trend-body {
+    min-height: 360px;
+  }
+
+  .trend-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--art-gray-600);
+
+    span:first-child {
+      font-weight: 600;
+      color: var(--art-gray-800);
+    }
+  }
+
+  .trend-chart {
+    width: 100%;
+    height: 330px;
   }
 
   .sub-chart {

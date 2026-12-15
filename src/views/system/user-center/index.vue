@@ -22,7 +22,7 @@
 
           <div class="uc-profile__body">
             <div class="avatar-wrap" @click="openCrop">
-              <img v-if="hasAvatar" class="avatar-img" :src="avatarUrl" alt="avatar" />
+              <CompressedImg v-if="hasAvatar" class="avatar-img" :src="avatarUrl" alt="avatar" />
               <div v-else class="avatar-placeholder">
                 <ElIcon class="text-gray-500 text-3xl"><User /></ElIcon>
               </div>
@@ -486,6 +486,7 @@
   import AvatarCropDialog from './modules/avatar-crop-dialog.vue'
   import ChangeContactDialog from './modules/change-contact-dialog.vue'
   import ChangePasswordDialog from './modules/change-password-dialog.vue'
+  import CompressedImg from '@/components/business/compressed-img.vue'
 
   defineOptions({ name: 'UserCenter' })
 

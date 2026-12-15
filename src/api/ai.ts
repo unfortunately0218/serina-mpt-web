@@ -539,14 +539,13 @@ export async function downloadChatArtifact(
   return { blob: await response.blob(), filename }
 }
 
-/** 上传聊天附件（图片/文档） */
+/** 上传聊天附件（图片/文档）：直传对象存储后按 key 登记 */
 export async function uploadChatAttachment(file: File): Promise<AiChatAttachment> {
   const { default: request } = await import('@/utils/http')
-  const form = new FormData()
-  form.append('file', file, file.name)
+  const { uploadFileToStorage } = await import('@/utils/chunkUpload')
+  const key = await uploadFileToStorage(file, { bizType: 'ai-attachment' })
   return request.post<AiChatAttachment>({
-    url: '/api/ai/chat/upload',
-    data: form,
+    url: `/api/ai/chat/upload/key?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(file.name)}`,
     timeout: 60_000
   }) as unknown as AiChatAttachment
 }
