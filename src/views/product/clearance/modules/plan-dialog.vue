@@ -45,7 +45,21 @@
               :key="user.username"
               :label="userLabel(user)"
               :value="user.username"
-            />
+            >
+              <div class="approver-option">
+                <span class="approver-option__name">{{ approverName(user) }}</span>
+                <ElTag
+                  v-if="user.shopAlias"
+                  size="small"
+                  type="info"
+                  effect="plain"
+                  class="approver-option__tag"
+                  :title="user.shopAlias"
+                >
+                  {{ user.shopAlias }}
+                </ElTag>
+              </div>
+            </ElOption>
           </ElSelect>
           <div class="form-hint">{{ $t('page.productClearance.approversHint') }}</div>
         </ElFormItem>
@@ -138,6 +152,7 @@
   interface ApproverOption {
     username: string
     nickname: string
+    shopAlias: string
   }
 
   const MAX_VISIBLE_SELECTED = 12
@@ -165,8 +180,11 @@
   const selectedList = computed(() => Array.from(selectedMap.value.values()))
   const visibleSelected = computed(() => selectedList.value.slice(0, MAX_VISIBLE_SELECTED))
 
+  const approverName = (user: ApproverOption) => user.nickname || user.username
   const userLabel = (user: ApproverOption) =>
-    user.nickname ? `${user.nickname}（${user.username}）` : user.username
+    user.shopAlias
+      ? `${approverName(user)}（${user.shopAlias}）`
+      : `${approverName(user)}（${user.username}）`
 
   const searchUsers = async (keyword: string) => {
     userLoading.value = true
@@ -180,7 +198,8 @@
       mergeApproverOptions(
         (res.records || []).map((user) => ({
           username: user.username,
-          nickname: user.nickname || ''
+          nickname: user.nickname || '',
+          shopAlias: user.shopAlias || ''
         }))
       )
     } finally {
@@ -190,7 +209,14 @@
 
   const mergeApproverOptions = (users: ApproverOption[]) => {
     const map = new Map(approverOptions.value.map((user) => [user.username, user]))
-    users.forEach((user) => map.set(user.username, user))
+    users.forEach((user) => {
+      const existing = map.get(user.username)
+      map.set(user.username, {
+        username: user.username,
+        nickname: user.nickname || existing?.nickname || '',
+        shopAlias: user.shopAlias || existing?.shopAlias || ''
+      })
+    })
     approverOptions.value = Array.from(map.values())
   }
 
@@ -233,7 +259,13 @@
       form.name = detail.plan.name
       form.remark = detail.plan.remark
       form.approverUsernames = detail.plan.approvers.map((item) => item.username)
-      mergeApproverOptions(detail.plan.approvers)
+      mergeApproverOptions(
+        detail.plan.approvers.map((item) => ({
+          username: item.username,
+          nickname: item.nickname || '',
+          shopAlias: item.shopAlias || ''
+        }))
+      )
       selectedMap.value = new Map(
         detail.styles.map((style) => {
           const option: ClearanceStyleOption = {
@@ -338,5 +370,23 @@
 
   .plan-alert {
     margin-top: 4px;
+  }
+
+  .approver-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  .approver-option__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .approver-option__tag {
+    flex: none;
+    max-width: 160px;
   }
 </style>

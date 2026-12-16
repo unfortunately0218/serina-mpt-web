@@ -14,6 +14,7 @@
     v-else
     :ref="setRootRef"
     class="compressed-thumb compressed-thumb--empty"
+    :class="{ 'compressed-thumb--loading': src }"
     :style="{ width: `${width}px`, height: `${height}px` }"
   >
     {{ src ? '' : $t('page.productClearance.pickerNoImage') }}
@@ -61,6 +62,30 @@
       justify-content: center;
       font-size: 10px;
       color: var(--el-text-color-placeholder);
+    }
+
+    &--loading {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 14px;
+        height: 14px;
+        margin: -7px 0 0 -7px;
+        border: 2px solid var(--el-border-color);
+        border-top-color: var(--el-color-primary);
+        border-radius: 50%;
+        animation: compressed-thumb-spin 0.8s linear infinite;
+      }
+    }
+  }
+
+  @keyframes compressed-thumb-spin {
+    to {
+      transform: rotate(360deg);
     }
   }
 </style>

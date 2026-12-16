@@ -329,6 +329,27 @@
             />
           </div>
         </ElFormItem>
+        <ElFormItem :label="$t('page.productList.stockRange')">
+          <div class="range-input">
+            <ElInputNumber
+              v-model="searchForm.stockMin"
+              :min="0"
+              :max="9999999"
+              :controls="false"
+              :placeholder="$t('page.productList.rangeMin')"
+              class="range-input__item"
+            />
+            <span class="range-input__sep">-</span>
+            <ElInputNumber
+              v-model="searchForm.stockMax"
+              :min="0"
+              :max="9999999"
+              :controls="false"
+              :placeholder="$t('page.productList.rangeMax')"
+              class="range-input__item"
+            />
+          </div>
+        </ElFormItem>
         </div>
       </ElForm>
     </ElCard>
@@ -592,7 +613,7 @@
             </template>
           </ElTableColumn>
           <ElTableColumn prop="product.osn" :label="$t('page.productList.osn')" width="90" />
-          <ElTableColumn :label="$t('page.productList.msn')" width="150">
+          <ElTableColumn :label="$t('page.productList.msn')" width="110">
             <template #default="{ row }">
               <div class="color-cell">
                 <span class="color-cell__msn">{{ row.msn || '-' }}</span>
@@ -1841,6 +1862,8 @@
     leadTimeMax?: number | null
     moqMin?: number | null
     moqMax?: number | null
+    stockMin?: number | null
+    stockMax?: number | null
   }
 
   const createEmptySearch = (): ProductSearchForm => ({
@@ -1862,7 +1885,9 @@
     leadTimeMin: null,
     leadTimeMax: null,
     moqMin: null,
-    moqMax: null
+    moqMax: null,
+    stockMin: null,
+    stockMax: null
   })
 
   const searchForm = ref<ProductSearchForm>(createEmptySearch())
@@ -2701,6 +2726,8 @@
     if (typeof s.leadTimeMax === 'number') out.leadTimeMax = s.leadTimeMax
     if (typeof s.moqMin === 'number') out.moqMin = s.moqMin
     if (typeof s.moqMax === 'number') out.moqMax = s.moqMax
+    if (typeof s.stockMin === 'number') out.stockMin = s.stockMin
+    if (typeof s.stockMax === 'number') out.stockMax = s.stockMax
     return out
   }
 

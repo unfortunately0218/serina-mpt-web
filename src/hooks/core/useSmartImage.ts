@@ -89,7 +89,7 @@ export function useSmartImage(options: SmartImageOptions): SmartImageResult {
       displayUrl.value = ''
     }
     if (!raw) return
-    if (isServerThumbUrl(raw)) {
+    if (isServerThumbUrl(raw) && !forceCanvas) {
       displayUrl.value = resolveAssetUrl(raw)
       return
     }
@@ -109,12 +109,16 @@ export function useSmartImage(options: SmartImageOptions): SmartImageResult {
       url = await compressImage(resolveAssetUrl(raw), width, height, options.quality ?? 0.92)
       if (current !== token) return
     }
-    displayUrl.value = url
+    displayUrl.value = url ? resolveAssetUrl(url) : ''
   }
 
   const handleLoadError = () => {
-    if (forceCanvas || !loadedSrc) return
+    if (!displayUrl.value || !loadedSrc) return
+    // 服务端缩略图失败后先清空失效地址，以加载中占位等待 canvas 兜底完成，
+    // 避免失败地址继续停留在画面上显示“加载失败”
+    if (forceCanvas) return
     forceCanvas = true
+    displayUrl.value = ''
     void load()
   }
 

@@ -251,6 +251,10 @@ declare namespace Api {
       roles: string[]
       /** 有效身份等级（多角色取最高权限，0 最高） */
       roleLevel: number
+      /** 绑定店铺代称 */
+      shopAlias: string
+      /** 已绑定店铺展示名 */
+      boundShops: string[]
     }
 
     /** 后台用户分页结果（MyBatis Page） */

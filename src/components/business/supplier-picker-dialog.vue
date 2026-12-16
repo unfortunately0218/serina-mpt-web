@@ -60,12 +60,9 @@
                   :key="item.name"
                   :label="item.name"
                   class="picker-item"
-                  :title="itemTitle(item)"
+                  :title="item.name"
                 >
                   <span class="picker-item__name">{{ item.name }}</span>
-                  <span v-if="item.codes.length" class="picker-item__codes">
-                    {{ item.codes.join(' / ') }}
-                  </span>
                 </ElCheckbox>
               </div>
             </template>
@@ -169,9 +166,7 @@
   const allSelected = computed(
     () => visibleNames.value.length > 0 && selectedVisibleCount.value === visibleNames.value.length
   )
-  const partiallySelected = computed(
-    () => selectedVisibleCount.value > 0 && !allSelected.value
-  )
+  const partiallySelected = computed(() => selectedVisibleCount.value > 0 && !allSelected.value)
   const unsetSelected = computed(() => draft.value.includes(UNSET))
 
   const toggleSelectAll = (checked: boolean | string | number) => {
@@ -196,9 +191,6 @@
     const selected = draft.value.filter((name) => name !== UNSET)
     draft.value = checked ? [...selected, UNSET] : selected
   }
-
-  const itemTitle = (item: ProductSupplierOption) =>
-    item.codes.length ? `${item.name}（${item.codes.join(' / ')}）` : item.name
 
   const scrollTo = (letter: string) => {
     if (!availableLetters.value.has(letter)) return
@@ -348,16 +340,9 @@
   }
 
   .picker-item__name {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .picker-item__codes {
-    flex-shrink: 1;
-    overflow: hidden;
-    font-size: 11.5px;
-    color: var(--el-text-color-placeholder);
     text-overflow: ellipsis;
     white-space: nowrap;
   }

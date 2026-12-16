@@ -73,3 +73,61 @@ export function deleteUser(id: number) {
     showSuccessMessage: true
   })
 }
+
+/** 可绑定的聚水潭店铺选项（含唯品会 / 爱库存平台口径） */
+export interface JstShopOption {
+  shopKey: string
+  platformSite: string
+  shopCode: string
+  shopName: string
+  defaultName: string
+  label: string
+  kind: 'vip' | 'aikucun' | 'jst' | string
+}
+
+/** 用户已绑定的店铺 */
+export interface UserJstShop {
+  id: number
+  userId: number
+  shopKey: string
+  platformSite: string
+  shopCode: string
+  shopName: string
+  displayName: string
+  sortOrder: number
+}
+
+/** 用户店铺绑定：多个店铺共用用户级名称 */
+export interface UserJstShopBinding {
+  name: string
+  shops: UserJstShop[]
+}
+
+export interface UserJstShopSaveItem {
+  shopKey: string
+}
+
+export interface UserJstShopsSaveBody {
+  name: string
+  shops: UserJstShopSaveItem[]
+}
+
+export function fetchJstShopOptions() {
+  return request.get<JstShopOption[]>({
+    url: '/api/user/jst-shops/options'
+  })
+}
+
+export function fetchUserJstShops(id: number) {
+  return request.get<UserJstShopBinding>({
+    url: `/api/user/${id}/jst-shops`
+  })
+}
+
+export function saveUserJstShops(id: number, data: UserJstShopsSaveBody) {
+  return request.put<boolean>({
+    url: `/api/user/${id}/jst-shops`,
+    data,
+    showSuccessMessage: true
+  })
+}

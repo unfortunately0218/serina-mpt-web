@@ -8,6 +8,8 @@ import request from '@/utils/http'
 export interface ClearanceApprover {
   username: string
   nickname: string
+  /** 绑定店铺代称 */
+  shopAlias?: string
 }
 
 export interface ClearancePlan {
@@ -38,6 +40,34 @@ export interface ClearancePlan {
   startTime?: string | null
 }
 
+export interface ClearancePlatformSales {
+  platform: string
+  shopName: string
+  quantity7d: number
+  quantity30d: number
+}
+
+export interface ClearanceSales {
+  quantity7d: number
+  quantity30d: number
+  platforms: ClearancePlatformSales[]
+}
+
+export interface ClearanceShopSales {
+  shopId: number
+  quantity7d: number
+  quantity30d: number
+}
+
+export interface ClearanceBoundShop {
+  id: number
+  /** 绑定店铺展示名（自定义名称优先，否则默认店铺名） */
+  name: string
+  platformSite: string
+  shopCode: string
+  shopName: string
+}
+
 export interface ClearanceStyle {
   id: number
   planId: number
@@ -66,15 +96,27 @@ export interface ClearanceStyle {
   stockQty: number
   /** 有库存的颜色及库存数 */
   colors: ClearanceStyleColor[]
+  /** 同款有库存但未在清仓计划内的其他颜色 */
+  missingColors?: ClearanceMissingColor[]
   /** 各审批人审批记录 */
   approvals: ClearanceStyleApproval[]
   approver?: string | null
   approveRemark: string
   approveTime?: string | null
+  /** 全渠道近7天 / 近30天销量及平台店铺明细 */
+  sales?: ClearanceSales | null
+  /** 当前用户绑定店铺的销量，按绑定顺序与 detail.boundShops 对应 */
+  shopSales?: ClearanceShopSales[]
 }
 
 export interface ClearanceStyleColor {
   color: string
+  stock: number
+}
+
+export interface ClearanceMissingColor {
+  color: string
+  msn: string
   stock: number
 }
 
@@ -89,6 +131,20 @@ export interface ClearanceStyleApproval {
 export interface ClearancePlanDetail {
   plan: ClearancePlan
   styles: ClearanceStyle[]
+  /** 当前用户绑定的店铺（用于动态销量列） */
+  boundShops?: ClearanceBoundShop[]
+}
+
+export interface ClearanceExportParams {
+  osn?: string[]
+  msn?: string[]
+  name?: string
+  category?: string[]
+  brandSn?: string[]
+  supplier?: string[]
+  tags?: string[]
+  seasons?: string[]
+  status?: number
 }
 
 export interface ClearanceStyleOption {
@@ -134,6 +190,14 @@ export function fetchClearancePlans(params: ClearancePlanQuery) {
 export function fetchClearancePlanDetail(id: number) {
   return request.get<ClearancePlanDetail>({
     url: `/api/product/clearance/plans/${id}`
+  })
+}
+
+/** 导出清仓计划详情列表：筛选口径与详情页一致 */
+export function exportClearancePlanStyles(id: number, data: ClearanceExportParams) {
+  return request.postBlob({
+    url: `/api/product/clearance/plans/${id}/export`,
+    data
   })
 }
 

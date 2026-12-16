@@ -142,6 +142,21 @@
             <ElOption :label="$t('page.productList.clearanceExclude')" :value="false" />
           </ElSelect>
         </ElFormItem>
+        <ElFormItem :label="$t('page.inventoryForecast.seasonFilter')">
+          <ElSelect
+            v-model="searchForm.seasons"
+            multiple
+            filterable
+            clearable
+            collapse-tags
+            collapse-tags-tooltip
+            :placeholder="$t('page.inventoryForecast.allSeasons')"
+            style="width: 150px"
+            @change="onSearch"
+          >
+            <ElOption v-for="item in seasonOptions" :key="item" :label="item" :value="item" />
+          </ElSelect>
+        </ElFormItem>
         <ElFormItem :label="$t('page.inventoryForecast.tags')">
           <ElSelect
             v-model="searchForm.tags"
@@ -1019,6 +1034,7 @@
   const supplierOptions = ref<ProductSupplierOption[]>([])
   const supplierPickerVisible = ref(false)
   const tagOptions = ref<string[]>([])
+  const seasonOptions = ref<string[]>([])
   const searchForm = ref<{
     windowDays: number
     osn: string[]
@@ -1033,6 +1049,7 @@
     salesTier: string[]
     clearance?: boolean
     tags: string[]
+    seasons: string[]
   }>({
     windowDays: 7,
     osn: [],
@@ -1045,8 +1062,9 @@
     supplier: [],
     supplierCode: [],
     salesTier: [],
-    clearance: undefined,
-    tags: []
+    clearance: false,
+    tags: [],
+    seasons: []
   })
 
   const selectedRows = ref<StockoutMsnRow[]>([])
@@ -1217,6 +1235,7 @@
       const data = await getStockoutFilterOptions()
       supplierOptions.value = data?.suppliers || []
       tagOptions.value = data?.tags || []
+      seasonOptions.value = data?.seasons || []
     } catch {
       // 拦截器已提示，保留已有选项
     }
@@ -1302,7 +1321,8 @@
           : undefined,
         salesTier: searchForm.value.salesTier.length ? searchForm.value.salesTier : undefined,
         clearance: searchForm.value.clearance,
-        tags: searchForm.value.tags.length ? searchForm.value.tags : undefined
+        tags: searchForm.value.tags.length ? searchForm.value.tags : undefined,
+        seasons: searchForm.value.seasons.length ? searchForm.value.seasons : undefined
       }
       // 首屏偶发空响应（app 初始化阶段 token/签名未就绪），补一次重试，避免误显示“暂无有效订单”
       let page = await pageStockoutForecast(params).catch(() => null)
@@ -1339,8 +1359,9 @@
       supplier: [],
       supplierCode: [],
       salesTier: [],
-      clearance: undefined,
-      tags: []
+      clearance: false,
+      tags: [],
+      seasons: []
     }
     sortBy.value = 'sellableDays'
     sortOrder.value = 'asc'
@@ -1698,7 +1719,8 @@
           : undefined,
         salesTier: searchForm.value.salesTier.length ? searchForm.value.salesTier : undefined,
         clearance: searchForm.value.clearance,
-        tags: searchForm.value.tags.length ? searchForm.value.tags : undefined
+        tags: searchForm.value.tags.length ? searchForm.value.tags : undefined,
+        seasons: searchForm.value.seasons.length ? searchForm.value.seasons : undefined
       })
       const d = new Date()
       const p = (n: number) => String(n).padStart(2, '0')

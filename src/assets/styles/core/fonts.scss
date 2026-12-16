@@ -1,14 +1,14 @@
-// 全局字体分工：数字 DIN、西文与符号 Segoe、中文及其他 PingFang
+// 全局字体分工：数字与字母 DIN、符号 Segoe、中文及其他 PingFang
 // 通过 unicode-range 让同一段文字按字符类型自动切换字体
 
-// 数字：优先 DIN
+// 数字与字母：优先 DIN
 @font-face {
   font-family: 'AppNumeric';
   src: url('../../fonts/DIN-Regular.otf') format('opentype');
   font-weight: 300 700;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0030-0039;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A;
 }
 
 // 西文与符号：优先本机 Segoe（缺失时回退到后续中文字体）
@@ -18,8 +18,9 @@
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0020-007E, U+00A0-00FF, U+2000-206F, U+20A0-20CF, U+2190-21FF,
-    U+2200-22FF, U+25A0-25FF, U+2600-26FF, U+FF00-FFEF;
+  unicode-range:
+    U+0020-007E, U+00A0-00FF, U+2000-206F, U+20A0-20CF, U+2190-21FF, U+2200-22FF, U+25A0-25FF,
+    U+2600-26FF, U+FF00-FFEF;
 }
 
 // 中文及其他：PingFang
@@ -42,8 +43,9 @@
 
 // html:root 的优先级高于 Element Plus 自带的 :root，保证变量覆盖生效
 html:root {
-  --app-font-family: 'AppNumeric', 'AppSymbol', 'PingFang', 'PingFang SC', 'Helvetica Neue',
-    'Microsoft YaHei', Arial, sans-serif;
+  --app-font-family:
+    'AppNumeric', 'AppSymbol', 'PingFang', 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei',
+    Arial, sans-serif;
   --el-font-family: var(--app-font-family);
 }
 

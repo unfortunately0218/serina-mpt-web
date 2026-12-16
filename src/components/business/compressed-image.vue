@@ -76,8 +76,16 @@
     :fit="fit"
     :lazy="lazy"
     @error="handleLoadError"
+  >
+    <template #placeholder>
+      <span class="compressed-image__placeholder compressed-image__placeholder--loading" />
+    </template>
+  </ElImage>
+  <span
+    v-else-if="rawUrl"
+    :ref="setRootRef"
+    class="compressed-image__placeholder compressed-image__placeholder--loading"
   />
-  <span v-else-if="rawUrl" :ref="setRootRef" class="compressed-image__placeholder" />
 </template>
 
 <style scoped lang="scss">
@@ -86,5 +94,29 @@
     width: 100%;
     height: 100%;
     background: var(--el-fill-color-light);
+
+    &--loading {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 16px;
+        height: 16px;
+        margin: -8px 0 0 -8px;
+        border: 2px solid var(--el-border-color);
+        border-top-color: var(--el-color-primary);
+        border-radius: 50%;
+        animation: compressed-image-spin 0.8s linear infinite;
+      }
+    }
+  }
+
+  @keyframes compressed-image-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 </style>

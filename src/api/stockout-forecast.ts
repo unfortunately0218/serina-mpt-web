@@ -214,6 +214,8 @@ export interface StockoutForecastParams {
   clearance?: boolean
   /** 商品自定义标签（多选，需同时包含全部所选标签） */
   tags?: string[]
+  /** 季节多选（按款号推导，如 2026冬） */
+  seasons?: string[]
 }
 
 export interface StockBranchRow {
@@ -267,9 +269,13 @@ export function getStockoutWarehouses() {
   })
 }
 
-/** 供应商 / 商品标签筛选选项 */
+/** 供应商 / 商品标签 / 季节筛选选项 */
 export function getStockoutFilterOptions() {
-  return request.get<{ suppliers: ProductSupplierOption[]; tags: string[] }>({
+  return request.get<{
+    suppliers: ProductSupplierOption[]
+    tags: string[]
+    seasons: string[]
+  }>({
     url: '/api/inventory/stockout-forecast/filters'
   })
 }

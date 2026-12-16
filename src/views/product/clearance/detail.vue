@@ -92,12 +92,23 @@
             {{ $t('page.productClearance.filteredCount', { shown: filteredStyles.length, total: styles.length }) }}
           </span>
         </div>
-        <div v-if="canBatchApprove" class="style-toolbar__actions">
-          <span v-if="selection.length" class="selection-count">
-            {{ $t('page.productClearance.selectedStyles', { count: selection.length }) }}
+        <div class="style-toolbar__actions">
+          <ElCheckbox
+            v-if="canBatchApprove && filteredStyles.length"
+            :model-value="allFilteredSelected"
+            :indeterminate="partiallySelected"
+            @change="toggleAllFiltered"
+          >
+            {{ $t('page.productClearance.selectAllPages', { count: filteredStyles.length }) }}
+          </ElCheckbox>
+          <span v-if="canBatchApprove && selectedCount" class="selection-count">
+            {{ $t('page.productClearance.selectedStyles', { count: selectedCount }) }}
           </span>
-          <ElDropdown trigger="click" @command="openBatchApprove">
-            <ElButton type="primary" :disabled="!selection.length">
+          <ElButton :loading="exporting" @click="handleExport">
+            {{ $t('page.productClearance.exportAction') }}
+          </ElButton>
+          <ElDropdown v-if="canBatchApprove" trigger="click" @command="openBatchApprove">
+            <ElButton type="primary" :disabled="!selectedCount">
               {{ $t('page.productClearance.batchApprove') }}
               <ElIcon class="dropdown-icon"><ArrowDown /></ElIcon>
             </ElButton>
@@ -208,14 +219,28 @@
 
       <ElTable
         ref="tableRef"
-        :data="filteredStyles"
+        :data="pagedStyles"
         border
         stripe
         row-key="id"
         :max-height="tableHeight"
-        @selection-change="onSelectionChange"
       >
-        <ElTableColumn v-if="canBatchApprove" type="selection" width="46" reserve-selection fixed />
+        <ElTableColumn v-if="canBatchApprove" width="46" align="center" fixed>
+          <template #header>
+            <ElCheckbox
+              :model-value="pageAllSelected"
+              :indeterminate="pageIndeterminate"
+              :disabled="!pagedStyles.length"
+              @change="togglePageSelection"
+            />
+          </template>
+          <template #default="{ row }">
+            <ElCheckbox
+              :model-value="isSelected(row.id)"
+              @change="toggleRow(row.id)"
+            />
+          </template>
+        </ElTableColumn>
         <ElTableColumn :label="$t('page.productList.listImage')" width="64" align="center">
           <template #default="{ row }">
             <CompressedThumb :src="row.thumbUrl || row.imageUrl" :width="42" :height="52" />
@@ -224,15 +249,55 @@
         <ElTableColumn :label="$t('page.productClearance.styleColumn')" min-width="220">
           <template #default="{ row }">
             <div class="style-cell">
-              <div class="style-meta">
+              <div class="style-title">
                 <div class="style-name" :title="row.styleName">{{ row.styleName || '-' }}</div>
-                <div class="style-osn">
-                  {{ row.osn }}
-                  <ElTag v-if="row.color" size="small" effect="plain" class="style-color">
-                    {{ row.color }}
-                  </ElTag>
-                  <span v-if="row.msn" class="style-msn">{{ row.msn }}</span>
-                </div>
+                <ElPopover
+                  v-if="row.missingColors?.length"
+                  placement="top"
+                  :width="300"
+                  trigger="hover"
+                  popper-class="missing-color-popper"
+                >
+                  <template #reference>
+                    <ElTag type="warning" size="small" effect="plain" class="incomplete-tag">
+                      {{ $t('page.productClearance.incompleteStyle') }}
+                    </ElTag>
+                  </template>
+                  <div class="missing-panel">
+                    <div class="missing-panel__title">
+                      {{ $t('page.productClearance.incompleteStyleTitle') }}
+                    </div>
+                    <div class="missing-panel__hint">
+                      {{ $t('page.productClearance.incompleteStyleHint') }}
+                    </div>
+                    <div class="missing-panel__list">
+                      <div
+                        v-for="item in row.missingColors"
+                        :key="`${item.msn}|${item.color}`"
+                        class="missing-panel__row"
+                      >
+                        <span class="missing-panel__color">
+                          <span>{{ item.color || '-' }}</span>
+                          <span v-if="item.msn" class="missing-panel__msn">{{ item.msn }}</span>
+                        </span>
+                        <strong>
+                          {{
+                            $t('page.productClearance.incompleteStockValue', {
+                              count: item.stock
+                            })
+                          }}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                </ElPopover>
+              </div>
+              <div class="style-osn">
+                {{ row.osn }}
+                <ElTag v-if="row.color" size="small" effect="plain" class="style-color">
+                  {{ row.color }}
+                </ElTag>
+                <span v-if="row.msn" class="style-msn">{{ row.msn }}</span>
               </div>
             </div>
           </template>
@@ -276,6 +341,132 @@
         <ElTableColumn :label="$t('page.productClearance.salePrice')" width="95" align="right">
           <template #default="{ row }">{{ money(row.salePrice) }}</template>
         </ElTableColumn>
+        <ElTableColumn
+          :label="$t('page.productClearance.allChannelSales7d')"
+          width="84"
+          align="right"
+        >
+          <template #default="{ row }">
+            <ElPopover
+              placement="top"
+              :width="380"
+              trigger="hover"
+              popper-class="sales-detail-popper"
+              :disabled="!salesPlatforms(row, 'quantity7d').length"
+            >
+              <template #reference>
+                <span class="sales-qty" :class="{ 'is-zero': !row.sales?.quantity7d }">
+                  {{ row.sales?.quantity7d ?? 0 }}
+                </span>
+              </template>
+              <div class="sales-panel">
+                <SalesRingChart
+                  :total="salesRingData(row, 'quantity7d').total"
+                  :label="$t('page.productList.salesRingTotal')"
+                  :segments="salesRingData(row, 'quantity7d').segments"
+                />
+                <div class="mini-table">
+                  <div class="mini-table__head">
+                    <span>{{ $t('page.productList.shopColumn') }}</span>
+                    <span>{{ $t('page.productList.salesQty') }}</span>
+                  </div>
+                  <div class="mini-table__body">
+                    <div
+                      v-for="p in salesPlatforms(row, 'quantity7d')"
+                      :key="`${p.platform}|${p.shopName || ''}`"
+                      class="mini-table__row"
+                    >
+                      <span class="mini-table__shop-cell">
+                        <span class="mini-table__shop">{{ p.shopName || p.platform }}</span>
+                        <span v-if="p.shopName" class="mini-table__sub">{{ p.platform }}</span>
+                      </span>
+                      <strong>{{ p.quantity7d }}</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </ElPopover>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn
+          :label="$t('page.productClearance.allChannelSales30d')"
+          width="84"
+          align="right"
+        >
+          <template #default="{ row }">
+            <ElPopover
+              placement="top"
+              :width="380"
+              trigger="hover"
+              popper-class="sales-detail-popper"
+              :disabled="!salesPlatforms(row, 'quantity30d').length"
+            >
+              <template #reference>
+                <span class="sales-qty" :class="{ 'is-zero': !row.sales?.quantity30d }">
+                  {{ row.sales?.quantity30d ?? 0 }}
+                </span>
+              </template>
+              <div class="sales-panel">
+                <SalesRingChart
+                  :total="salesRingData(row, 'quantity30d').total"
+                  :label="$t('page.productList.salesRingTotal')"
+                  :segments="salesRingData(row, 'quantity30d').segments"
+                />
+                <div class="mini-table">
+                  <div class="mini-table__head">
+                    <span>{{ $t('page.productList.shopColumn') }}</span>
+                    <span>{{ $t('page.productList.salesQty') }}</span>
+                  </div>
+                  <div class="mini-table__body">
+                    <div
+                      v-for="p in salesPlatforms(row, 'quantity30d')"
+                      :key="`${p.platform}|${p.shopName || ''}`"
+                      class="mini-table__row"
+                    >
+                      <span class="mini-table__shop-cell">
+                        <span class="mini-table__shop">{{ p.shopName || p.platform }}</span>
+                        <span v-if="p.shopName" class="mini-table__sub">{{ p.platform }}</span>
+                      </span>
+                      <strong>{{ p.quantity30d }}</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </ElPopover>
+          </template>
+        </ElTableColumn>
+        <template v-for="shop in boundShops" :key="`bound-shop-${shop.id}`">
+          <ElTableColumn
+            :label="shopSalesLabel(shop, 'quantity7d')"
+            width="90"
+            align="right"
+            show-overflow-tooltip
+          >
+            <template #default="{ row }">
+              <span
+                class="shop-sales-qty"
+                :class="{ 'is-zero': !shopSalesQty(row, shop.id, 'quantity7d') }"
+              >
+                {{ shopSalesQty(row, shop.id, 'quantity7d') }}
+              </span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn
+            :label="shopSalesLabel(shop, 'quantity30d')"
+            width="90"
+            align="right"
+            show-overflow-tooltip
+          >
+            <template #default="{ row }">
+              <span
+                class="shop-sales-qty"
+                :class="{ 'is-zero': !shopSalesQty(row, shop.id, 'quantity30d') }"
+              >
+                {{ shopSalesQty(row, shop.id, 'quantity30d') }}
+              </span>
+            </template>
+          </ElTableColumn>
+        </template>
         <ElTableColumn :label="$t('page.productClearance.approveStatus')" width="105" align="center">
           <template #default="{ row }">
             <ElTag :type="styleTagType(row.status)" size="small" effect="light">
@@ -303,21 +494,46 @@
         <ElTableColumn
           v-if="canBatchApprove"
           :label="$t('page.common.action')"
-          width="110"
+          width="165"
           fixed="right"
         >
           <template #default="{ row }">
-            <ElButton link type="primary" @click="openApprove(row)">
-              {{ myApproval(row)
-                ? $t('page.productClearance.reApproveAction')
-                : $t('page.productClearance.approveAction') }}
-            </ElButton>
+            <div class="row-actions">
+              <ElButton
+                link
+                type="primary"
+                :disabled="wholeStyleSelected(row)"
+                @click="selectWholeStyle(row)"
+              >
+                {{ wholeStyleSelected(row)
+                  ? $t('page.productClearance.wholeStyleSelected')
+                  : $t('page.productClearance.selectWholeStyle') }}
+              </ElButton>
+              <ElButton link type="primary" @click="openApprove(row)">
+                {{ myApproval(row)
+                  ? $t('page.productClearance.reApproveAction')
+                  : $t('page.productClearance.approveAction') }}
+              </ElButton>
+            </div>
           </template>
         </ElTableColumn>
         <template #empty>
           <span class="muted-text">{{ $t('page.productClearance.emptyFiltered') }}</span>
         </template>
       </ElTable>
+
+      <div v-if="filteredStyles.length" class="detail-pager">
+        <ElPagination
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="filteredStyles.length"
+          :current-page="pageNum"
+          :page-size="pageSize"
+          :page-sizes="[20, 50, 100]"
+          @current-change="onPageChange"
+          @size-change="onSizeChange"
+        />
+      </div>
 
       <SupplierPickerDialog
         v-model:visible="supplierPickerVisible"
@@ -377,6 +593,7 @@
   import {
     ElButton,
     ElCard,
+    ElCheckbox,
     ElDialog,
     ElDropdown,
     ElDropdownItem,
@@ -386,6 +603,8 @@
     ElMessage,
     ElMessageBox,
     ElOption,
+    ElPagination,
+    ElPopover,
     ElRadio,
     ElRadioGroup,
     ElSelect,
@@ -398,10 +617,12 @@
     approveClearanceStyle,
     approveClearanceStylesBatch,
     deleteClearancePlan,
+    exportClearancePlanStyles,
     fetchClearancePlanDetail,
     startClearancePlan,
     submitClearancePlan,
     withdrawClearancePlan,
+    type ClearanceBoundShop,
     type ClearancePlan,
     type ClearanceStyle
   } from '@/api/clearance'
@@ -422,6 +643,7 @@
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
   import CompressedThumb from './modules/compressed-thumb.vue'
+  import SalesRingChart from '@/views/product/list/modules/sales-ring-chart.vue'
 
   defineOptions({ name: 'ProductClearanceDetail' })
 
@@ -434,10 +656,14 @@
 
   const loading = ref(false)
   const acting = ref(false)
+  const exporting = ref(false)
   const plan = ref<ClearancePlan>()
   const styles = ref<ClearanceStyle[]>([])
+  const boundShops = ref<ClearanceBoundShop[]>([])
   const tableRef = ref<InstanceType<typeof ElTable>>()
-  const selection = ref<ClearanceStyle[]>([])
+  const selectedIds = ref<Set<number>>(new Set())
+  const pageNum = ref(1)
+  const pageSize = ref(20)
 
   const filter = reactive({
     osn: [] as string[],
@@ -459,7 +685,7 @@
   const supplierPickerVisible = ref(false)
 
   const planId = computed(() => Number(route.params.id))
-  const tableHeight = computed(() => Math.max(360, window.innerHeight - 430))
+  const tableHeight = computed(() => Math.max(360, window.innerHeight - 480))
 
   const canBatchApprove = computed(
     () => !!plan.value?.canApprove && hasPermission('product:clearance:approve')
@@ -497,6 +723,107 @@
     })
   )
 
+  const pagedStyles = computed(() => {
+    const start = (pageNum.value - 1) * pageSize.value
+    return filteredStyles.value.slice(start, start + pageSize.value)
+  })
+
+  const selectedCount = computed(() => selectedIds.value.size)
+  const pageAllSelected = computed(
+    () =>
+      pagedStyles.value.length > 0 &&
+      pagedStyles.value.every((row) => selectedIds.value.has(row.id))
+  )
+  const pageIndeterminate = computed(
+    () =>
+      !pageAllSelected.value && pagedStyles.value.some((row) => selectedIds.value.has(row.id))
+  )
+  const allFilteredSelected = computed(
+    () =>
+      filteredStyles.value.length > 0 &&
+      filteredStyles.value.every((row) => selectedIds.value.has(row.id))
+  )
+  const partiallySelected = computed(
+    () => !allFilteredSelected.value && selectedIds.value.size > 0
+  )
+
+  const isSelected = (id: number) => selectedIds.value.has(id)
+
+  const stylesByOsn = computed(() => {
+    const map = new Map<string, ClearanceStyle[]>()
+    styles.value.forEach((row) => {
+      const list = map.get(row.osn) || []
+      list.push(row)
+      map.set(row.osn, list)
+    })
+    return map
+  })
+
+  const wholeStyleSelected = (row: ClearanceStyle) => {
+    const rows = stylesByOsn.value.get(row.osn) || []
+    return rows.length > 0 && rows.every((item) => selectedIds.value.has(item.id))
+  }
+
+  const selectWholeStyle = (row: ClearanceStyle) => {
+    const rows = stylesByOsn.value.get(row.osn) || []
+    if (!rows.length) return
+    const next = new Set(selectedIds.value)
+    rows.forEach((item) => next.add(item.id))
+    selectedIds.value = next
+  }
+
+  const toggleRow = (id: number) => {
+    const next = new Set(selectedIds.value)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    selectedIds.value = next
+  }
+
+  const togglePageSelection = () => {
+    const next = new Set(selectedIds.value)
+    if (pageAllSelected.value) {
+      pagedStyles.value.forEach((row) => next.delete(row.id))
+    } else {
+      pagedStyles.value.forEach((row) => next.add(row.id))
+    }
+    selectedIds.value = next
+  }
+
+  const toggleAllFiltered = () => {
+    if (allFilteredSelected.value) {
+      selectedIds.value = new Set()
+    } else {
+      selectedIds.value = new Set(filteredStyles.value.map((row) => row.id))
+    }
+  }
+
+  const onPageChange = (page: number) => {
+    pageNum.value = page
+  }
+
+  const onSizeChange = (size: number) => {
+    pageSize.value = size
+    pageNum.value = 1
+  }
+
+  watch(
+    filter,
+    () => {
+      pageNum.value = 1
+    },
+    { deep: true }
+  )
+
+  watch(filteredStyles, (rows) => {
+    const validIds = new Set(rows.map((row) => row.id))
+    const kept = [...selectedIds.value].filter((id) => validIds.has(id))
+    if (kept.length !== selectedIds.value.size) {
+      selectedIds.value = new Set(kept)
+    }
+    const maxPage = Math.max(1, Math.ceil(rows.length / pageSize.value))
+    if (pageNum.value > maxPage) pageNum.value = maxPage
+  })
+
   const approveVisible = ref(false)
   const approveState = reactive({
     mode: 'single' as 'single' | 'batch',
@@ -510,6 +837,136 @@
   const formatDateTime = (value?: string | null) =>
     value ? value.replace('T', ' ').slice(0, 16) : '-'
   const money = (value: number) => (value ?? 0).toFixed(2)
+
+  type SalesField = 'quantity7d' | 'quantity30d'
+
+  const salesPlatforms = (row: ClearanceStyle, field: SalesField) =>
+    (row.sales?.platforms ?? []).filter((p) => (p[field] ?? 0) > 0)
+
+  const shopSalesLabel = (shop: ClearanceBoundShop, field: SalesField) =>
+    t(
+      field === 'quantity7d'
+        ? 'page.productClearance.shopSales7d'
+        : 'page.productClearance.shopSales30d',
+      { shop: shop.name }
+    )
+
+  const shopSalesQty = (row: ClearanceStyle, shopId: number, field: SalesField) =>
+    row.shopSales?.find((item) => item.shopId === shopId)?.[field] ?? 0
+
+  const PLATFORM_RING_COLORS: Record<string, string> = {
+    唯品会: '#F10180',
+    爱库存: '#7C3AED',
+    淘宝天猫: '#FF7A00',
+    天猫: '#FF7A00',
+    淘宝: '#FF7A00',
+    拼多多: '#E5484D',
+    京东商城: '#9F1239',
+    京东: '#9F1239',
+    小红书: '#06B6D4',
+    头条放心购: '#2F6BFF',
+    抖音: '#2F6BFF',
+    快手: '#EAB308',
+    视频号: '#10B981',
+    线下店铺: '#6B7280',
+    其他平台: '#A1A5AB',
+    未知平台: '#A1A5AB'
+  }
+
+  const SALES_RING_COLORS = [
+    '#3B82F6',
+    '#10B981',
+    '#F59E0B',
+    '#8B5CF6',
+    '#EF4444',
+    '#06B6D4',
+    '#F97316',
+    '#84CC16',
+    '#EC4899',
+    '#14B8A6'
+  ]
+
+  const SHOP_COLOR_STEPS = [0, 0.32, -0.24, 0.55, -0.4, 0.75, -0.55, 0.16]
+
+  const blendHex = (hex: string, ratio: number): string => {
+    const value = Number.parseInt(hex.slice(1), 16)
+    const target = ratio >= 0 ? 255 : 0
+    const weight = Math.abs(ratio)
+    const channel = (shift: number) => {
+      const base = (value >> shift) & 0xff
+      return Math.round(base + (target - base) * weight)
+    }
+    return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0))
+      .toString(16)
+      .padStart(6, '0')}`
+  }
+
+  const platformRingColor = (platform: string): string => {
+    const mapped = PLATFORM_RING_COLORS[platform]
+    if (mapped) return mapped
+    let hash = 0
+    for (const ch of platform) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+    return SALES_RING_COLORS[hash % SALES_RING_COLORS.length]
+  }
+
+  const ringKey = (platform: string, shopName: string) => `${platform}::${shopName}`
+
+  const shopRingColors = (row: ClearanceStyle): Map<string, string> => {
+    const shopsByPlatform = new Map<string, string[]>()
+    ;(row.sales?.platforms ?? []).forEach((p) => {
+      const shop = (p.shopName ?? '').trim()
+      if (!shop) return
+      const list = shopsByPlatform.get(p.platform) ?? []
+      if (!list.includes(shop)) list.push(shop)
+      shopsByPlatform.set(p.platform, list)
+    })
+    const colors = new Map<string, string>()
+    shopsByPlatform.forEach((shops, platform) => {
+      const base = platformRingColor(platform)
+      shops
+        .sort((a, b) => a.localeCompare(b, 'zh-CN'))
+        .forEach((shop, index) => {
+          const ratio = SHOP_COLOR_STEPS[index % SHOP_COLOR_STEPS.length]
+          colors.set(ringKey(platform, shop), ratio === 0 ? base : blendHex(base, ratio))
+        })
+    })
+    return colors
+  }
+
+  const salesRingData = (row: ClearanceStyle, field: SalesField) => {
+    const totals = new Map<string, { platform: string; shopName: string; qty: number }>()
+    salesPlatforms(row, field).forEach((p) => {
+      const platform = p.platform || '未知平台'
+      const shopName = (p.shopName ?? '').trim()
+      const key = ringKey(platform, shopName)
+      const current = totals.get(key)
+      const qty = p[field] ?? 0
+      if (current) {
+        current.qty += qty
+      } else {
+        totals.set(key, { platform, shopName, qty })
+      }
+    })
+    const shopColors = shopRingColors(row)
+    const entries = [...totals.values()].sort((a, b) => b.qty - a.qty)
+    const total = entries.reduce((sum, entry) => sum + entry.qty, 0)
+    let start = 0
+    const segments = entries.map((entry) => {
+      const percent = total > 0 ? (entry.qty / total) * 100 : 0
+      const key = ringKey(entry.platform, entry.shopName)
+      const segment = {
+        key,
+        label: entry.shopName || entry.platform,
+        qty: entry.qty,
+        percent,
+        start,
+        color: shopColors.get(key) ?? platformRingColor(entry.platform)
+      }
+      start += percent
+      return segment
+    })
+    return { total, segments }
+  }
 
   const statusLabel = (status: number) => {
     const map: Record<number, string> = {
@@ -559,14 +1016,15 @@
       const detail = await fetchClearancePlanDetail(planId.value)
       plan.value = detail.plan
       styles.value = detail.styles || []
+      boundShops.value = detail.boundShops || []
       if (detail.plan?.name) {
         worktabStore.updateTabTitle(
           route.path,
           t('page.productClearance.tabTitle', { name: detail.plan.name })
         )
       }
-      selection.value = []
-      nextTick(() => tableRef.value?.clearSelection())
+      selectedIds.value = new Set()
+      nextTick(() => tableRef.value?.doLayout())
     } finally {
       loading.value = false
     }
@@ -606,10 +1064,46 @@
     filter.tags = []
     filter.seasons = []
     filter.status = undefined
+    pageNum.value = 1
   }
 
-  const onSelectionChange = (rows: ClearanceStyle[]) => {
-    selection.value = rows
+  const handleExport = async () => {
+    if (!plan.value) return
+    if (!filteredStyles.value.length) {
+      ElMessage.warning(t('page.productClearance.exportEmpty'))
+      return
+    }
+    exporting.value = true
+    try {
+      const blob = await exportClearancePlanStyles(planId.value, {
+        osn: filter.osn.length ? filter.osn : undefined,
+        msn: filter.msn.length ? filter.msn : undefined,
+        name: filter.name.trim() || undefined,
+        category: filter.category.length ? filter.category : undefined,
+        brandSn: filter.brandSn.length ? filter.brandSn : undefined,
+        supplier: filter.supplier.length ? filter.supplier : undefined,
+        tags: filter.tags.length ? filter.tags : undefined,
+        seasons: filter.seasons.length ? filter.seasons : undefined,
+        status: filter.status
+      })
+      const d = new Date()
+      const p = (n: number) => String(n).padStart(2, '0')
+      const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`
+      const safeName = (plan.value.name || '清仓计划').replace(/[\\/:*?"<>|]/g, '_')
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${safeName}_清仓明细_${stamp}.xlsx`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+      ElMessage.success(t('page.productClearance.exportSuccess'))
+    } catch {
+      // 拦截器已提示
+    } finally {
+      exporting.value = false
+    }
   }
 
   const openApprove = (row: ClearanceStyle) => {
@@ -624,13 +1118,13 @@
   }
 
   const openBatchApprove = (command: string | number | object) => {
-    if (!selection.value.length) {
+    if (!selectedIds.value.size) {
       ElMessage.warning(t('page.productClearance.selectFirst'))
       return
     }
     approveState.mode = 'batch'
     approveState.row = null
-    approveState.ids = selection.value.map((row) => row.id)
+    approveState.ids = [...selectedIds.value]
     approveState.count = approveState.ids.length
     approveState.approved = command !== 'reject'
     approveState.remark = ''
@@ -746,7 +1240,11 @@
     }
   }
 
-  watch(planId, () => load().catch(() => undefined))
+  watch(planId, () => {
+    pageNum.value = 1
+    selectedIds.value = new Set()
+    load().catch(() => undefined)
+  })
   onMounted(() => {
     load().catch(() => undefined)
     loadFilterOptions().catch(() => undefined)
@@ -890,7 +1388,73 @@
     min-width: 0;
   }
 
+  .style-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .incomplete-tag {
+    flex: none;
+    cursor: help;
+  }
+
+  .missing-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &__title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+    }
+
+    &__hint {
+      font-size: 12px;
+      color: var(--el-text-color-secondary);
+    }
+
+    &__list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    &__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--el-text-color-regular);
+    }
+
+    &__color {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    &__msn {
+      color: var(--el-text-color-secondary);
+    }
+  }
+
+  .row-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    :deep(.el-button + .el-button) {
+      margin-left: 0;
+    }
+  }
+
   .style-name {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -908,7 +1472,6 @@
 
   .style-msn,
   .approve-msn {
-    font-family: var(--el-font-family-mono, monospace);
     font-size: 12px;
     color: var(--el-text-color-regular);
   }
@@ -916,6 +1479,33 @@
   .stock-num {
     font-variant-numeric: tabular-nums;
     color: var(--el-text-color-primary);
+  }
+
+  .sales-qty {
+    font-variant-numeric: tabular-nums;
+    border-bottom: 1px dashed var(--el-border-color);
+    cursor: help;
+
+    &.is-zero {
+      color: var(--el-text-color-placeholder);
+      border-bottom-color: transparent;
+      cursor: default;
+    }
+  }
+
+  .shop-sales-qty {
+    font-variant-numeric: tabular-nums;
+    color: var(--el-text-color-primary);
+
+    &.is-zero {
+      color: var(--el-text-color-placeholder);
+    }
+  }
+
+  .detail-pager {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
   }
 
   .muted-text {

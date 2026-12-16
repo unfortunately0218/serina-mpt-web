@@ -31,14 +31,12 @@
 </script>
 
 <template>
-  <img
-    v-if="displayUrl"
+  <img v-if="displayUrl" :ref="setRootRef" :src="displayUrl" alt="" @error="handleLoadError" />
+  <span
+    v-else-if="src"
     :ref="setRootRef"
-    :src="displayUrl"
-    alt=""
-    @error="handleLoadError"
+    class="compressed-img__placeholder compressed-img__placeholder--loading"
   />
-  <span v-else-if="src" :ref="setRootRef" class="compressed-img__placeholder" />
 </template>
 
 <style scoped lang="scss">
@@ -47,5 +45,29 @@
     width: 100%;
     height: 100%;
     background: var(--el-fill-color-light);
+
+    &--loading {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 16px;
+        height: 16px;
+        margin: -8px 0 0 -8px;
+        border: 2px solid var(--el-border-color);
+        border-top-color: var(--el-color-primary);
+        border-radius: 50%;
+        animation: compressed-img-spin 0.8s linear infinite;
+      }
+    }
+  }
+
+  @keyframes compressed-img-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 </style>

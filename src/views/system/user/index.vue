@@ -47,6 +47,13 @@
         @success="refreshData"
       />
 
+      <!-- 聚水潭店铺管理 -->
+      <UserJstShopsDialog
+        v-model="jstShopsVisible"
+        :user-data="currentRow"
+        @success="refreshData"
+      />
+
       <!-- 分配独占 / 保留平台 -->
       <ElDialog
         v-model="grantVisible"
@@ -60,14 +67,27 @@
             <span>{{ currentRow?.username }}</span>
           </ElFormItem>
           <ElFormItem :label="$t('page.systemUser.lockPlatform')">
-            <ElSelect
-              v-model="grantForm.platform"
-              class="w-full"
-              clearable
-              :placeholder="$t('page.systemUser.lockPlatformNone')"
-            >
-              <ElOption v-for="p in grantOptions" :key="p" :label="p" :value="p" />
-            </ElSelect>
+            <div class="grant-platform">
+              <ElSelect
+                v-model="grantForm.platform"
+                class="w-full"
+                clearable
+                :placeholder="$t('page.systemUser.lockPlatformNone')"
+              >
+                <ElOption v-for="p in grantOptions" :key="p" :label="p" :value="p" />
+                <ElOption
+                  :label="$t('page.systemUser.lockPlatformCustom')"
+                  :value="CUSTOM_PLATFORM"
+                />
+              </ElSelect>
+              <ElInput
+                v-if="grantForm.platform === CUSTOM_PLATFORM"
+                v-model="grantForm.customPlatform"
+                maxlength="32"
+                show-word-limit
+                :placeholder="$t('page.systemUser.lockPlatformCustomPlaceholder')"
+              />
+            </div>
           </ElFormItem>
         </ElForm>
         <div class="grant-tip">{{ $t('page.systemUser.lockPlatformTip') }}</div>
@@ -97,7 +117,8 @@
   import UserSearch from './modules/user-search.vue'
   import UserDialog from './modules/user-dialog.vue'
   import UserAssignRolesDialog from './modules/user-assign-roles-dialog.vue'
-  import { ElTag, ElSwitch, ElMessageBox } from 'element-plus'
+  import UserJstShopsDialog from './modules/user-jst-shops-dialog.vue'
+  import { ElTag, ElSwitch, ElMessageBox, ElTooltip } from 'element-plus'
   import { useI18n } from 'vue-i18n'
 
   defineOptions({ name: 'User' })
@@ -123,6 +144,7 @@
   const dialogVisible = ref(false)
   const dialogType = ref<'add' | 'edit'>('add')
   const assignVisible = ref(false)
+  const jstShopsVisible = ref(false)
   const currentRow = ref<UserPageItem>()
 
   const {
@@ -183,6 +205,33 @@
           width: 110
         },
         {
+          prop: 'shopAlias',
+          label: t('page.systemUser.shopAlias'),
+          width: 150,
+          formatter: (row: UserPageItem) => {
+            const alias = (row.shopAlias || '').trim()
+            const shops = row.boundShops?.length
+              ? row.boundShops
+              : [t('page.systemUser.jstShopEmptySelected')]
+            return h(
+              ElTooltip,
+              { placement: 'top' },
+              {
+                default: () =>
+                  alias
+                    ? h(ElTag, { type: 'info', effect: 'plain', class: 'shop-alias-tag' }, () => alias)
+                    : h('span', { class: 'text-gray-400' }, '-'),
+                content: () =>
+                  h(
+                    'div',
+                    {},
+                    shops.map((shop) => h('div', { key: shop }, shop))
+                  )
+              }
+            )
+          }
+        },
+        {
           prop: 'lockPlatform',
           label: t('page.systemUser.lockPlatform'),
           width: 130,
@@ -232,6 +281,13 @@
                   key: 'grantPlatform',
                   label: t('page.systemUser.assignLockPlatform'),
                   icon: 'ri:store-3-line',
+                  auth: 'system:user:assign-role',
+                  disabled: !operable
+                },
+                {
+                  key: 'manageJstShops',
+                  label: t('page.systemUser.manageJstShops'),
+                  icon: 'ri:store-2-line',
                   auth: 'system:user:assign-role',
                   disabled: !operable
                 },
@@ -293,6 +349,10 @@
         break
       case 'grantPlatform':
         openGrant(row)
+        break
+      case 'manageJstShops':
+        currentRow.value = row
+        jstShopsVisible.value = true
         break
       case 'resetPwd':
         handleResetPassword(row)
@@ -356,7 +416,11 @@
   const grantVisible = ref(false)
   const grantSaving = ref(false)
   const grantOptions = ref<string[]>([])
-  const grantForm = reactive<{ platform: string | null }>({ platform: null })
+  const CUSTOM_PLATFORM = '__custom__'
+  const grantForm = reactive<{ platform: string | null; customPlatform: string }>({
+    platform: null,
+    customPlatform: ''
+  })
 
   const loadGrants = async () => {
     try {
@@ -377,7 +441,6 @@
 
   const openGrant = async (row: UserPageItem) => {
     currentRow.value = row
-    grantForm.platform = grantMap.value[row.username] || null
     grantVisible.value = true
     if (!grantOptions.value.length) {
       try {
@@ -386,15 +449,31 @@
         grantOptions.value = []
       }
     }
+    const saved = (grantMap.value[row.username] || '').trim()
+    if (saved && !grantOptions.value.includes(saved)) {
+      grantForm.platform = CUSTOM_PLATFORM
+      grantForm.customPlatform = saved
+    } else {
+      grantForm.platform = saved || null
+      grantForm.customPlatform = ''
+    }
   }
 
   const saveGrant = async () => {
     if (!currentRow.value) return
+    const isCustom = grantForm.platform === CUSTOM_PLATFORM
+    const platform = isCustom
+      ? grantForm.customPlatform.trim()
+      : (grantForm.platform || '').trim()
+    if (isCustom && !platform) {
+      ElMessage.warning(t('page.systemUser.lockPlatformCustomRequired'))
+      return
+    }
     grantSaving.value = true
     try {
       await saveProductLockGrant({
         username: currentRow.value.username,
-        platform: grantForm.platform || null
+        platform: platform || null
       })
       ElMessage.success(t('page.systemUser.grantLockPlatformDone'))
       grantVisible.value = false
@@ -408,3 +487,19 @@
 
   onMounted(loadGrants)
 </script>
+
+<style lang="scss" scoped>
+  .grant-platform {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  :deep(.shop-alias-tag) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>

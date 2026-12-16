@@ -337,6 +337,10 @@ export interface ProductListParams {
   moqMin?: number
   /** 起订量范围最大值 */
   moqMax?: number
+  /** 库存范围（库存合计）最小值 */
+  stockMin?: number
+  /** 库存范围（库存合计）最大值 */
+  stockMax?: number
   /** 服务端排序字段：marketPrice / salePrice / costPrice / floorPrice / stock / sales7d / sales30d / updateTime */
   sortField?: string
   /** 服务端排序方向：asc / desc */
@@ -606,6 +610,8 @@ export interface ProductExportParams {
   seasons?: string[]
   /** 是否线下款（按唯品会款号前缀分仓判定） */
   offlineStyle?: boolean
+  /** 是否清仓款 */
+  clearance?: boolean
   /** 导出维度 key（EXCEL / OFFERING 使用，为空导出全部维度） */
   fields?: string[]
 }
