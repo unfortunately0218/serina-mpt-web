@@ -26,6 +26,15 @@
             {{ $t('page.productClearance.startAction') }}
           </ElButton>
           <ElButton
+            v-if="plan.canUnstart && hasPermission('product:clearance:start')"
+            type="warning"
+            plain
+            :loading="acting"
+            @click="handleUnstart"
+          >
+            {{ $t('page.productClearance.unstartAction') }}
+          </ElButton>
+          <ElButton
             v-if="plan.canWithdraw && hasPermission('product:clearance:withdraw')"
             :loading="acting"
             @click="handleWithdraw"
@@ -243,7 +252,14 @@
         </ElTableColumn>
         <ElTableColumn :label="$t('page.productList.listImage')" width="64" align="center">
           <template #default="{ row }">
-            <CompressedThumb :src="row.thumbUrl || row.imageUrl" :width="42" :height="52" />
+            <CompressedThumb
+              :src="row.imageUrl || row.thumbUrl"
+              :width="42"
+              :height="52"
+              :preview="true"
+              :preview-src-list="previewUrls"
+              :initial-index="previewIndex(row)"
+            />
           </template>
         </ElTableColumn>
         <ElTableColumn :label="$t('page.productClearance.styleColumn')" min-width="220">
@@ -621,6 +637,7 @@
     fetchClearancePlanDetail,
     startClearancePlan,
     submitClearancePlan,
+    unstartClearancePlan,
     withdrawClearancePlan,
     type ClearanceBoundShop,
     type ClearancePlan,
@@ -727,6 +744,17 @@
     const start = (pageNum.value - 1) * pageSize.value
     return filteredStyles.value.slice(start, start + pageSize.value)
   })
+
+  const previewStyles = computed(() =>
+    pagedStyles.value.filter((row) => Boolean(row.imageUrl || row.thumbUrl))
+  )
+  const previewUrls = computed(() =>
+    previewStyles.value.map((row) => row.imageUrl || row.thumbUrl || '')
+  )
+  const previewIndex = (row: ClearanceStyle) => {
+    const index = previewStyles.value.findIndex((item) => item.id === row.id)
+    return index >= 0 ? index : 0
+  }
 
   const selectedCount = computed(() => selectedIds.value.size)
   const pageAllSelected = computed(
@@ -1191,6 +1219,27 @@
     try {
       await startClearancePlan(plan.value.id)
       ElMessage.success(t('page.productClearance.startSuccess'))
+      await load()
+    } finally {
+      acting.value = false
+    }
+  }
+
+  const handleUnstart = async () => {
+    if (!plan.value) return
+    try {
+      await ElMessageBox.confirm(
+        t('page.productClearance.unstartConfirm'),
+        t('page.productClearance.unstartAction'),
+        { type: 'warning' }
+      )
+    } catch {
+      return
+    }
+    acting.value = true
+    try {
+      await unstartClearancePlan(plan.value.id)
+      ElMessage.success(t('page.productClearance.unstartSuccess'))
       await load()
     } finally {
       acting.value = false

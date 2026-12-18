@@ -196,6 +196,10 @@
             <ElOption :label="$t('page.inventoryForecast.outOfStock')" value="OUT_OF_STOCK" />
             <ElOption :label="$t('page.inventoryForecast.lowStock')" value="LOW_STOCK" />
             <ElOption :label="$t('page.inventoryForecast.normal')" value="NORMAL" />
+            <ElOption
+              :label="$t('page.inventoryForecast.unreplenishableStatus')"
+              value="UNREPLENISHABLE"
+            />
             <ElOption :label="$t('page.inventoryForecast.ignoredStatus')" value="IGNORED" />
           </ElSelect>
         </ElFormItem>
@@ -271,6 +275,14 @@
         >
           <div class="stat-value">{{ formatInt(summary.normalCount) }}</div>
           <div class="stat-label">{{ $t('page.inventoryForecast.normalSellable') }}</div>
+        </div>
+        <div
+          class="stat-card unreplenishable"
+          :class="{ active: activeStatuses.includes('UNREPLENISHABLE') }"
+          @click="toggleStatus('UNREPLENISHABLE')"
+        >
+          <div class="stat-value">{{ formatInt(summary.unreplenishableCount) }}</div>
+          <div class="stat-label">{{ $t('page.inventoryForecast.unreplenishableStatus') }}</div>
         </div>
         <div
           class="stat-card ignored"
@@ -1009,6 +1021,7 @@
     outOfStockCount: 0,
     lowStockCount: 0,
     normalCount: 0,
+    unreplenishableCount: 0,
     totalStock: 0,
     salesQty: 0,
     excludedNoSalesCount: 0,
@@ -1104,6 +1117,7 @@
   const statusLabel = (status: StockoutStatus) => {
     if (status === 'OUT_OF_STOCK') return t('page.inventoryForecast.outOfStock')
     if (status === 'LOW_STOCK') return t('page.inventoryForecast.lowStock')
+    if (status === 'UNREPLENISHABLE') return t('page.inventoryForecast.unreplenishableStatus')
     return t('page.inventoryForecast.normal')
   }
   const barcodeStatusLabel = (status: StockoutStatus) => {
@@ -1111,14 +1125,16 @@
     if (status === 'LOW_STOCK') return t('page.inventoryForecast.lowStock')
     return t('page.inventoryForecast.inStock')
   }
-  const statusType = (status: StockoutStatus) => {
+  const statusType = (status: StockoutStatus): 'danger' | 'warning' | 'info' | 'success' => {
     if (status === 'OUT_OF_STOCK') return 'danger'
     if (status === 'LOW_STOCK') return 'warning'
+    if (status === 'UNREPLENISHABLE') return 'info'
     return 'success'
   }
   const statusClass = (status: StockoutStatus) => {
     if (status === 'OUT_OF_STOCK') return 'danger'
     if (status === 'LOW_STOCK') return 'warning'
+    if (status === 'UNREPLENISHABLE') return 'unreplenishable'
     return 'normal'
   }
 
@@ -1521,6 +1537,17 @@
       return
     }
     const next = row.replenishable === false
+    if (!next) {
+      try {
+        await ElMessageBox.confirm(
+          t('page.inventoryForecast.unreplenishableConfirm'),
+          t('page.inventoryForecast.unreplenishableConfirmTitle'),
+          { type: 'warning', confirmButtonText: t('page.common.confirm') }
+        )
+      } catch {
+        return
+      }
+    }
     try {
       await updateStockoutReplenish({ osn: row.osn, replenishable: next })
       row.replenishable = next
@@ -1529,6 +1556,7 @@
           ? t('page.inventoryForecast.replenishableSet')
           : t('page.inventoryForecast.unreplenishableSet')
       )
+      loadList()
     } catch {
       // 拦截器已提示
     }
@@ -1842,6 +1870,10 @@
       &.ignored .stat-value {
         color: var(--el-text-color-secondary);
       }
+
+      &.unreplenishable .stat-value {
+        color: var(--el-color-info);
+      }
     }
 
     .toolbar {
@@ -2091,6 +2123,10 @@
 
       &.normal {
         color: var(--el-color-success);
+      }
+
+      &.unreplenishable {
+        color: var(--el-color-info);
       }
     }
 

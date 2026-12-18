@@ -9,7 +9,7 @@ import type { ProductSupplierOption } from '@/api/product'
  * 条码以最长货号前缀归属到货号。
  */
 
-export type StockoutStatus = 'OUT_OF_STOCK' | 'LOW_STOCK' | 'NORMAL'
+export type StockoutStatus = 'OUT_OF_STOCK' | 'LOW_STOCK' | 'NORMAL' | 'UNREPLENISHABLE'
 export type StockoutStatusFilter = StockoutStatus | 'IGNORED'
 
 export interface StockoutForecastSummary {
@@ -17,6 +17,8 @@ export interface StockoutForecastSummary {
   outOfStockCount: number
   lowStockCount: number
   normalCount: number
+  /** 不可补款式数量（归入独立分类，不计入已断货 / 即将断货） */
+  unreplenishableCount: number
   totalStock: number
   salesQty: number
   /** 有库存但销量窗口内无有效订单、已排除的货号数 */
@@ -197,7 +199,7 @@ export interface StockoutForecastParams {
   /** 货号批量搜索：逐项模糊匹配 */
   msn?: string[]
   category?: string
-  /** 状态筛选（多选取并集：OUT_OF_STOCK/LOW_STOCK/NORMAL/IGNORED） */
+  /** 状态筛选（多选取并集：OUT_OF_STOCK/LOW_STOCK/NORMAL/UNREPLENISHABLE/IGNORED） */
   status?: StockoutStatusFilter[]
   sortBy?: string
   sortOrder?: 'asc' | 'desc'

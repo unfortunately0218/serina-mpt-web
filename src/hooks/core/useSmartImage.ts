@@ -24,6 +24,8 @@ interface SmartImageOptions {
    * 原生 img 若按原始比例自适应高度，量不到高度就按兜底尺寸裁切会变形，这种场景必须开启。
    */
   requireMeasure?: boolean
+  /** 强制走前端 canvas 重采样，不请求服务端缩略图 */
+  canvasOnly?: boolean
 }
 
 interface SmartImageResult {
@@ -89,7 +91,7 @@ export function useSmartImage(options: SmartImageOptions): SmartImageResult {
       displayUrl.value = ''
     }
     if (!raw) return
-    if (isServerThumbUrl(raw) && !forceCanvas) {
+    if (!options.canvasOnly && isServerThumbUrl(raw) && !forceCanvas) {
       displayUrl.value = resolveAssetUrl(raw)
       return
     }
@@ -100,7 +102,7 @@ export function useSmartImage(options: SmartImageOptions): SmartImageResult {
 
     const { width, height } = box.value
     let url: string | null = null
-    if (!forceCanvas && canUseServerThumb(raw)) {
+    if (!options.canvasOnly && !forceCanvas && canUseServerThumb(raw)) {
       const ratio = pixelRatio()
       url = await requestThumbUrl(raw, width * ratio, height * ratio)
       if (current !== token) return

@@ -628,7 +628,7 @@ export interface ProductExportTaskParams extends ProductExportParams {
 export interface ProductExportTask {
   id: number
   taskType: ProductExportType
-  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
+  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
   fileName: string
   storageKey: string | null
   fileSize: number
@@ -657,6 +657,13 @@ export function listProductExportTasks(limit = 20) {
   return request.get<ProductExportTask[]>({
     url: '/api/product/export/tasks',
     params: { limit }
+  })
+}
+
+/** 中断等待中或执行中的导出任务 */
+export function cancelProductExportTask(id: number) {
+  return request.post<boolean>({
+    url: `/api/product/export/task/${id}/cancel`
   })
 }
 

@@ -95,7 +95,7 @@
         <ElTableColumn :label="$t('page.productClearance.startTime')" width="150">
           <template #default="{ row }">{{ formatDateTime(row.startTime) }}</template>
         </ElTableColumn>
-        <ElTableColumn :label="$t('page.common.action')" width="290" fixed="right">
+        <ElTableColumn :label="$t('page.common.action')" width="350" fixed="right">
           <template #default="{ row }">
             <ElButton link type="primary" @click="openDetail(row)">
               {{ $t('page.productClearance.viewAction') }}
@@ -131,6 +131,14 @@
               @click="handleStart(row)"
             >
               {{ $t('page.productClearance.startAction') }}
+            </ElButton>
+            <ElButton
+              v-if="row.canUnstart && hasPermission('product:clearance:start')"
+              link
+              type="warning"
+              @click="handleUnstart(row)"
+            >
+              {{ $t('page.productClearance.unstartAction') }}
             </ElButton>
             <ElButton
               v-if="row.canDelete && hasPermission('product:clearance:delete')"
@@ -182,6 +190,7 @@
     fetchClearancePlans,
     startClearancePlan,
     submitClearancePlan,
+    unstartClearancePlan,
     withdrawClearancePlan,
     type ClearancePlan
   } from '@/api/clearance'
@@ -317,6 +326,21 @@
     }
     await startClearancePlan(row.id)
     ElMessage.success(t('page.productClearance.startSuccess'))
+    loadList()
+  }
+
+  const handleUnstart = async (row: ClearancePlan) => {
+    try {
+      await ElMessageBox.confirm(
+        t('page.productClearance.unstartConfirm'),
+        t('page.productClearance.unstartAction'),
+        { type: 'warning' }
+      )
+    } catch {
+      return
+    }
+    await unstartClearancePlan(row.id)
+    ElMessage.success(t('page.productClearance.unstartSuccess'))
     loadList()
   }
 

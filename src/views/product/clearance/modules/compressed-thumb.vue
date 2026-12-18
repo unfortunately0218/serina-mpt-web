@@ -1,13 +1,16 @@
-<!-- 商品缩略图：服务端压缩优先，canvas 兜底，避免浏览器硬缩放原图产生锯齿 -->
+<!-- 商品缩略图：强制 canvas 重采样消除锯齿，支持点击预览原图并左右切换 -->
 <template>
-  <img
+  <ElImage
     v-if="displayUrl"
     :ref="setRootRef"
     :src="displayUrl"
+    :preview-src-list="previewUrls"
+    :initial-index="initialIndex"
+    preview-teleported
+    fit="cover"
     class="compressed-thumb"
+    :class="{ 'compressed-thumb--previewable': previewUrls.length > 0 }"
     :style="{ width: `${width}px`, height: `${height}px` }"
-    draggable="false"
-    alt=""
     @error="handleLoadError"
   />
   <span
@@ -22,29 +25,54 @@
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
+  import { ElImage } from 'element-plus'
   import { useSmartImage } from '@/hooks/core/useSmartImage'
+  import { resolveAssetUrl } from '@/utils/asset'
 
   const props = withDefaults(
     defineProps<{
       src?: string | null
       width?: number
       height?: number
+      quality?: number
+      /** 是否可点击放大，放大时使用原图 */
+      preview?: boolean
+      /** 预览图列表（原图地址，未解析），用于左右切换 */
+      previewSrcList?: string[]
+      initialIndex?: number
     }>(),
     {
       src: '',
       width: 44,
-      height: 56
+      height: 56,
+      quality: 0.92,
+      preview: false,
+      previewSrcList: () => [],
+      initialIndex: 0
     }
   )
+
+  const previewUrls = computed(() => {
+    const list = props.previewSrcList?.length
+      ? props.previewSrcList
+      : props.preview && props.src
+        ? [props.src]
+        : []
+    return list.map((url) => resolveAssetUrl(url)).filter(Boolean)
+  })
 
   const { rootRef, displayUrl, handleLoadError } = useSmartImage({
     src: () => props.src || '',
     width: props.width,
-    height: props.height
+    height: props.height,
+    quality: props.quality,
+    canvasOnly: true
   })
 
   const setRootRef = (el: unknown) => {
-    rootRef.value = (el as HTMLElement | null) ?? null
+    const target = (el as { $el?: HTMLElement } | null)?.$el ?? el
+    rootRef.value = (target as HTMLElement | null) ?? null
   }
 </script>
 
@@ -52,9 +80,20 @@
   .compressed-thumb {
     display: block;
     flex: none;
+    overflow: hidden;
     border-radius: var(--art-radius-xs);
-    object-fit: cover;
     background: var(--el-fill-color-light);
+
+    :deep(img) {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    &--previewable {
+      cursor: pointer;
+    }
 
     &--empty {
       display: flex;

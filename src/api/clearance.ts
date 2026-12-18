@@ -32,6 +32,8 @@ export interface ClearancePlan {
   /** 审批中且为创建者本人 */
   canWithdraw: boolean
   canStart: boolean
+  /** 已推进且为创建者本人 */
+  canUnstart: boolean
   /** 任何状态都可删除，入口由删除权限控制 */
   canDelete: boolean
   canApprove: boolean
@@ -230,6 +232,13 @@ export function withdrawClearancePlan(id: number) {
 export function startClearancePlan(id: number) {
   return request.post<boolean>({
     url: `/api/product/clearance/plans/${id}/start`
+  })
+}
+
+/** 撤回推进：已推进计划退回待推进 */
+export function unstartClearancePlan(id: number) {
+  return request.post<boolean>({
+    url: `/api/product/clearance/plans/${id}/unstart`
   })
 }
 

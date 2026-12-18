@@ -141,6 +141,20 @@
                 {{ $t('page.common.download') }}
               </ElButton>
             </div>
+            <div
+              v-if="task.status === 'PENDING' || task.status === 'PROCESSING'"
+              class="task-item__actions"
+            >
+              <ElButton
+                type="danger"
+                plain
+                size="small"
+                :loading="cancellingId === task.id"
+                @click="cancelExport(task)"
+              >
+                {{ $t('page.productTaskCenter.cancel') }}
+              </ElButton>
+            </div>
             <div v-if="task.status === 'FAILED'" class="task-item__error">
               {{ task.errorMessage || $t('page.productTaskCenter.exportFailed') }}
             </div>
@@ -166,10 +180,12 @@
     ElButton,
     ElProgress,
     ElMessage,
+    ElMessageBox,
     ElNotification
   } from 'element-plus'
   import { useI18n } from 'vue-i18n'
   import {
+    cancelProductExportTask,
     listImportTasks,
     listProductExportTasks,
     downloadProductExportTask,
@@ -180,7 +196,7 @@
   import { useUserStore } from '@/store/modules/user'
 
   type TaskTab = 'import' | 'export'
-  type TaskStatus = ImportTask['status']
+  type TaskStatus = ImportTask['status'] | ProductExportTask['status']
 
   const { t } = useI18n()
   const userStore = useUserStore()
@@ -200,6 +216,7 @@
   const importTasks = ref<ImportTask[]>([])
   const exportTasks = ref<ProductExportTask[]>([])
   const downloadingId = ref<number>()
+  const cancellingId = ref<number>()
 
   let pollTimer: ReturnType<typeof setInterval> | null = null
   const finishedImportIds = new Set<number>()
@@ -207,7 +224,8 @@
   let importBaselineReady = false
   let exportBaselineReady = false
 
-  const isFinished = (status: TaskStatus) => status === 'COMPLETED' || status === 'FAILED'
+  const isFinished = (status: TaskStatus) =>
+    status === 'COMPLETED' || status === 'FAILED' || status === 'CANCELLED'
   const isActive = (status: TaskStatus) => status === 'PENDING' || status === 'PROCESSING'
 
   const importTypeLabel = (type: ImportTask['taskType']) => {
@@ -297,7 +315,7 @@
           type: 'success',
           duration: 6000
         })
-      } else {
+      } else if (task.status === 'FAILED') {
         ElNotification({
           title: t('page.productTaskCenter.exportFailed'),
           message: t('page.productTaskCenter.importFailedMessage', {
@@ -358,6 +376,8 @@
         return 'success'
       case 'FAILED':
         return 'danger'
+      case 'CANCELLED':
+        return 'info'
       default:
         return 'info'
     }
@@ -373,6 +393,8 @@
         return t('page.productTaskCenter.completed')
       case 'FAILED':
         return t('page.productTaskCenter.failed')
+      case 'CANCELLED':
+        return t('page.productTaskCenter.cancelled')
       default:
         return status
     }
@@ -402,6 +424,32 @@
       // 拦截器已提示
     } finally {
       downloadingId.value = undefined
+    }
+  }
+
+  const cancelExport = async (task: ProductExportTask) => {
+    try {
+      await ElMessageBox.confirm(
+        t('page.productTaskCenter.cancelConfirm'),
+        t('page.common.tips'),
+        {
+          type: 'warning',
+          confirmButtonText: t('page.productTaskCenter.cancel'),
+          cancelButtonText: t('page.common.cancel')
+        }
+      )
+    } catch {
+      return
+    }
+    cancellingId.value = task.id
+    try {
+      await cancelProductExportTask(task.id)
+      ElMessage.success(t('page.productTaskCenter.cancelSuccess'))
+      await load()
+    } catch (e: any) {
+      ElMessage.error(e?.message || t('page.productTaskCenter.cancelFailed'))
+    } finally {
+      cancellingId.value = undefined
     }
   }
 
