@@ -288,6 +288,7 @@
     "dashboard": {
       "title": "Home",
       "console": "Workbench",
+      "vipBoard": "VIP Dashboard",
       "inventory": "Inventory Board",
       "welcome": {
         "sub": "Track product sales, warehouse stock and stockout risks in real time.",

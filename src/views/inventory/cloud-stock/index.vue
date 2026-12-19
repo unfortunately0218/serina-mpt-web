@@ -78,26 +78,26 @@
           <ElTableColumn
             prop="barcode"
             :label="$t('page.inventoryCloud.barcode')"
-            width="160"
+            min-width="150"
             show-overflow-tooltip
           />
           <ElTableColumn
             prop="productName"
             :label="$t('page.inventoryCloud.productName')"
-            min-width="300"
+            min-width="260"
             show-overflow-tooltip
           />
           <ElTableColumn
             :label="$t('page.inventoryCloud.brandName')"
-            width="150"
+            min-width="120"
             show-overflow-tooltip
           >
             <template #default="{ row }">{{ row.brandName || '-' }}</template>
           </ElTableColumn>
-          <ElTableColumn prop="branchName" :label="$t('page.inventoryCloud.branch')" width="100" />
+          <ElTableColumn prop="branchName" :label="$t('page.inventoryCloud.branch')" min-width="90" />
           <ElTableColumn
             :label="$t('page.inventoryCloud.availableStock')"
-            width="120"
+            min-width="110"
             align="right"
           >
             <template #default="{ row }">
@@ -109,13 +109,13 @@
           <ElTableColumn
             prop="southReturnStock"
             :label="$t('page.inventoryCloud.southReturnStock')"
-            width="140"
+            min-width="120"
             align="right"
           />
           <ElTableColumn
             prop="eastReturnStock"
             :label="$t('page.inventoryCloud.eastReturnStock')"
-            width="140"
+            min-width="120"
             align="right"
           />
           <template #empty>

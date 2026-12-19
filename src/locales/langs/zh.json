@@ -288,6 +288,7 @@
     "dashboard": {
       "title": "首页",
       "console": "工作台",
+      "vipBoard": "唯品会看板",
       "inventory": "库存看板",
       "welcome": {
         "sub": "实时掌握商品销售、分仓库存与断货风险。",

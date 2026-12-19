@@ -17,7 +17,18 @@ export const dashboardRoutes: AppRouteRecord = {
         title: 'menus.dashboard.console',
         icon: 'ri:dashboard-3-line',
         keepAlive: true,
-        fixedTab: true
+        fixedTab: false
+      }
+    },
+    {
+      path: 'vip-board',
+      name: 'VipBoard',
+      component: '/dashboard/vip-board',
+      meta: {
+        title: 'menus.dashboard.vipBoard',
+        icon: 'ri:line-chart-line',
+        keepAlive: true,
+        fillHeight: true
       }
     },
     {

@@ -10,7 +10,7 @@
       <ElTabPane v-if="canImport" name="import">
         <template #label>
           {{ $t('page.productTaskCenter.importTab') }}
-          <ElTag v-if="importActiveCount" class="tab-count" type="warning" size="small">
+          <ElTag size="small" v-if="importActiveCount" class="tab-count" type="warning">
             {{ importActiveCount }}
           </ElTag>
         </template>
@@ -22,7 +22,7 @@
           />
           <div v-for="task in importTasks" :key="task.id" class="task-item">
             <div class="task-item__header">
-              <ElTag :type="statusType(task.status)" size="small">{{
+              <ElTag size="small" :type="statusType(task.status)">{{
                 statusLabel(task.status)
               }}</ElTag>
               <span class="task-item__type">{{
@@ -44,17 +44,23 @@
                     count: parsedResult(task).updatedProducts
                   })
                 }}</ElTag>
-                <ElTag v-if="task.taskType !== 'SUPPLIER'" size="small">{{
+                <ElTag
+                  size="small"
+                  v-if="task.taskType !== 'SUPPLIER' && task.taskType !== 'JD'"
+                >{{
                   $t('page.productTaskCenter.createdSkus', {
                     count: parsedResult(task).createdSkus
                   })
                 }}</ElTag>
-                <ElTag v-if="task.taskType !== 'SUPPLIER'" size="small">{{
+                <ElTag
+                  size="small"
+                  v-if="task.taskType !== 'SUPPLIER' && task.taskType !== 'JD'"
+                >{{
                   $t('page.productTaskCenter.updatedSkus', {
                     count: parsedResult(task).updatedSkus
                   })
                 }}</ElTag>
-                <ElTag v-if="task.taskType === 'IMAGES'" size="small">{{
+                <ElTag size="small" v-if="task.taskType === 'IMAGES'">{{
                   $t('page.productTaskCenter.importedImages', {
                     count: parsedResult(task).createdImages
                   })
@@ -88,7 +94,7 @@
       <ElTabPane v-if="canExport" name="export">
         <template #label>
           {{ $t('page.productTaskCenter.exportTab') }}
-          <ElTag v-if="exportActiveCount" class="tab-count" type="warning" size="small">
+          <ElTag size="small" v-if="exportActiveCount" class="tab-count" type="warning">
             {{ exportActiveCount }}
           </ElTag>
         </template>
@@ -100,7 +106,7 @@
           />
           <div v-for="task in exportTasks" :key="task.id" class="task-item">
             <div class="task-item__header">
-              <ElTag :type="statusType(task.status)" size="small">{{
+              <ElTag size="small" :type="statusType(task.status)">{{
                 statusLabel(task.status)
               }}</ElTag>
               <span class="task-item__type">{{
@@ -202,7 +208,11 @@
   const userStore = useUserStore()
   const canImport = computed(() => {
     const perms = userStore.info.permissions
-    return perms?.includes('product:list:import') === true || perms?.includes('product:list:supplier-edit') === true
+    return (
+      perms?.includes('product:list:import') === true ||
+      perms?.includes('product:list:supplier-edit') === true ||
+      perms?.includes('product:list:jd-import') === true
+    )
   })
   const canExport = computed(() => {
     const perms = userStore.info.permissions
@@ -233,6 +243,7 @@
     if (type === 'SIZE') return t('page.productTaskCenter.sizeType')
     if (type === 'SUPPLIER') return t('page.productTaskCenter.supplierType')
     if (type === 'TMALL') return t('page.productTaskCenter.tmallType')
+    if (type === 'JD') return t('page.productTaskCenter.jdType')
     return t('page.productTaskCenter.imageZipType')
   }
 

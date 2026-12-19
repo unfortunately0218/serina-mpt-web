@@ -179,7 +179,10 @@
         type="button"
         role="tab"
         class="shell-tab"
-        :class="{ 'is-active': String(tab.path) === activeTab }"
+        :class="{
+          'is-active': String(tab.path) === activeTab,
+          'is-fixed': tab.fixedTab
+        }"
         :aria-selected="String(tab.path) === activeTab"
         @click="goTab(tab.path)"
       >
@@ -207,6 +210,7 @@
   import { Icon } from '@iconify/vue'
   import { useFullscreen, useWindowSize } from '@vueuse/core'
   import { useI18n } from 'vue-i18n'
+  import { useDraggable } from 'vue-draggable-plus'
   import { ElMessageBox } from 'element-plus'
   import { useRoute, useRouter } from 'vue-router'
   import { useSettingStore } from '@/store/modules/setting'
@@ -274,6 +278,45 @@
   const tabsRef = ref<HTMLElement>()
   const activeTab = computed(() => String(current.value.path || route.path))
 
+  /** 固定标签始终排在前面，拖拽时不可拖动，也不能被插到它们前面 */
+  const fixedTabCount = () => tabs.value.filter((tab) => tab.fixedTab).length
+
+  const onTabMove = (event: { related?: HTMLElement | null }) => {
+    const container = tabsRef.value
+    const fixedCount = fixedTabCount()
+    if (!container || !fixedCount || !event.related) return true
+    const relatedIndex = Array.prototype.indexOf.call(container.children, event.related)
+    return relatedIndex >= fixedCount
+  }
+
+  const onTabUpdate = (event: { oldIndex?: number; newIndex?: number }) => {
+    const { oldIndex, newIndex } = event
+    if (typeof oldIndex !== 'number' || typeof newIndex !== 'number') return
+    const from = oldIndex
+    const to = Math.max(newIndex, fixedTabCount())
+    if (from !== to) worktabStore.moveTab(from, to)
+  }
+
+  const { start: startTabsDrag } = useDraggable(tabsRef, {
+    immediate: false,
+    animation: 150,
+    draggable: '.shell-tab:not(.is-fixed)',
+    filter: '.is-fixed',
+    preventOnFilter: false,
+    ghostClass: 'is-tab-dragging',
+    chosenClass: 'is-tab-chosen',
+    onUpdate: onTabUpdate,
+    onMove: onTabMove
+  })
+
+  let dragAttachedEl: HTMLElement | null = null
+  const syncTabsDrag = () => {
+    const el = tabsRef.value
+    if (!el || dragAttachedEl === el) return
+    dragAttachedEl = el
+    startTabsDrag(el)
+  }
+
   /** 标签过多时保持当前标签完整可见，避免圆角胶囊被滚动容器裁掉 */
   const ensureActiveVisible = () => {
     nextTick(() => {
@@ -283,6 +326,10 @@
   }
 
   watch([activeTab, () => tabs.value.length], ensureActiveVisible, { immediate: true })
+
+  watch([tabsRef, showWorkTab, () => tabs.value.length], () => nextTick(syncTabsDrag), {
+    flush: 'post'
+  })
 
   const tabLabel = (tab: { title?: string; customTitle?: string; path?: string }) => {
     // 页面写入的自定义标题（如“商品详情 · XA3405027”）已是成品文案，不再走 i18n
@@ -365,6 +412,7 @@
     notificationStore.startPolling()
     window.addEventListener('resize', updateNoticePosition)
     document.addEventListener('click', closeNotice)
+    nextTick(syncTabsDrag)
   })
 
   onUnmounted(() => {
@@ -610,6 +658,10 @@
       font-weight: 500;
       background: var(--default-box-color);
       border-color: var(--art-card-border);
+    }
+
+    &.is-tab-dragging {
+      opacity: 0.45;
     }
 
     &__label {

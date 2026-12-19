@@ -43,7 +43,7 @@
               <span class="price-accent">{{ skuPriceRange('salePrice') }}</span>
             </ElDescriptionsItem>
             <ElDescriptionsItem :label="$t('page.common.status')">
-              <ElTag :type="detail.product.status === 1 ? 'success' : 'info'" effect="light">
+              <ElTag size="small" :type="detail.product.status === 1 ? 'success' : 'info'" effect="light">
                 {{
                   detail.product.status === 1
                     ? $t('page.productDetail.published')
@@ -53,7 +53,7 @@
             </ElDescriptionsItem>
             <ElDescriptionsItem :label="$t('page.productDetail.tags')" :span="3">
               <span class="tag-row">
-                <ElTag v-for="t in detail.product.tags" :key="t" size="small" effect="plain">{{
+                <ElTag size="small" v-for="t in detail.product.tags" :key="t" effect="plain">{{
                   t
                 }}</ElTag>
                 <span v-if="!detail.product.tags?.length" class="text-muted">-</span>
@@ -114,7 +114,7 @@
                   }}
                 </p>
               </div>
-              <ElTag :type="aikucunTag.type" size="small" effect="light">{{ aikucunTag.text }}</ElTag>
+              <ElTag size="small" :type="aikucunTag.type" effect="light">{{ aikucunTag.text }}</ElTag>
             </div>
           </div>
         </section>
@@ -303,7 +303,7 @@
             <ElTableColumn prop="stock" :label="$t('page.productDetail.stock')" min-width="58" align="right" />
             <ElTableColumn prop="status" :label="$t('page.common.status')" min-width="66" align="center">
               <template #default="{ row }">
-                <ElTag :type="row.status === 1 ? 'success' : 'info'" size="small" effect="light">
+                <ElTag size="small" :type="row.status === 1 ? 'success' : 'info'" effect="light">
                   {{
                     row.status === 1
                       ? $t('page.common.enabled')

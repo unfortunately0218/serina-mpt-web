@@ -364,7 +364,7 @@
         <template #left>
           <div class="toolbar">
             <ElSpace>
-              <ElTag
+              <ElTag size="small"
                 v-if="selectedProducts.length"
                 class="selection-count"
                 type="primary"
@@ -379,7 +379,8 @@
                 v-if="
                   can('product:list:import') ||
                   can('product:list:price-import') ||
-                  can('product:list:supplier-edit')
+                  can('product:list:supplier-edit') ||
+                  can('product:list:jd-import')
                 "
                 placement="bottom-start"
                 trigger="click"
@@ -405,6 +406,9 @@
                     </ElDropdownItem>
                     <ElDropdownItem v-if="can('product:list:import')" command="tmall">
                       {{ $t('page.productList.importTmall') }}
+                    </ElDropdownItem>
+                    <ElDropdownItem v-if="can('product:list:jd-import')" command="jd">
+                      {{ $t('page.productList.importJd') }}
                     </ElDropdownItem>
                     <ElDropdownItem v-if="can('product:list:price-import')" command="price">
                       {{ $t('page.productList.importPrice') }}
@@ -518,6 +522,7 @@
               v-if="
                 can('product:list:import') ||
                 can('product:list:supplier-edit') ||
+                can('product:list:jd-import') ||
                 can('product:list:export') ||
                 can('product:list:offering-export')
               "
@@ -561,28 +566,19 @@
           >
             <template #default="{ row }">
               <div class="product-code">
-                <ElTag
+                <ElTag size="small"
                   v-if="row.product.brandName"
-                  size="small"
                   effect="plain"
                   class="brand-tag"
                 >
                   {{ row.product.brandName }}
                 </ElTag>
                 <div class="product-title-row">
-                  <ElTag
-                    v-if="row.aikucunUploaded"
-                    type="success"
-                    size="small"
-                    effect="plain"
-                    class="aikucun-tag"
-                  >
-                    {{ $t('page.productList.aikucunUploaded') }}
-                  </ElTag>
-                  <span>
+                  <span class="product-name">
                     {{ row.product.name }}
                     <ElDropdown
                       v-if="productLinks(row).length"
+                      class="product-link-dropdown"
                       placement="bottom"
                       trigger="click"
                     >
@@ -607,17 +603,33 @@
                       </template>
                     </ElDropdown>
                   </span>
-                  <span>{{ row.product.spuId || '-' }}</span>
+                </div>
+                <div class="product-meta-row">
+                  <span class="product-spu">{{ row.product.spuId || '-' }}</span>
                 </div>
               </div>
             </template>
           </ElTableColumn>
-          <ElTableColumn prop="product.osn" :label="$t('page.productList.osn')" width="90" />
+          <ElTableColumn prop="product.osn" :label="$t('page.productList.osn')" width="105">
+            <template #default="{ row }">
+              <div class="osn-cell">
+                <span>{{ row.product.osn || '-' }}</span>
+                <ElTag size="small"
+                  v-if="row.aikucunUploaded"
+                  type="success"
+                  effect="plain"
+                  class="aikucun-tag"
+                >
+                  {{ $t('page.productList.aikucunUploaded') }}
+                </ElTag>
+              </div>
+            </template>
+          </ElTableColumn>
           <ElTableColumn :label="$t('page.productList.msn')" width="110">
             <template #default="{ row }">
               <div class="color-cell">
                 <span class="color-cell__msn">{{ row.msn || '-' }}</span>
-                <ElTag v-if="row.color" size="small" effect="plain">{{ row.color }}</ElTag>
+                <ElTag size="small" v-if="row.color" effect="plain">{{ row.color }}</ElTag>
               </div>
             </template>
           </ElTableColumn>
@@ -634,18 +646,25 @@
           <ElTableColumn :label="$t('page.productList.platformStatus')" width="190">
             <template #default="{ row }">
               <div class="platform-status">
-                <ElTag :type="skuStatusTag(row).type" effect="light" size="small">
+                <ElTag size="small" :type="skuStatusTag(row).type" effect="light">
                   {{ $t('page.productList.platformVip') }}:{{ skuStatusTag(row).label }}
                 </ElTag>
-                <ElTag
+                <ElTag size="small"
                   v-if="tmallStatusTag(row)"
                   :type="tmallStatusTag(row)!.type"
                   effect="light"
-                  size="small"
                 >
                   {{ $t('page.productList.platformTmall') }}:{{ tmallStatusTag(row)!.label }}
                 </ElTag>
-                <ElTag :type="aikucunStatusTag(row).type" effect="light" size="small">
+                <ElTag
+                  size="small"
+                  v-if="jdStatusTag(row)"
+                  :type="jdStatusTag(row)!.type"
+                  effect="light"
+                >
+                  {{ $t('page.productList.platformJd') }}:{{ jdStatusTag(row)!.label }}
+                </ElTag>
+                <ElTag size="small" :type="aikucunStatusTag(row).type" effect="light">
                   {{ $t('page.productList.platformAikucun') }}:{{ aikucunStatusTag(row).label }}
                 </ElTag>
               </div>
@@ -673,8 +692,7 @@
                   :disabled="!item.tip"
                   placement="top"
                 >
-                  <ElTag
-                    size="small"
+                  <ElTag size="small"
                     :type="item.type"
                     :effect="item.effect"
                     :class="item.bw ? 'tag-bw' : item.black ? 'tag-black' : ''"
@@ -964,10 +982,9 @@
                     >
                       <ElSwitch v-model="quickDraft" size="small" @change="onQuickSwitchChange" />
                     </span>
-                    <ElTag
+                    <ElTag size="small"
                       v-else
                       :type="replenishableOf(row) ? 'success' : 'danger'"
-                      size="small"
                       effect="light"
                       disable-transitions
                       class="quick-tag"
@@ -1046,7 +1063,7 @@
                     </span>
                   </span>
 
-                  <ElTag v-if="isStockoutRisk(row)" type="danger" size="small" effect="light">
+                  <ElTag size="small" v-if="isStockoutRisk(row)" type="danger" effect="light">
                     {{ $t('page.productList.stockoutWarning') }}
                   </ElTag>
                   <span v-else class="stock-combo__normal">
@@ -1156,7 +1173,7 @@
           </ElTableColumn>
           <!-- <ElTableColumn :label="$t('page.productList.vipShelfStatus')" width="130">
             <template #default="{ row }">
-              <ElTag :type="skuStatusTag(row).type" effect="light">
+              <ElTag size="small" :type="skuStatusTag(row).type" effect="light">
                 {{ skuStatusTag(row).label }}
               </ElTag>
             </template>
@@ -1605,13 +1622,18 @@
     return mid ? `https://detail.vip.com/detail-1234-${mid}.html` : undefined
   }
 
-  /** 商品外链下拉：唯品会详情 + 天猫详情（有天猫链接时才展示天猫项） */
+  /** 商品外链下拉：唯品会详情 + 天猫详情 + 京东详情 */
   const productLinks = (row: ProductListVO): { label: string; url: string }[] => {
     const links: { label: string; url: string }[] = []
     const vip = vipDetailUrl(row)
     if (vip) links.push({ label: t('page.productList.openInVip'), url: vip })
     const tmall = row.tmallItemUrl
     if (tmall) links.push({ label: t('page.productList.openInTmall'), url: tmall })
+    if (row.jdFirstSkuId)
+      links.push({
+        label: t('page.productList.openInJd'),
+        url: `https://item.jd.com/${row.jdFirstSkuId}.html`
+      })
     return links
   }
 
@@ -1645,6 +1667,18 @@
     if (row.tmallStatus === '出售')
       return { label: t('page.productList.tmallOnSale'), type: 'success' }
     return { label: t('page.productList.tmallWarehouse'), type: 'info' }
+  }
+
+  /** 京东商品状态标签：上架 / 部分上架 / 下架；未匹配到京东商品时返回 null（不展示） */
+  const jdStatusTag = (
+    row: ProductListVO
+  ): { label: string; type: 'success' | 'info' | 'warning' } | null => {
+    if (!row.jdStatus) return null
+    if (row.jdStatus === '上架')
+      return { label: t('page.productList.jdOnShelf'), type: 'success' }
+    if (row.jdStatus === '部分上架')
+      return { label: t('page.productList.partiallyPublished'), type: 'warning' }
+    return { label: t('page.productList.jdOffShelf'), type: 'info' }
   }
 
   /** 爱库存状态标签：未上传 / 在线 / 离线（已上传但未上架） */
@@ -1979,7 +2013,7 @@
   }
 
   const importVisible = ref(false)
-  const importMode = ref<'excel' | 'size' | 'supplier' | 'zip' | 'tmall'>('excel')
+  const importMode = ref<'excel' | 'size' | 'supplier' | 'zip' | 'tmall' | 'jd'>('excel')
   const priceImportVisible = ref(false)
 
   const onPriceImported = () => {
@@ -2919,7 +2953,7 @@
     }
   }
 
-  const openImport = (mode: 'excel' | 'size' | 'supplier' | 'zip' | 'tmall') => {
+  const openImport = (mode: 'excel' | 'size' | 'supplier' | 'zip' | 'tmall' | 'jd') => {
     importMode.value = mode
     importVisible.value = true
   }
@@ -2934,7 +2968,8 @@
       command === 'size' ||
       command === 'supplier' ||
       command === 'zip' ||
-      command === 'tmall'
+      command === 'tmall' ||
+      command === 'jd'
     ) {
       openImport(command)
     }

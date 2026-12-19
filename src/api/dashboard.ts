@@ -12,6 +12,8 @@ export interface CompassDashboardTrendPoint {
   salesAmount: number
   exposureUv: number
   detailUv: number
+  activeStyles: number
+  activeMsns: number
 }
 
 export interface CompassDashboardWarehouse {
@@ -41,6 +43,35 @@ export interface CompassDashboardBreakdownItem {
   salesAmountShare: number
 }
 
+export interface CompassDashboardMonthlySales {
+  month: string
+  salesQty: number
+  salesAmount: number
+}
+
+export interface CompassDashboardPerformance {
+  month: string
+  actualAmount: number
+  targetAmount: number | null
+  completionRate: number | null
+  elapsedDays: number
+  daysInMonth: number
+}
+
+export interface CompassDashboardRankingItem {
+  msn: string
+  osn: string
+  productName: string
+  imageUrl: string
+  categoryName: string
+  salesQty: number
+  salesAmount: number
+  avgPrice: number
+  salesAmountShare: number
+  vipStatus: number | null
+  vipMid: string | null
+}
+
 export interface CompassDashboardOverview {
   statDate: string | null
   prevDate: string | null
@@ -51,6 +82,9 @@ export interface CompassDashboardOverview {
   total: CompassDashboardWarehouse | null
   mainCategories: CompassDashboardBreakdownItem[]
   mainPriceBands: CompassDashboardBreakdownItem[]
+  monthlySales: CompassDashboardMonthlySales[]
+  performance: CompassDashboardPerformance | null
+  ranking7d: CompassDashboardRankingItem[]
 }
 
 export function fetchCompassDashboard(days = 14) {

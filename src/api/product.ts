@@ -186,6 +186,10 @@ export interface ProductListVO {
   tmallStatus?: string | null
   /** 天猫商品链接（未匹配到天猫商品时为 null） */
   tmallItemUrl?: string | null
+  /** 京东商品状态（上架 / 部分上架 / 下架；未匹配到京东商品时为 null） */
+  jdStatus?: string | null
+  /** 京东商品第一个 SKUID（用于拼接京东商品链接；未匹配时为 null） */
+  jdFirstSkuId?: string | null
 }
 
 /** 独占 / 保留标签 */
@@ -961,7 +965,7 @@ export function importImagesByKey(key: string) {
 /** 导入任务 */
 export interface ImportTask {
   id: number
-  taskType: 'EXCEL' | 'SIZE' | 'SUPPLIER' | 'IMAGES' | 'TMALL'
+  taskType: 'EXCEL' | 'SIZE' | 'SUPPLIER' | 'IMAGES' | 'TMALL' | 'JD'
   status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
   storageKey: string
   fileName: string
@@ -997,6 +1001,13 @@ export function submitSupplierTask(key: string, fileName: string) {
 export function submitTmallTask(key: string, fileName: string) {
   return request.post<number>({
     url: `/api/product/import/tmall/task?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName)}`
+  })
+}
+
+/** 提交京东SKU信息导入任务 */
+export function submitJdTask(key: string, fileName: string) {
+  return request.post<number>({
+    url: `/api/product/import/jd/task?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName)}`
   })
 }
 

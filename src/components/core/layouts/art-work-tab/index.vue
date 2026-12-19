@@ -19,7 +19,7 @@
         }"
       >
         <li
-          class="art-card-xs inline-flex flex-cc h-8 mr-1.5 text-xs c-p hover:text-theme group"
+          class="art-card-xs inline-flex flex-cc h-8 mr-1.5 text-xs hover:text-theme group"
           :class="[
             item.path === activeTab ? 'activ-tab !text-theme' : 'text-g-600 dark:text-g-800',
             tabStyle === 'tab-google' ? 'google-tab relative !h-8 !leading-8 !border-none' : '',
@@ -535,17 +535,12 @@
 </script>
 
 <style scoped>
-  /* 拖拽排序：可拖动的标签用抓取光标，拖动中的标签半透明，落点标签高亮 */
-  li[draggable='true'] {
-    cursor: grab;
-  }
-
-  li.is-fixed {
-    cursor: default;
+  /* 拖拽排序：拖动中的标签半透明，落点标签高亮 */
+  li {
+    cursor: pointer;
   }
 
   li.is-dragging {
-    cursor: grabbing;
     opacity: 0.5;
   }
 

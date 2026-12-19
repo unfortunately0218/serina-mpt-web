@@ -46,21 +46,21 @@
       </ArtTableHeader>
 
       <ElTable v-loading="loading" :data="rows" border stripe>
-        <ElTableColumn :label="$t('page.productClearance.planName')" min-width="180">
+        <ElTableColumn :label="$t('page.productClearance.planName')" min-width="150">
           <template #default="{ row }">
             <ElButton link type="primary" @click="openDetail(row)">
               {{ row.name }}
             </ElButton>
           </template>
         </ElTableColumn>
-        <ElTableColumn :label="$t('page.productClearance.status')" width="100" align="center">
+        <ElTableColumn :label="$t('page.productClearance.status')" min-width="80" align="center">
           <template #default="{ row }">
             <ElTag :type="statusTagType(row.status)" size="small" effect="light">
               {{ statusLabel(row.status) }}
             </ElTag>
           </template>
         </ElTableColumn>
-        <ElTableColumn :label="$t('page.productClearance.styleProgress')" width="150" align="center">
+        <ElTableColumn :label="$t('page.productClearance.styleProgress')" min-width="120" align="center">
           <template #default="{ row }">
             <span class="progress-text">
               {{ $t('page.productClearance.progressValue', {
@@ -72,12 +72,12 @@
             </span>
           </template>
         </ElTableColumn>
-        <ElTableColumn :label="$t('page.productClearance.stockQty')" width="100" align="right">
+        <ElTableColumn :label="$t('page.productClearance.stockQty')" min-width="80" align="right">
           <template #default="{ row }">
             <span class="stock-text">{{ row.stockQty ?? 0 }}</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn :label="$t('page.productClearance.approvers')" min-width="150">
+        <ElTableColumn :label="$t('page.productClearance.approvers')" min-width="110">
           <template #default="{ row }">
             <span v-if="row.approvers.length">
               {{ approverNames(row) }}
@@ -85,17 +85,17 @@
             <span v-else>-</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn prop="creator" :label="$t('page.productClearance.creator')" width="110" />
-        <ElTableColumn prop="remark" :label="$t('page.productClearance.planRemark')" min-width="140" show-overflow-tooltip>
+        <ElTableColumn prop="creator" :label="$t('page.productClearance.creator')" min-width="90" />
+        <ElTableColumn prop="remark" :label="$t('page.productClearance.planRemark')" min-width="110" show-overflow-tooltip>
           <template #default="{ row }">{{ row.remark || '-' }}</template>
         </ElTableColumn>
-        <ElTableColumn :label="$t('page.productClearance.createTime')" width="150">
+        <ElTableColumn :label="$t('page.productClearance.createTime')" min-width="145">
           <template #default="{ row }">{{ formatDateTime(row.createTime) }}</template>
         </ElTableColumn>
-        <ElTableColumn :label="$t('page.productClearance.startTime')" width="150">
+        <ElTableColumn :label="$t('page.productClearance.startTime')" min-width="145">
           <template #default="{ row }">{{ formatDateTime(row.startTime) }}</template>
         </ElTableColumn>
-        <ElTableColumn :label="$t('page.common.action')" width="350" fixed="right">
+        <ElTableColumn :label="$t('page.common.action')" min-width="220" fixed="right">
           <template #default="{ row }">
             <ElButton link type="primary" @click="openDetail(row)">
               {{ $t('page.productClearance.viewAction') }}

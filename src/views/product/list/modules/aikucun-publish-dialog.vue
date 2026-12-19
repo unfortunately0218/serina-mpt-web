@@ -296,9 +296,8 @@
               <span class="pname">{{ entry.productName }}</span>
             </div>
             <div class="plan-card__tags">
-              <ElTag
+              <ElTag size="small"
                 v-if="entry.check"
-                size="small"
                 :type="entry.check.passed ? 'success' : 'danger'"
                 effect="plain"
               >
@@ -311,9 +310,8 @@
               <ElTag size="small" type="info">{{
                 $t('page.productAikucunPublish.imageTag', { count: entry.images.length })
               }}</ElTag>
-              <ElTag
+              <ElTag size="small"
                 v-if="entry.result"
-                size="small"
                 :type="entry.result.success ? 'success' : 'danger'"
               >
                 {{
@@ -370,7 +368,7 @@
               }}</span>
             </div>
             <div v-for="(hit, i) in entry.check.textHits" :key="i" class="hit-row">
-              <ElTag type="danger" size="small">{{ hit.word }}</ElTag>
+              <ElTag size="small" type="danger">{{ hit.word }}</ElTag>
               <span class="hit-field">{{ hit.field }}</span>
               <span class="hit-value" :title="hit.value">{{ hit.value }}</span>
             </div>

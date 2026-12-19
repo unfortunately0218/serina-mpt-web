@@ -172,6 +172,30 @@ export const useWorktabStore = defineStore(
     }
 
     /**
+     * 打开默认首页标签（菜单第一个可访问页面）
+     */
+    const openDefaultTab = (): void => {
+      const { homePath } = useCommon()
+      const path = homePath.value
+      if (!path) return
+      const resolved = router.resolve(path)
+      openTab({
+        title: resolved.meta.title as string,
+        icon: resolved.meta.icon as string,
+        path,
+        name: resolved.name as string,
+        keepAlive: resolved.meta.keepAlive !== false,
+        multiTab: resolved.meta.multiTab as boolean,
+        params: resolved.params,
+        query: resolved.query,
+        fixedTab: resolved.meta.fixedTab as boolean
+      })
+      if (router.currentRoute.value.path !== path) {
+        safeRouterPush({ path })
+      }
+    }
+
+    /**
      * 查找固定标签页的插入位置
      */
     const findFixedTabInsertIndex = (): number => {
@@ -211,14 +235,10 @@ export const useWorktabStore = defineStore(
         addKeepAliveExclude(targetTab)
       }
 
-      const { homePath } = useCommon()
-
-      // 如果关闭后无标签页，跳转首页
+      // 如果关闭后无标签页，默认打开第一个页面
       if (!hasOpenedTabs.value) {
-        if (path !== homePath.value) {
-          current.value = {}
-          safeRouterPush({ path: homePath.value })
-        }
+        current.value = {}
+        openDefaultTab()
         return
       }
 
@@ -360,7 +380,7 @@ export const useWorktabStore = defineStore(
       // 处理激活状态
       if (!hasOpenedTabs.value) {
         current.value = {}
-        safeRouterPush({ path: homePath.value })
+        openDefaultTab()
         return
       }
 

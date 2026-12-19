@@ -1687,7 +1687,7 @@
     exportForm.value = {
       type,
       scope: selectedRows.value.length ? 'selected' : 'all',
-      level: type === 'enjoy' ? 4 : 3,
+      level: type === 'prefer' ? 3 : 4,
       subLevel: 3
     }
     exportVisible.value = true
