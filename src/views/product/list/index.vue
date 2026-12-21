@@ -198,6 +198,30 @@
             <ElOption :label="$t('page.productList.tmallWarehouse')" value="仓库" />
           </ElSelect>
         </ElFormItem>
+        <ElFormItem :label="$t('page.productList.platformJd')">
+          <ElSelect
+            v-model="searchForm.jdStatus"
+            :placeholder="$t('page.common.all')"
+            clearable
+            style="width: 110px"
+          >
+            <ElOption :label="$t('page.productList.jdOnShelf')" value="上架" />
+            <ElOption :label="$t('page.productList.partiallyPublished')" value="部分上架" />
+            <ElOption :label="$t('page.productList.jdOffShelf')" value="下架" />
+          </ElSelect>
+        </ElFormItem>
+        <ElFormItem v-if="pddEnabled" :label="$t('page.productList.platformPdd')">
+          <ElSelect
+            v-model="searchForm.pddStatus"
+            :placeholder="$t('page.common.all')"
+            clearable
+            style="width: 110px"
+          >
+            <ElOption :label="$t('page.productList.pddOnShelf')" value="上架" />
+            <ElOption :label="$t('page.productList.partiallyPublished')" value="部分上架" />
+            <ElOption :label="$t('page.productList.pddOffShelf')" value="下架" />
+          </ElSelect>
+        </ElFormItem>
         <ElFormItem :label="$t('page.productList.platformAikucun')">
           <ElSelect
             v-model="searchForm.aikucunState"
@@ -614,14 +638,6 @@
             <template #default="{ row }">
               <div class="osn-cell">
                 <span>{{ row.product.osn || '-' }}</span>
-                <ElTag size="small"
-                  v-if="row.aikucunUploaded"
-                  type="success"
-                  effect="plain"
-                  class="aikucun-tag"
-                >
-                  {{ $t('page.productList.aikucunUploaded') }}
-                </ElTag>
               </div>
             </template>
           </ElTableColumn>
@@ -643,10 +659,11 @@
             :label="$t('page.productList.category')"
             width="110"
           />
-          <ElTableColumn :label="$t('page.productList.platformStatus')" width="190">
+          <ElTableColumn :label="$t('page.productList.platformStatus')" width="230">
             <template #default="{ row }">
               <div class="platform-status">
                 <ElTag size="small" :type="skuStatusTag(row).type" effect="light">
+                  <img class="platform-logo" :src="vipLogo" alt="" />
                   {{ $t('page.productList.platformVip') }}:{{ skuStatusTag(row).label }}
                 </ElTag>
                 <ElTag size="small"
@@ -654,6 +671,7 @@
                   :type="tmallStatusTag(row)!.type"
                   effect="light"
                 >
+                  <img class="platform-logo" :src="tmallLogo" alt="" />
                   {{ $t('page.productList.platformTmall') }}:{{ tmallStatusTag(row)!.label }}
                 </ElTag>
                 <ElTag
@@ -662,9 +680,20 @@
                   :type="jdStatusTag(row)!.type"
                   effect="light"
                 >
+                  <img class="platform-logo" :src="jdLogo" alt="" />
                   {{ $t('page.productList.platformJd') }}:{{ jdStatusTag(row)!.label }}
                 </ElTag>
+                <ElTag
+                  size="small"
+                  v-if="pddEnabled && pddStatusTag(row)"
+                  :type="pddStatusTag(row)!.type"
+                  effect="light"
+                >
+                  <img class="platform-logo" :src="pddLogo" alt="" />
+                  {{ $t('page.productList.platformPdd') }}:{{ pddStatusTag(row)!.label }}
+                </ElTag>
                 <ElTag size="small" :type="aikucunStatusTag(row).type" effect="light">
+                  <img class="platform-logo" :src="aikucunLogo" alt="" />
                   {{ $t('page.productList.platformAikucun') }}:{{ aikucunStatusTag(row).label }}
                 </ElTag>
               </div>
@@ -1578,6 +1607,7 @@
     type SkuPriceVO
   } from '@/api/product'
   import { fetchAikucunStatus } from '@/api/aikucun'
+  import { fetchPddProductStatus } from '@/api/pdd'
   import { useTableAutoHeight } from '@/hooks/core/useTableAutoHeight'
   import { usePageStaleStore, PAGE_STALE_KEYS } from '@/store/modules/page-stale'
   import { useUserStore } from '@/store/modules/user'
@@ -1591,6 +1621,11 @@
   import OfferingExportDialog from './modules/offering-export-dialog.vue'
   import { ArrowDown, CircleClose } from '@element-plus/icons-vue'
   import { Icon } from '@iconify/vue'
+  import vipLogo from '@/assets/images/platform/vipshop.png'
+  import tmallLogo from '@/assets/images/platform/tmall.png'
+  import jdLogo from '@/assets/images/platform/jd.png'
+  import pddLogo from '@/assets/images/platform/pdd.png'
+  import aikucunLogo from '@/assets/images/platform/aikucun.png'
 
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
   import SalesRingChart from './modules/sales-ring-chart.vue'
@@ -1679,6 +1714,18 @@
     if (row.jdStatus === '部分上架')
       return { label: t('page.productList.partiallyPublished'), type: 'warning' }
     return { label: t('page.productList.jdOffShelf'), type: 'info' }
+  }
+
+  /** 拼多多商品状态标签：上架 / 部分上架 / 下架；未匹配到拼多多商品时返回 null（不展示） */
+  const pddStatusTag = (
+    row: ProductListVO
+  ): { label: string; type: 'success' | 'info' | 'warning' } | null => {
+    if (!row.pddStatus) return null
+    if (row.pddStatus === '上架')
+      return { label: t('page.productList.pddOnShelf'), type: 'success' }
+    if (row.pddStatus === '部分上架')
+      return { label: t('page.productList.partiallyPublished'), type: 'warning' }
+    return { label: t('page.productList.pddOffShelf'), type: 'info' }
   }
 
   /** 爱库存状态标签：未上传 / 在线 / 离线（已上传但未上架） */
@@ -1887,6 +1934,10 @@
     aikucunState?: string | '' | null
     /** 天猫出售状态（出售 / 仓库） */
     tmallStatus?: string | '' | null
+    /** 京东商品状态（上架 / 部分上架 / 下架） */
+    jdStatus?: string | '' | null
+    /** 拼多多商品状态（上架 / 部分上架 / 下架） */
+    pddStatus?: string | '' | null
     salesTier: string[]
     exclusivePlatform: string[]
     reservedPlatform: string[]
@@ -1912,6 +1963,8 @@
     status: null,
     aikucunState: null,
     tmallStatus: null,
+    jdStatus: null,
+    pddStatus: null,
     salesTier: [],
     exclusivePlatform: [],
     reservedPlatform: [],
@@ -2031,6 +2084,8 @@
   const publishIds = ref<number[]>([])
   /** 总开关未拉取前先隐藏入口；状态接口异常时 fail-open 展示 */
   const aikucunEnabled = ref(false)
+  /** 拼多多配置完整后才展示状态列与筛选；未配置完整或接口异常时隐藏 */
+  const pddEnabled = ref(false)
 
   // 导出 / 批量删除
   const submittingExport = ref<ProductExportType>()
@@ -2675,6 +2730,16 @@
     }
   }
 
+  const loadPddStatus = async () => {
+    try {
+      const s = await fetchPddProductStatus()
+      pddEnabled.value = !!s?.ready
+    } catch {
+      pddEnabled.value = false
+    }
+    if (!pddEnabled.value) searchForm.value.pddStatus = null
+  }
+
   const onSelectionChange = (rows: ProductListVO[]) => {
     selectedProducts.value = rows
   }
@@ -2743,6 +2808,17 @@
     }
     if (s.tmallStatus !== undefined && s.tmallStatus !== null && s.tmallStatus !== '') {
       out.tmallStatus = s.tmallStatus
+    }
+    if (s.jdStatus !== undefined && s.jdStatus !== null && s.jdStatus !== '') {
+      out.jdStatus = s.jdStatus
+    }
+    if (
+      pddEnabled.value &&
+      s.pddStatus !== undefined &&
+      s.pddStatus !== null &&
+      s.pddStatus !== ''
+    ) {
+      out.pddStatus = s.pddStatus
     }
     // 爱库存三态：ONLINE 在线 / OFFLINE 已上传但离线 / NOT_UPLOADED 未上传
     if (s.aikucunState === 'ONLINE') {
@@ -2986,6 +3062,7 @@
     loadSalesTierStatus()
     taskPanelRef.value?.load()
     loadAikucunStatus()
+    loadPddStatus()
   })
 
   onActivated(() => {

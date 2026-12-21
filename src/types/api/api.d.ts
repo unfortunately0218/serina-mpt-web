@@ -139,6 +139,8 @@ declare namespace Api {
       logoUrl: string | null
       /** 网站备案号，未配置时为空串 */
       icp: string
+      /** 公安备案号，未配置时为空串 */
+      policeRecord?: string
       /** 底部展示的作者，未配置时为空串 */
       author: string
       /** 后端版本号，未取到时为空串 */

@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import type { StorageDownloadFile } from '@/utils/download'
 import { awaitImportResult } from '@/utils/import-task'
 import { uploadFileToStorage } from '@/utils/chunkUpload'
 
@@ -95,7 +96,7 @@ export function fetchActivityPlanGantt(params: VipActivityPlanParams) {
 
 /** 导出甘特图 Excel（甘特图色块 + 活动明细两个 sheet） */
 export function exportActivityPlanGantt(params: VipActivityPlanParams) {
-  return request.getBlob({
+  return request.get<StorageDownloadFile>({
     url: '/api/compass/activity-plan/gantt/export',
     params,
     paramsSerializer: { indexes: null }

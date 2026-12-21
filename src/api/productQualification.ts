@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import type { StorageDownloadFile } from '@/utils/download'
 import type { MybatisPage, ProductEntity } from './product'
 
 /**
@@ -290,22 +291,22 @@ export function setQualificationFabricRequired(osns: string[], required: boolean
   })
 }
 
-/** 导出面料成分证明盖章模板（Word） */
+/** 导出面料成分证明盖章模板（Word，返回默认存储下载地址） */
 export function exportQualificationWord(data: {
   osns: string[]
   companyName: string
   brandName: string
 }) {
-  return request.postBlob({
+  return request.post<StorageDownloadFile>({
     url: '/api/product/qualification/export/word',
     data,
     timeout: 120000
   })
 }
 
-/** 导出质检报告包（ZIP） */
+/** 导出质检报告包（ZIP，返回默认存储下载地址） */
 export function exportQualificationReportPackage(osns: string[]) {
-  return request.postBlob({
+  return request.post<StorageDownloadFile>({
     url: '/api/product/qualification/export/report-package',
     data: { osns },
     timeout: 600000

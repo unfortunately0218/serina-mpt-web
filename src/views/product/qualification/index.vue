@@ -1118,6 +1118,7 @@
   } from '@/api/productQualification'
   import { fetchProductBrands, fetchProductCategories, type ProductBrand } from '@/api/product'
   import { resolveAssetUrl } from '@/utils/asset'
+  import { downloadStorageFile } from '@/utils/download'
   import { uploadByChunks } from '@/utils/chunkUpload'
   import type { ChunkUploadPhase } from '@/utils/chunkUpload'
   import { useTableAutoHeight } from '@/hooks/core/useTableAutoHeight'
@@ -1518,12 +1519,6 @@
     URL.revokeObjectURL(url)
   }
 
-  const fileStamp = () => {
-    const d = new Date()
-    const p = (n: number) => String(n).padStart(2, '0')
-    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
-  }
-
   const selectedOsns = () => selectedRows.value.map((row) => row.product.osn).filter((osn) => !!osn)
 
   const openWordDialog = () => {
@@ -1539,14 +1534,14 @@
   const onExportWord = async () => {
     exportingWord.value = true
     try {
-      const blob = await exportQualificationWord({
+      const file = await exportQualificationWord({
         osns: selectedOsns(),
         companyName: wordCompany.value.trim(),
         brandName: wordBrand.value.trim()
       })
       localStorage.setItem(WORD_COMPANY_KEY, wordCompany.value.trim())
       localStorage.setItem(WORD_BRAND_KEY, wordBrand.value.trim())
-      saveBlob(blob, `面料成分证明盖章模板_${fileStamp()}.docx`)
+      downloadStorageFile(file)
       wordVisible.value = false
       ElMessage.success(t('page.productQualification.exportSuccess'))
     } finally {
@@ -1575,8 +1570,8 @@
     }
     exportingZip.value = true
     try {
-      const blob = await exportQualificationReportPackage(osns)
-      saveBlob(blob, `商品资质质检报告包_${fileStamp()}.zip`)
+      const file = await exportQualificationReportPackage(osns)
+      downloadStorageFile(file)
       ElMessage.success(t('page.productQualification.exportSuccess'))
     } finally {
       exportingZip.value = false

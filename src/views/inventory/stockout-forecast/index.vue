@@ -1003,6 +1003,7 @@
   import { useRouter } from 'vue-router'
   import ReplenishCreateDialog from '../replenish-order/create-dialog.vue'
   import { resolveAssetUrl } from '@/utils/asset'
+  import { downloadStorageFile } from '@/utils/download'
 
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
   import BatchSearchInput from '@/components/business/batch-search-input.vue'
@@ -1731,7 +1732,7 @@
     }
     exporting.value = true
     try {
-      const blob = await exportStockoutForecast({
+      const file = await exportStockoutForecast({
         windowDays: searchForm.value.windowDays,
         keyword: searchForm.value.name.trim() || undefined,
         osn: searchForm.value.osn.length ? searchForm.value.osn : undefined,
@@ -1750,18 +1751,7 @@
         tags: searchForm.value.tags.length ? searchForm.value.tags : undefined,
         seasons: searchForm.value.seasons.length ? searchForm.value.seasons : undefined
       })
-      const d = new Date()
-      const p = (n: number) => String(n).padStart(2, '0')
-      const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`
-      const name = `断货预估明细_${stamp}.xlsx`
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = name
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      downloadStorageFile(file)
       ElMessage.success(t('page.inventoryForecast.exportSuccess'))
     } catch {
       // 拦截器已提示

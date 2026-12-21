@@ -126,6 +126,21 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 4px;
+
+    :deep(.el-tag__content) {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+  }
+
+  .platform-logo {
+    display: block;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    object-fit: contain;
   }
 
   .product-code {
@@ -182,10 +197,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
-  }
-
-  .aikucun-tag {
-    flex: none;
   }
 
   .price-cell {

@@ -979,6 +979,7 @@
   import { useTableAutoHeight } from '@/hooks/core/useTableAutoHeight'
   import { useUserStore } from '@/store/modules/user'
   import { resolveAssetUrl } from '@/utils/asset'
+  import { downloadStorageFile } from '@/utils/download'
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
   import BatchSearchInput from '@/components/business/batch-search-input.vue'
@@ -1493,12 +1494,6 @@
     enjoy: 'reportEnjoy',
     rush: 'reportRush'
   }
-  const REPORT_FILE_KEY: Record<ReportType, string> = {
-    prefer: 'filePrefer',
-    enjoy: 'fileEnjoy',
-    rush: 'fileRush'
-  }
-
   const selectedRows = ref<VipPricePlanRow[]>([])
   const onSelectionChange = (rows: VipPricePlanRow[]) => {
     selectedRows.value = rows
@@ -1710,7 +1705,7 @@
     }
     exporting.value = true
     try {
-      const blob = await exportVipReport({
+      const file = await exportVipReport({
         type: form.type,
         level: form.level,
         subLevel: form.type === 'enjoy' ? form.subLevel : undefined,
@@ -1745,11 +1740,8 @@
             ? searchForm.value.warningCodes
             : undefined
       })
-      const stamp = formatStamp(new Date())
-      const fileName = `${t(`page.productPricePlan.${REPORT_FILE_KEY[form.type]}`)}-${stamp}.xlsx`
-      const fileSaver = await import('file-saver')
-      const saveAs = fileSaver.default || fileSaver.saveAs
-      saveAs(blob, fileName)
+      const fileName = file.fileName
+      downloadStorageFile(file)
       exportVisible.value = false
       ElMessage.success(t('page.productPricePlan.exportDone', { name: fileName }))
     } catch (e: any) {
@@ -1757,11 +1749,6 @@
     } finally {
       exporting.value = false
     }
-  }
-
-  const formatStamp = (date: Date) => {
-    const pad = (n: number) => String(n).padStart(2, '0')
-    return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}${pad(date.getHours())}${pad(date.getMinutes())}`
   }
 
   // ---------- 导出款式价格体系（勾选 / 全部） ----------
@@ -1776,7 +1763,7 @@
     }
     exportingPrices.value = true
     try {
-      const blob = await exportVipPriceSystem({
+      const file = await exportVipPriceSystem({
         scope,
         msns: scope === 'selected' ? selectedRows.value.map((row) => row.msn) : searchForm.value.msns,
         osns: scope === 'all' ? searchForm.value.osns : undefined,
@@ -1808,10 +1795,8 @@
         sortBy: sortBy.value,
         sortOrder: sortOrder.value
       })
-      const fileName = `${t('page.productPricePlan.filePrices')}-${formatStamp(new Date())}.xlsx`
-      const fileSaver = await import('file-saver')
-      const saveAs = fileSaver.default || fileSaver.saveAs
-      saveAs(blob, fileName)
+      const fileName = file.fileName
+      downloadStorageFile(file)
       ElMessage.success(t('page.productPricePlan.exportDone', { name: fileName }))
     } catch (e: any) {
       ElMessage.error(e?.message || t('page.productPricePlan.exportFailed'))

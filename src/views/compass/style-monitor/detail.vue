@@ -761,6 +761,7 @@
   } from 'element-plus'
   import CompressedImage from '@/components/business/compressed-image.vue'
   import { Download } from '@element-plus/icons-vue'
+  import { downloadStorageFile } from '@/utils/download'
   import { useI18n } from 'vue-i18n'
   import {
     exportMonitorBatch,
@@ -1157,20 +1158,8 @@
   const exportData = async () => {
     exporting.value = true
     try {
-      const blob = await exportMonitorBatch(batchId, warnDays.value)
-      const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '')
-      const name = `款式监控_${batch.value?.name || batchId}_${stamp}.xlsx`.replace(
-        /[\\/:*?"<>|]/g,
-        '_'
-      )
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = name
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      const file = await exportMonitorBatch(batchId, warnDays.value)
+      downloadStorageFile(file)
       ElMessage.success(t('page.compassStyleMonitorDetail.exportSuccess'))
     } catch {
       // 拦截器已提示

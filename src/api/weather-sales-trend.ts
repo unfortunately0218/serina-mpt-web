@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import type { StorageDownloadFile } from '@/utils/download'
 
 /** 天气销售分析可选指标 */
 export type WeatherMetric =
@@ -117,9 +118,9 @@ export function fetchWeatherTrend(data: WeatherTrendQuery) {
   })
 }
 
-/** 导出逐日明细（xlsx Blob） */
+/** 导出逐日明细（返回默认存储下载地址） */
 export function exportWeatherTrend(data: WeatherTrendQuery) {
-  return request.postBlob({
+  return request.post<StorageDownloadFile>({
     url: '/api/weather-sales-trend/trend/export',
     data
   })

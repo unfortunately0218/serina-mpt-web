@@ -190,6 +190,8 @@ export interface ProductListVO {
   jdStatus?: string | null
   /** 京东商品第一个 SKUID（用于拼接京东商品链接；未匹配时为 null） */
   jdFirstSkuId?: string | null
+  /** 拼多多商品状态（上架 / 部分上架 / 下架；配置不完整或未匹配到拼多多商品时为 null） */
+  pddStatus?: string | null
 }
 
 /** 独占 / 保留标签 */
@@ -248,7 +250,7 @@ export interface ProductImageEntity {
   id?: number
   osn: string
   msn?: string | null
-  /** list / transparent / main / detail / hangtag */
+  /** list / transparent / main / detail / hangtag / fabric_lining */
   imageType: string
   url: string
   position: number
@@ -314,6 +316,10 @@ export interface ProductListParams {
   aikucunOnline?: boolean
   /** 天猫出售状态（出售 / 仓库） */
   tmallStatus?: string
+  /** 京东商品状态（上架 / 部分上架 / 下架） */
+  jdStatus?: string
+  /** 拼多多商品状态（上架 / 部分上架 / 下架） */
+  pddStatus?: string
   /** 商品标签（多值，同时包含全部所选标签） */
   tags?: string[]
   /**
@@ -635,6 +641,8 @@ export interface ProductExportTask {
   status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
   fileName: string
   storageKey: string | null
+  /** 已完成任务的默认存储下载地址 */
+  downloadUrl?: string | null
   fileSize: number
   itemCount: number
   imageCount: number
@@ -668,14 +676,6 @@ export function listProductExportTasks(limit = 20) {
 export function cancelProductExportTask(id: number) {
   return request.post<boolean>({
     url: `/api/product/export/task/${id}/cancel`
-  })
-}
-
-/** 下载已完成的导出文件 */
-export function downloadProductExportTask(id: number) {
-  return request.getBlob({
-    url: `/api/product/export/task/${id}/download`,
-    timeout: 600000
   })
 }
 

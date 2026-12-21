@@ -141,7 +141,6 @@
               <ElButton
                 type="primary"
                 size="small"
-                :loading="downloadingId === task.id"
                 @click="download(task)"
               >
                 {{ $t('page.common.download') }}
@@ -194,12 +193,12 @@
     cancelProductExportTask,
     listImportTasks,
     listProductExportTasks,
-    downloadProductExportTask,
     type ImportTask,
     type ImportResult,
     type ProductExportTask
   } from '@/api/product'
   import { useUserStore } from '@/store/modules/user'
+  import { downloadFromUrl } from '@/utils/download'
 
   type TaskTab = 'import' | 'export'
   type TaskStatus = ImportTask['status'] | ProductExportTask['status']
@@ -225,7 +224,6 @@
   const loading = ref(false)
   const importTasks = ref<ImportTask[]>([])
   const exportTasks = ref<ProductExportTask[]>([])
-  const downloadingId = ref<number>()
   const cancellingId = ref<number>()
 
   let pollTimer: ReturnType<typeof setInterval> | null = null
@@ -418,24 +416,13 @@
     return `${(size / 1024 / 1024).toFixed(1)} MB`
   }
 
-  const download = async (task: ProductExportTask) => {
-    downloadingId.value = task.id
-    try {
-      const blob = await downloadProductExportTask(task.id)
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = task.fileName || `export_${task.id}`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
-      ElMessage.success(t('page.productTaskCenter.downloadStarted'))
-    } catch {
-      // 拦截器已提示
-    } finally {
-      downloadingId.value = undefined
+  const download = (task: ProductExportTask) => {
+    if (!task.downloadUrl) {
+      ElMessage.warning(t('page.productTaskCenter.exportFailed'))
+      return
     }
+    downloadFromUrl(task.downloadUrl, task.fileName || `export_${task.id}`)
+    ElMessage.success(t('page.productTaskCenter.downloadStarted'))
   }
 
   const cancelExport = async (task: ProductExportTask) => {

@@ -283,41 +283,103 @@
   }
 }
 
-// 全屏 Loading：圆环 spinner，背景随主题半透明
+// 全屏 Loading：品牌 Logo 路径动画 + 小圆环，背景随主题半透明
 .app-spinkit-mask {
+  --app-loading-ink: #231916;
+  --app-loading-track: #d4d4d4;
+  --app-loading-accent: #58a6ff;
+
   position: fixed;
   inset: 0;
   z-index: 99999;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(255 255 255 / 72%);
-  backdrop-filter: blur(2px);
+  color: var(--app-loading-ink);
+  background: rgb(255 255 255 / 78%);
 }
 
 .dark .app-spinkit-mask {
+  --app-loading-ink: #f2f2f2;
+  --app-loading-track: #4a4a4a;
   background: rgb(0 0 0 / 68%);
 }
 
-.spinner-ring {
-  --size-lg: 64px;
-  --border-thick: 6px;
-  --color-track: #d4d4d4;
-  --color-accent: #58a6ff;
-  --dur-base: 1s;
-
-  width: var(--size-lg);
-  height: var(--size-lg);
-  border: var(--border-thick) solid var(--color-track);
-  border-top-color: var(--color-accent);
-  border-radius: 50%;
-  animation: spinner-ring__spin var(--dur-base) linear infinite;
-  will-change: transform;
+.app-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
 }
 
-@keyframes spinner-ring__spin {
+.app-loading__logo {
+  display: block;
+  width: auto;
+  height: 80px;
+  overflow: visible;
+}
+
+.app-loading__path {
+  fill: currentColor;
+  fill-opacity: 0;
+  stroke: currentColor;
+  stroke-width: 50;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation:
+    app-loading-path-draw 0.22s ease-in-out calc(var(--i, 0) * 0.07s) forwards,
+    app-loading-path-fill 0.18s ease-out calc(var(--i, 0) * 0.07s + 0.18s) forwards;
+}
+
+.app-loading__spinner {
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid var(--app-loading-track);
+  border-top-color: var(--app-loading-accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation:
+    app-loading-spinner-fade 0.18s ease-out 1.13s forwards,
+    app-loading-spinner-spin 0.9s linear infinite;
+}
+
+@keyframes app-loading-path-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes app-loading-path-fill {
+  to {
+    fill-opacity: 1;
+    stroke-opacity: 0;
+  }
+}
+
+@keyframes app-loading-spinner-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes app-loading-spinner-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-loading__path {
+    fill-opacity: 1;
+    stroke: none;
+    animation: none;
+  }
+
+  .app-loading__spinner {
+    opacity: 1;
+    animation: app-loading-spinner-spin 0.9s linear infinite;
   }
 }
 

@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import type { StorageDownloadFile } from '@/utils/download'
 import { awaitImportResult } from '@/utils/import-task'
 import { uploadFileToStorage } from '@/utils/chunkUpload'
 
@@ -271,7 +272,7 @@ export interface VipReportExportParams {
   warningCodes?: string[]
 }
 
-/** 导出报名表（返回 xlsx Blob）；勾选货号可能上千，走 POST body */
+/** 导出报名表（返回默认存储下载地址）；勾选货号可能上千，走 POST body */
 export function exportVipReport(params: VipReportExportParams) {
   const data: Record<string, unknown> = {
     type: params.type,
@@ -299,7 +300,7 @@ export function exportVipReport(params: VipReportExportParams) {
     data.notJoinLevels = params.notJoinLevels
     data.warningCodes = params.warningCodes
   }
-  return request.postBlob({ url: '/api/vip-price-plan/export', data })
+  return request.post<StorageDownloadFile>({ url: '/api/vip-price-plan/export', data })
 }
 
 export interface VipPriceExportParams {
@@ -325,7 +326,7 @@ export interface VipPriceExportParams {
   sortOrder?: string
 }
 
-/** 导出款式价格体系（勾选 / 全部，返回 xlsx Blob）；货号可能上千，走 POST body */
+/** 导出款式价格体系（勾选 / 全部，返回默认存储下载地址）；货号可能上千，走 POST body */
 export function exportVipPriceSystem(params: VipPriceExportParams) {
   const data: Record<string, unknown> = {
     warnOnly: params.scope === 'all' ? params.warnOnly || false : false,
@@ -352,7 +353,7 @@ export function exportVipPriceSystem(params: VipPriceExportParams) {
     data.notJoinLevels = params.notJoinLevels
     data.warningCodes = params.warningCodes
   }
-  return request.postBlob({ url: '/api/vip-price-plan/export/prices', data })
+  return request.post<StorageDownloadFile>({ url: '/api/vip-price-plan/export/prices', data })
 }
 
 /** 重建警示：勾选行（selected + msns）或当前筛选（filtered + 筛选条件） */

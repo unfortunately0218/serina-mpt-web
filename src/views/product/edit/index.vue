@@ -304,6 +304,11 @@
                           <span v-if="isSingleType(t.value)" class="type-grid__limit">{{
                             $t('page.productEditNew.limitOne')
                           }}</span>
+                          <span v-else-if="TYPE_MAX_LIMITS[t.value]" class="type-grid__limit">{{
+                            $t('page.productEditNew.limitMax', {
+                              count: TYPE_MAX_LIMITS[t.value]
+                            })
+                          }}</span>
                           <span class="type-grid__count">
                             {{
                               $t('page.productEditNew.uploadedCount', {
@@ -464,6 +469,16 @@
                               <div class="type-grid__head">
                                 <span v-if="isSingleType(t.value)" class="type-grid__limit">
                                   {{ $t('page.productEditNew.limitOne') }}
+                                </span>
+                                <span
+                                  v-else-if="TYPE_MAX_LIMITS[t.value]"
+                                  class="type-grid__limit"
+                                >
+                                  {{
+                                    $t('page.productEditNew.limitMax', {
+                                      count: TYPE_MAX_LIMITS[t.value]
+                                    })
+                                  }}
                                 </span>
                                 <span class="type-grid__count">
                                   {{
@@ -1449,10 +1464,13 @@
     { value: 'list', label: t('page.productEditNew.listImage') },
     { value: 'transparent', label: t('page.productEditNew.transparentImage') },
     { value: 'detail', label: t('page.productEditNew.detailImage') },
-    { value: 'hangtag', label: t('page.productEditNew.hangtagImage') }
+    { value: 'hangtag', label: t('page.productEditNew.hangtagImage') },
+    { value: 'fabric_lining', label: t('page.productEditNew.fabricLiningImage') }
   ]
   const SINGLE_TYPES = new Set(['list', 'transparent'])
   const isSingleType = (t: string) => SINGLE_TYPES.has(t)
+  /** 多图类型的额外张数上限（未列出的多图类型不限制） */
+  const TYPE_MAX_LIMITS: Record<string, number> = { fabric_lining: 5 }
 
   /** 草稿态行：本地新增尚未落库时没有后端 id，用 uid 作稳定标识 */
   type DraftImage = ProductImageEntity & { uid: string }
@@ -1465,6 +1483,8 @@
 
   /** 后端枚举序列化为大写 NAME，统一归一小写再比较 */
   const normImgType = (t?: string) => (t || '').toLowerCase()
+  const maxCountOf = (t: string): number | null =>
+    isSingleType(t) ? 1 : (TYPE_MAX_LIMITS[normImgType(t)] ?? null)
   const typeLabel = (t: string) => IMAGE_TYPES.find((i) => i.value === normImgType(t))?.label || t
 
   /**
@@ -1605,10 +1625,11 @@
   const bucketCount = (msn: string | null, type: string) =>
     bucketMap[bucketKeyOf(msn, type)]?.length ?? 0
 
-  /** 单图类型每分组限 1 张：满了不再显示虚线框 */
+  /** 有张数上限的类型（单图限 1 张、面料&内里图限 5 张）满了不再显示虚线框 */
   const showPlaceholder = (msn: string | null, type: string) => {
-    if (!isSingleType(type)) return true
-    return bucketCount(msn, type) < 1
+    const max = maxCountOf(type)
+    if (max === null) return true
+    return bucketCount(msn, type) < max
   }
 
   /**
@@ -1768,6 +1789,27 @@
         list = list.slice(0, 1)
         ElMessage.warning(t('page.productEditNew.singleTypeLimitFirst', { type: typeLabel(type) }))
       }
+    } else {
+      const max = maxCountOf(type)
+      if (max !== null) {
+        const remaining = max - bucketCount(msn, type)
+        if (remaining <= 0) {
+          ElMessage.warning(
+            t('page.productEditNew.maxTypeLimit', { type: typeLabel(type), count: max })
+          )
+          return
+        }
+        if (list.length > remaining) {
+          list = list.slice(0, remaining)
+          ElMessage.warning(
+            t('page.productEditNew.maxTypeLimitFirst', {
+              type: typeLabel(type),
+              count: max,
+              remaining
+            })
+          )
+        }
+      }
     }
 
     const key = bucketKeyOf(msn, type)
@@ -1875,7 +1917,7 @@
     rebuildBuckets()
   }
 
-  /** 清空某个分组的多图类型（主图/详情图/吊牌图），保存后生效 */
+  /** 清空某个分组的多图类型（主图/详情图/吊牌图/面料&内里图），保存后生效 */
   const clearBucket = async (msn: string | null, type: string) => {
     const rows = [...(bucketMap[bucketKeyOf(msn, type)] ?? [])]
     if (!rows.length) return

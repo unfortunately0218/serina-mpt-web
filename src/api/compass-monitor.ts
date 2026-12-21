@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import type { StorageDownloadFile } from '@/utils/download'
 
 /**
  * 罗盘款式批量监控 API
@@ -398,7 +399,7 @@ export function saveMonitorStyleTags(batchId: number, osn: string, tags: string[
 
 /** 导出款式监控 Excel（销售/库存/优化建议汇总 + 明细，单 sheet） */
 export function exportMonitorBatch(batchId: number, warnDays: number) {
-  return request.getBlob({
+  return request.get<StorageDownloadFile>({
     url: `/api/compass/monitor/batches/${batchId}/export`,
     params: { warnDays }
   })

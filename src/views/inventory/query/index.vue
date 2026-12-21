@@ -492,6 +492,7 @@
   import SupplierPickerDialog from '@/components/business/supplier-picker-dialog.vue'
   import CompressedImage from '@/components/business/compressed-image.vue'
   import { resolveAssetUrl } from '@/utils/asset'
+  import { downloadStorageFile } from '@/utils/download'
   import {
     pageInventoryQuery,
     exportInventoryQuery,
@@ -635,18 +636,8 @@
     }
     exporting.value = true
     try {
-      const blob = await exportInventoryQuery(buildFilterParams())
-      const d = new Date()
-      const p = (n: number) => String(n).padStart(2, '0')
-      const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `库存查询_${stamp}.xlsx`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      const file = await exportInventoryQuery(buildFilterParams())
+      downloadStorageFile(file)
       ElMessage.success(t('page.inventoryQuery.exportSuccess'))
     } catch {
       // 拦截器已提示

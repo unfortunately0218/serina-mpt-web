@@ -658,6 +658,7 @@
   import { useUserStore } from '@/store/modules/user'
   import { useWorktabStore } from '@/store/modules/worktab'
   import { useI18n } from 'vue-i18n'
+  import { downloadStorageFile } from '@/utils/download'
   import { useRouter } from 'vue-router'
   import CompressedThumb from './modules/compressed-thumb.vue'
   import SalesRingChart from '@/views/product/list/modules/sales-ring-chart.vue'
@@ -1103,7 +1104,7 @@
     }
     exporting.value = true
     try {
-      const blob = await exportClearancePlanStyles(planId.value, {
+      const file = await exportClearancePlanStyles(planId.value, {
         osn: filter.osn.length ? filter.osn : undefined,
         msn: filter.msn.length ? filter.msn : undefined,
         name: filter.name.trim() || undefined,
@@ -1114,18 +1115,7 @@
         seasons: filter.seasons.length ? filter.seasons : undefined,
         status: filter.status
       })
-      const d = new Date()
-      const p = (n: number) => String(n).padStart(2, '0')
-      const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`
-      const safeName = (plan.value.name || '清仓计划').replace(/[\\/:*?"<>|]/g, '_')
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `${safeName}_清仓明细_${stamp}.xlsx`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      downloadStorageFile(file)
       ElMessage.success(t('page.productClearance.exportSuccess'))
     } catch {
       // 拦截器已提示

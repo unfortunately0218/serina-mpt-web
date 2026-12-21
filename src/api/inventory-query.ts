@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import type { StorageDownloadFile } from '@/utils/download'
 import type { ProductSupplierOption } from '@/api/product'
 import type { WarehouseOption } from '@/api/stockout-forecast'
 
@@ -132,7 +133,7 @@ export function getInventoryQueryFilterOptions() {
 
 /** 导出库存查询明细：筛选 / 排序口径与分页一致，导出全部命中条码 */
 export function exportInventoryQuery(data: Omit<InventoryQueryParams, 'pageNum' | 'pageSize'>) {
-  return request.postBlob({
+  return request.post<StorageDownloadFile>({
     url: '/api/inventory/query/export',
     data
   })

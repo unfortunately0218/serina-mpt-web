@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import type { StorageDownloadFile } from '@/utils/download'
 import type { InventoryBarcodePage } from '@/api/inventory-query'
 
 /**
@@ -317,7 +318,7 @@ export function pageReplenishItems(data: ReplenishItemParams) {
 
 /** 导出补货商品明细：筛选口径与列表一致，导出全部命中条码 */
 export function exportReplenishItems(data: Omit<ReplenishItemParams, 'pageNum' | 'pageSize'>) {
-  return request.postBlob({
+  return request.post<StorageDownloadFile>({
     url: '/api/inventory/replenish-order/items/export',
     data
   })

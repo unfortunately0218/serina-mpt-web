@@ -5,6 +5,17 @@
       {{ icp }}
     </a>
     <span v-if="icp" class="footer-divider">·</span>
+    <a
+      v-if="siteStore.policeRecord"
+      class="footer-police"
+      :href="siteStore.policeRecordUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <img :src="policeIcon" alt="" width="14" height="15" aria-hidden="true" />
+      <span>{{ siteStore.policeRecord }}</span>
+    </a>
+    <span v-if="siteStore.policeRecord" class="footer-divider">·</span>
     <span>Web Ver. {{ frontendVersion }}</span>
     <template v-if="siteStore.backendVersion">
       <span class="footer-divider">·</span>
@@ -19,6 +30,7 @@
 
 <script setup lang="ts">
   import { useSiteStore } from '@/store/modules/site'
+  import policeIcon from '@/assets/images/beian-police.png'
 
   defineOptions({ name: 'ArtSiteFooter' })
 
@@ -63,6 +75,19 @@
 
   .art-site-footer a:hover {
     color: var(--el-color-primary);
+  }
+
+  .footer-police {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .footer-police img {
+    flex-shrink: 0;
+    width: 14px;
+    height: 15px;
+    object-fit: contain;
   }
 
   .footer-divider {

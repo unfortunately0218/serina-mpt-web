@@ -407,13 +407,14 @@
     }
   }
 
-  // ---- 图片只读分组：款号图（msn 空）/ 货号图（按 msn 分组），组内按 5 类型 ----
+  // ---- 图片只读分组：款号图（msn 空）/ 货号图（按 msn 分组），组内按图片类型 ----
   const IMAGE_TYPES = [
     { value: 'main', label: t('page.productDetail.mainImage') },
     { value: 'list', label: t('page.productDetail.listImage') },
     { value: 'transparent', label: t('page.productDetail.transparentImage') },
     { value: 'detail', label: t('page.productDetail.detailImage') },
-    { value: 'hangtag', label: t('page.productDetail.hangtagImage') }
+    { value: 'hangtag', label: t('page.productDetail.hangtagImage') },
+    { value: 'fabric_lining', label: t('page.productDetail.fabricLiningImage') }
   ]
   const SINGLE_TYPES = new Set(['list', 'transparent'])
   const isSingleType = (t: string) => SINGLE_TYPES.has(t)

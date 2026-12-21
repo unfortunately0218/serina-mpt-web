@@ -21,8 +21,8 @@ import {
  * - 以 Promise 返回最终 { key, url, ... }，可复用于图片 / zip / excel（bizType 可配置）。
  */
 
-/** 默认分片大小 5MB */
-export const DEFAULT_CHUNK_SIZE = 5 * 1024 * 1024
+/** 默认分片大小 512KB（需低于 Nginx 默认 client_max_body_size 1m，避免分片提交返回 413） */
+export const DEFAULT_CHUNK_SIZE = 512 * 1024
 /** 单分片上限 50MB */
 export const MAX_CHUNK_SIZE = 50 * 1024 * 1024
 /** 并发上传分片数 */
@@ -47,7 +47,7 @@ export type ChunkUploadPhase = 'hashing' | 'uploading' | 'merging'
 export interface ChunkUploadOptions {
   /** 业务类型：archive/excel、archive/zip、product-image 等 */
   bizType?: string
-  /** 分片大小，默认 5MB；单片不得超过 50MB */
+  /** 分片大小，默认 512KB；单片不得超过 50MB */
   chunkSize?: number
   /** 进度回调（0~100） */
   onProgress?: (percent: number) => void
@@ -110,10 +110,15 @@ function putDirect(
       }
     }
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) resolve()
-      else reject(new Error(`直传失败（HTTP ${xhr.status}）`))
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve()
+      } else {
+        const code = /<Code>([^<]{1,80})<\/Code>/i.exec(xhr.responseText || '')?.[1]
+        const detail = code ? `，${code}` : ''
+        reject(new Error(`直传对象存储失败（HTTP ${xhr.status}${detail}）`))
+      }
     }
-    xhr.onerror = () => reject(new Error('直传失败：网络错误'))
+    xhr.onerror = () => reject(new Error('直传对象存储失败：网络错误或 Bucket 未放行当前域名跨域(CORS)'))
     xhr.onabort = () => reject(new ChunkAbortedError())
     xhr.send(file)
   })
@@ -210,53 +215,39 @@ export async function uploadByChunks(
   if (initRes.instant) return instantResult(initRes)
 
   // 2.1 云端存储直传：浏览器按预签名地址直接 PUT，完成后后端校验落地并登记记录。
-  //     跨域未配置等导致直传失败时回退服务端分片，保证上传可用。
+  //     直传失败直接抛出明确错误，不再静默回流到后端分片上传（避免大文件穿过 Nginx 触发 413，
+  //     也避免掩盖对象存储密钥/跨域等配置问题）。
   if (initRes.direct && initRes.uploadUrl) {
-    try {
-      const contentType = file.type || null
-      await putDirect(
-        initRes.uploadUrl,
-        initRes.uploadHeaders,
-        file,
-        (percent) => {
-          onPhase?.('uploading', percent)
-          onProgress?.(percent)
-        },
-        signal
-      )
-      onPhase?.('merging')
-      const registered = await completeDirectUpload({
-        hash,
-        fileName: file.name,
-        fileSize,
-        contentType,
-        bizType: bizType ?? null
-      })
-      onPhase?.('uploading', 100)
-      onProgress?.(100)
-      return {
-        key: registered.key,
-        url: registered.url,
-        hash: registered.hash,
-        fileName: registered.fileName,
-        fileSize: registered.fileSize,
-        provider: registered.provider,
-        contentType: registered.contentType,
-        instant: false
-      }
-    } catch (error) {
-      if (error instanceof ChunkAbortedError || signal?.aborted) throw error
-      // 直传不可用：重新初始化并禁止直传，走下面的服务端分片流程
-      initRes = await initUpload({
-        hash,
-        fileName: file.name,
-        fileSize,
-        chunkSize,
-        bizType: bizType ?? null,
-        contentType: file.type || null,
-        direct: false
-      })
-      if (initRes.instant) return instantResult(initRes)
+    const contentType = file.type || null
+    await putDirect(
+      initRes.uploadUrl,
+      initRes.uploadHeaders,
+      file,
+      (percent) => {
+        onPhase?.('uploading', percent)
+        onProgress?.(percent)
+      },
+      signal
+    )
+    onPhase?.('merging')
+    const registered = await completeDirectUpload({
+      hash,
+      fileName: file.name,
+      fileSize,
+      contentType,
+      bizType: bizType ?? null
+    })
+    onPhase?.('uploading', 100)
+    onProgress?.(100)
+    return {
+      key: registered.key,
+      url: registered.url,
+      hash: registered.hash,
+      fileName: registered.fileName,
+      fileSize: registered.fileSize,
+      provider: registered.provider,
+      contentType: registered.contentType,
+      instant: false
     }
   }
 

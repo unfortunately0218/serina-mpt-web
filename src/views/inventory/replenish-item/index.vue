@@ -408,6 +408,7 @@
   import { computed, onMounted, reactive, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import { downloadStorageFile } from '@/utils/download'
   import {
     ElAlert,
     ElButton,
@@ -555,18 +556,8 @@
     }
     exporting.value = true
     try {
-      const blob = await exportReplenishItems(buildFilterParams())
-      const d = new Date()
-      const p = (n: number) => String(n).padStart(2, '0')
-      const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `补货商品_${stamp}.xlsx`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      const file = await exportReplenishItems(buildFilterParams())
+      downloadStorageFile(file)
       ElMessage.success(t('page.replenishItem.exportSuccess'))
     } catch {
       // 拦截器已提示

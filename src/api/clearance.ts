@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import type { StorageDownloadFile } from '@/utils/download'
 
 /**
  * 清仓计划 API
@@ -197,7 +198,7 @@ export function fetchClearancePlanDetail(id: number) {
 
 /** 导出清仓计划详情列表：筛选口径与详情页一致 */
 export function exportClearancePlanStyles(id: number, data: ClearanceExportParams) {
-  return request.postBlob({
+  return request.post<StorageDownloadFile>({
     url: `/api/product/clearance/plans/${id}/export`,
     data
   })

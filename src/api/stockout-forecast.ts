@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import type { StorageDownloadFile } from '@/utils/download'
 import type { ProductSupplierOption } from '@/api/product'
 
 /**
@@ -337,7 +338,7 @@ export function getDashboardUnsetSuppliers() {
 export function exportStockoutForecast(
   params: Omit<StockoutForecastParams, 'pageNum' | 'pageSize'>
 ) {
-  return request.postBlob({
+  return request.post<StorageDownloadFile>({
     url: '/api/inventory/stockout-forecast/export',
     data: params
   })

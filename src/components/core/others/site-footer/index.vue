@@ -13,6 +13,24 @@
       {{ siteStore.icp }}
     </a>
 
+    <a
+      v-if="siteStore.policeRecord"
+      class="site-footer__item site-footer__link site-footer__police"
+      :href="siteStore.policeRecordUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <img
+        class="site-footer__police-icon"
+        :src="policeIcon"
+        alt=""
+        width="14"
+        height="15"
+        aria-hidden="true"
+      />
+      <span>{{ siteStore.policeRecord }}</span>
+    </a>
+
     <span v-if="frontendVersion" class="site-footer__item">
       {{ $t('siteFooter.webVersion', { version: frontendVersion }) }}
     </span>
@@ -30,6 +48,7 @@
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
   import { useSiteStore } from '@/store/modules/site'
+  import policeIcon from '@/assets/images/beian-police.png'
 
   defineOptions({ name: 'SiteFooter' })
 
@@ -97,6 +116,19 @@
       &:hover {
         color: var(--apple-accent);
       }
+    }
+
+    &__police {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    &__police-icon {
+      flex-shrink: 0;
+      width: 14px;
+      height: 15px;
+      object-fit: contain;
     }
   }
 </style>

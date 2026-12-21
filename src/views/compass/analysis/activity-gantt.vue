@@ -173,6 +173,7 @@
   import { usePermission } from '@/hooks/core/usePermission'
   import { getCssVar } from '@/utils/ui'
   import { copyText } from '@/utils/ui/clipboard'
+  import { downloadStorageFile } from '@/utils/download'
   import BatchSearchInput from '@/components/business/batch-search-input.vue'
   import {
     exportActivityPlanGantt,
@@ -714,10 +715,25 @@
     }
   })
 
-  /** 默认定位到最新时间（最右侧） */
-  const scrollToLatest = () => {
+  /** 默认将今天定位在可视区域的 1/3 处，右侧留出更多时间给后续活动 */
+  const scrollToToday = (attempt = 0) => {
     const el = chartScrollRef.value
-    if (el) el.scrollLeft = el.scrollWidth
+    const current = layout.value
+    if (!el || !current) return
+    if (el.clientWidth <= 0 && attempt < 5) {
+      requestAnimationFrame(() => scrollToToday(attempt + 1))
+      return
+    }
+    const max = Math.max(0, el.scrollWidth - el.clientWidth)
+    if (max <= 0) {
+      el.scrollLeft = 0
+      return
+    }
+    const { minDay } = axisRange(current.bars)
+    const todayOffset = (dayStartOf(Date.now()) - minDay) / DAY
+    const todayCenterX = (todayOffset + 0.5) * DAY_WIDTH
+    const target = todayCenterX - el.clientWidth / 3
+    el.scrollLeft = Math.min(max, Math.max(0, target))
   }
 
   /** keep-alive 切页会把 DOM 移出文档，浏览器随之清空滚动偏移，需自行记住离开前的位置 */
@@ -769,15 +785,8 @@
     if (exporting.value) return
     exporting.value = true
     try {
-      const blob = await exportActivityPlanGantt(buildParams())
-      const fileSaver = await import('file-saver')
-      const saveAs = fileSaver.default || fileSaver.saveAs
-      const now = new Date()
-      const pad = (value: number) => String(value).padStart(2, '0')
-      const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(
-        now.getHours()
-      )}${pad(now.getMinutes())}`
-      saveAs(blob, `${t('page.compassActivityGantt.exportFileName')}_${stamp}.xlsx`)
+      const file = await exportActivityPlanGantt(buildParams())
+      downloadStorageFile(file)
       ElMessage.success(t('page.shared.exportSuccess'))
     } catch {
       // 拦截器已提示
@@ -808,7 +817,7 @@
       initChart(buildOption(current))
       bindChartClick()
       handleResize()
-      requestAnimationFrame(scrollToLatest)
+      requestAnimationFrame(() => scrollToToday())
     })
   }
 

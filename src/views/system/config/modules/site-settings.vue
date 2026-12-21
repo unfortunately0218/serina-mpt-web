@@ -50,6 +50,13 @@
             <ElInput v-model="form.icp" :placeholder="$t('page.cfgSite.icpPlaceholder')" />
           </ElFormItem>
 
+          <ElFormItem :label="$t('page.cfgSite.policeRecord')">
+            <ElInput
+              v-model="form.policeRecord"
+              :placeholder="$t('page.cfgSite.policeRecordPlaceholder')"
+            />
+          </ElFormItem>
+
           <ElFormItem :label="$t('page.cfgSite.author')">
             <ElInput
               v-model="form.author"
@@ -125,8 +132,22 @@
   const uploading = ref(false)
   const fileInput = ref<HTMLInputElement>()
 
-  const form = ref({ title: '', icp: '', author: '', copyrightZh: '', copyrightEn: '' })
-  const original = ref({ title: '', icp: '', author: '', copyrightZh: '', copyrightEn: '' })
+  const form = ref({
+    title: '',
+    icp: '',
+    policeRecord: '',
+    author: '',
+    copyrightZh: '',
+    copyrightEn: ''
+  })
+  const original = ref({
+    title: '',
+    icp: '',
+    policeRecord: '',
+    author: '',
+    copyrightZh: '',
+    copyrightEn: ''
+  })
 
   const logoPreview = computed(() => resolveAssetUrl(siteStore.logoUrl))
 
@@ -137,6 +158,7 @@
       form.value = {
         title: siteStore.title,
         icp: siteStore.icp,
+        policeRecord: siteStore.policeRecord,
         author: siteStore.author,
         copyrightZh: siteStore.copyrightZh,
         copyrightEn: siteStore.copyrightEn
@@ -156,6 +178,9 @@
     }
     if (form.value.icp !== original.value.icp) {
       updates.push({ configKey: 'site.icp', configValue: form.value.icp.trim() })
+    }
+    if (form.value.policeRecord !== original.value.policeRecord) {
+      updates.push({ configKey: 'site.policeRecord', configValue: form.value.policeRecord.trim() })
     }
     if (form.value.author !== original.value.author) {
       updates.push({ configKey: 'site.author', configValue: form.value.author.trim() })

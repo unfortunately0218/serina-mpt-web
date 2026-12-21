@@ -40,6 +40,7 @@ export const systemRoutes: AppRouteRecord = {
         title: 'menus.system.config',
         icon: 'ri:settings-3-line',
         keepAlive: true,
+        fillHeight: true,
         roles: ['ROLE_ADMIN']
       }
     },

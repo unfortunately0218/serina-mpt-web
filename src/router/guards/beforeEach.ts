@@ -299,6 +299,9 @@ async function handleDynamicRoutes(
   loadingService.showLoading()
 
   try {
+    // 等待路径动画播放完成后再加载数据，避免动画期间数据请求与渲染造成卡顿
+    await loadingService.waitForIntro()
+
     // 1. 获取用户信息
     await fetchUserInfo()
 

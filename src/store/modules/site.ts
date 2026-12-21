@@ -4,7 +4,7 @@
  * 标题、Logo、备案号、底部作者均可在系统配置中修改，登录页/侧边栏/顶栏/页面底部统一从这里读取。
  */
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { fetchSiteInfo } from '@/api/auth'
 import { siteTitle } from '@/utils/site-info'
 import type { FastEnterConfig } from '@/types/config'
@@ -13,6 +13,7 @@ export const useSiteStore = defineStore('siteStore', () => {
   const title = siteTitle
   const logoUrl = ref('')
   const icp = ref('')
+  const policeRecord = ref('')
   const author = ref('')
   const backendVersion = ref('')
   const copyrightZh = ref('')
@@ -27,6 +28,7 @@ export const useSiteStore = defineStore('siteStore', () => {
     if (info.title?.trim()) title.value = info.title.trim()
     logoUrl.value = info.logoUrl?.trim() ?? ''
     icp.value = info.icp?.trim() ?? ''
+    policeRecord.value = info.policeRecord?.trim() ?? ''
     author.value = info.author?.trim() ?? ''
     backendVersion.value = info.backendVersion?.trim() ?? ''
     copyrightZh.value = info.copyrightZh?.trim() ?? ''
@@ -54,10 +56,19 @@ export const useSiteStore = defineStore('siteStore', () => {
     return pending
   }
 
+  const policeRecordUrl = computed(() => {
+    const code = policeRecord.value.match(/\d{10,}/)?.[0]
+    return code
+      ? `https://beian.mps.gov.cn/#/query/webSearch?code=${code}`
+      : 'https://beian.mps.gov.cn/'
+  })
+
   return {
     title,
     logoUrl,
     icp,
+    policeRecord,
+    policeRecordUrl,
     author,
     backendVersion,
     copyrightZh,

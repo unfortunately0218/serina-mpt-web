@@ -231,6 +231,7 @@
   import { useChart } from '@/hooks/core/useChart'
   import { usePermission } from '@/hooks/core/usePermission'
   import { dateRangeShortcuts } from '@/utils/date-range'
+  import { downloadStorageFile } from '@/utils/download'
   import BatchSearchInput from '@/components/business/batch-search-input.vue'
   import {
     WEATHER_METRIC_KEYS,
@@ -533,7 +534,7 @@
     }
     exporting.value = true
     try {
-      const blob = await exportWeatherTrend({
+      const file = await exportWeatherTrend({
         city: form.city.trim(),
         startDate: range[0],
         endDate: range[1],
@@ -542,12 +543,8 @@
         categories: form.categories,
         metrics: form.metrics
       })
-      const safeCity = form.city.trim().replace(/[\\/:*?"<>|\s]/g, '')
-      const stamp = `${formatDate(new Date())}-${`${new Date().getHours()}`.padStart(2, '0')}${`${new Date().getMinutes()}`.padStart(2, '0')}`
-      const fileName = `${t('page.productPricePlan.weatherFileName')}-${safeCity}-${stamp}.xlsx`
-      const fileSaver = await import('file-saver')
-      const saveAs = fileSaver.default || fileSaver.saveAs
-      saveAs(blob, fileName)
+      const fileName = file.fileName
+      downloadStorageFile(file)
       ElMessage.success(t('page.productPricePlan.weatherExportDone', { name: fileName }))
     } catch (e: any) {
       ElMessage.error(e?.message || t('page.productPricePlan.weatherExportFailed'))
