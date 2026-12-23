@@ -184,6 +184,27 @@ export async function preflightRefreshToken(): Promise<void> {
   }
 }
 
+/**
+ * 尝试用一级域共享 Cookie（refresh_token）静默恢复登录态。
+ * 供路由守卫在本地无登录态时调用：成功写入新 accessToken，失败不登出、不跳转。
+ */
+export async function tryRestoreSessionFromCookie(): Promise<boolean> {
+  try {
+    const res = await axiosInstance.request<BaseResponse<{ accessToken: string }>>({
+      url: '/api/login/refresh',
+      method: 'GET',
+      _skipRefresh: true,
+      showErrorMessage: false
+    } as ExtendedAxiosRequestConfig)
+    const accessToken = res.data.data?.accessToken
+    if (!accessToken) return false
+    useUserStore().setToken(accessToken)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** 请求拦截器 */
 axiosInstance.interceptors.request.use(
   (request: SignedRequestConfig) => {

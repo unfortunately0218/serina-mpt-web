@@ -123,7 +123,9 @@ export interface PddProductStatus {
   enabled: boolean
   configured: boolean
   authorized: boolean
-  /** 配置完整且已授权，商品列表可展示与筛选拼多多状态 */
+  /** 是否存在拼多多商品数据（API 同步或 Excel 导入） */
+  hasData: boolean
+  /** 已授权或已有导入数据，商品列表可展示与筛选拼多多状态 */
   ready: boolean
 }
 

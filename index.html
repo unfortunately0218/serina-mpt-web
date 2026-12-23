@@ -25,6 +25,34 @@
     </style>
 
     <script>
+      // 移动端访问 PC 端页面时自动跳转到移动端（本地/内网地址不跳转，?desktop=1 可强制停留 PC 端）
+      ;(function () {
+        try {
+          var params = new URLSearchParams(location.search || '')
+          if (params.get('desktop') === '1') return
+          var host = location.hostname || ''
+          if (
+            host === 'localhost' ||
+            host === '127.0.0.1' ||
+            host === '[::1]' ||
+            host === '::1' ||
+            host.endsWith('.local') ||
+            /^\d{1,3}(\.\d{1,3}){3}$/.test(host) ||
+            host.indexOf(':') !== -1
+          ) {
+            return
+          }
+          var ua = navigator.userAgent || ''
+          if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|HarmonyOS|OpenHarmony/i.test(ua)) {
+            location.replace('https://m.serinablue.cn/')
+          }
+        } catch (e) {
+          // 检测失败时保持 PC 端页面
+        }
+      })()
+    </script>
+
+    <script>
       // 初始化 html class 主题属性
       ;(function () {
         try {

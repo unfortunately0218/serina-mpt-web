@@ -66,20 +66,11 @@
   "setting": {
     "menuType": {
       "title": "Menu Layout",
-      "list": [
-        "Vertical",
-        "Horizontal",
-        "Mixed",
-        "Dual"
-      ]
+      "list": ["Vertical", "Horizontal", "Mixed", "Dual"]
     },
     "theme": {
       "title": "Theme Style",
-      "list": [
-        "Light",
-        "Dark",
-        "System"
-      ]
+      "list": ["Light", "Dark", "System"]
     },
     "menu": {
       "title": "Menu Style"
@@ -89,17 +80,11 @@
     },
     "box": {
       "title": "Box Style",
-      "list": [
-        "Border",
-        "Shadow"
-      ]
+      "list": ["Border", "Shadow"]
     },
     "container": {
       "title": "Container Width",
-      "list": [
-        "Full",
-        "Boxed"
-      ]
+      "list": ["Full", "Boxed"]
     },
     "basics": {
       "title": "Basic Config",
@@ -148,14 +133,8 @@
     "btnRead": "Mark as read",
     "readAll": "Mark all as read",
     "empty": "No notifications",
-    "bar": [
-      "Notice",
-      "Message",
-      "Todo"
-    ],
-    "text": [
-      "No"
-    ],
+    "bar": ["Notice", "Message", "Todo"],
+    "text": ["No"],
     "viewAll": "View all"
   },
   "worktab": {
@@ -189,8 +168,7 @@
       "username": "Please enter your account",
       "password": "Please enter your password",
       "contact": "Phone number / email",
-      "code": "Please enter the code",
-      "slider": "Please slide to verify"
+      "code": "Please enter the code"
     },
     "code": {
       "sendBtn": "Send code",
@@ -203,8 +181,6 @@
       "devTitle": "Dev mode",
       "devMessage": "Code auto-filled"
     },
-    "sliderText": "Please slide to verify",
-    "sliderSuccessText": "Verification successful",
     "rememberPwd": "Remember password",
     "forgetPwd": "Forgot password",
     "btnText": "Login",
@@ -306,13 +282,15 @@
     "product": {
       "title": "Products",
       "list": "Product List",
+      "pddProduct": "PDD Product List",
       "brand": "Brand Management",
       "edit": "Product Edit",
       "detail": "Product Detail",
       "qualification": "Product Qualification",
       "clearance": "Clearance Plan",
       "clearanceDetail": "Clearance Detail",
-      "pricePlan": "VIP Price System"
+      "pricePlan": "VIP Price System",
+      "styleDuplicate": "Platform Style Duplicates"
     },
     "order": {
       "title": "Orders",

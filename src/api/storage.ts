@@ -177,7 +177,9 @@ export interface StorageMigrationPreview {
 /** 迁移任务进度 */
 export interface StorageMigrationStatus {
   id: string
-  status: 'RUNNING' | 'COMPLETED' | 'FAILED'
+  status: 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
+  /** 已请求中止、等待当前文件处理结束 */
+  cancelling: boolean
   targetProvider: string
   targetLabel: string
   currentProvider: string
@@ -207,6 +209,13 @@ export function startStorageMigration(data: StorageMigrationRequest) {
   return request.post<StorageMigrationStatus>({
     url: '/api/storage/migration/start',
     data
+  })
+}
+
+/** 请求中止正在运行的迁移 */
+export function cancelStorageMigration(id: string) {
+  return request.post<StorageMigrationStatus>({
+    url: `/api/storage/migration/cancel?id=${encodeURIComponent(id)}`
   })
 }
 

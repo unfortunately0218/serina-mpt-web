@@ -66,20 +66,11 @@
   "setting": {
     "menuType": {
       "title": "菜单布局",
-      "list": [
-        "垂直",
-        "水平",
-        "混合",
-        "双列"
-      ]
+      "list": ["垂直", "水平", "混合", "双列"]
     },
     "theme": {
       "title": "主题风格",
-      "list": [
-        "浅色",
-        "深色",
-        "系统"
-      ]
+      "list": ["浅色", "深色", "系统"]
     },
     "menu": {
       "title": "菜单风格"
@@ -89,17 +80,11 @@
     },
     "box": {
       "title": "盒子样式",
-      "list": [
-        "边框",
-        "阴影"
-      ]
+      "list": ["边框", "阴影"]
     },
     "container": {
       "title": "容器宽度",
-      "list": [
-        "铺满",
-        "定宽"
-      ]
+      "list": ["铺满", "定宽"]
     },
     "basics": {
       "title": "基础配置",
@@ -148,14 +133,8 @@
     "btnRead": "标为已读",
     "readAll": "全部已读",
     "empty": "暂无通知",
-    "bar": [
-      "通知",
-      "消息",
-      "代办"
-    ],
-    "text": [
-      "暂无"
-    ],
+    "bar": ["通知", "消息", "代办"],
+    "text": ["暂无"],
     "viewAll": "查看全部"
   },
   "worktab": {
@@ -189,8 +168,7 @@
       "username": "请输入账号",
       "password": "请输入密码",
       "contact": "请输入手机号 / 邮箱",
-      "code": "请输入验证码",
-      "slider": "请拖动滑块完成验证"
+      "code": "请输入验证码"
     },
     "code": {
       "sendBtn": "发送验证码",
@@ -203,8 +181,6 @@
       "devTitle": "联调模式",
       "devMessage": "验证码已自动填入"
     },
-    "sliderText": "按住滑块拖动",
-    "sliderSuccessText": "验证成功",
     "rememberPwd": "记住密码",
     "forgetPwd": "忘记密码",
     "btnText": "登录",
@@ -306,13 +282,15 @@
     "product": {
       "title": "商品管理",
       "list": "商品列表",
+      "pddProduct": "拼多多商品列表",
       "brand": "品牌管理",
       "edit": "商品编辑",
       "detail": "商品详情",
       "qualification": "商品资质",
       "clearance": "清仓计划",
       "clearanceDetail": "清仓详情",
-      "pricePlan": "唯品会价格体系"
+      "pricePlan": "唯品会价格体系",
+      "styleDuplicate": "平台款式重复度"
     },
     "order": {
       "title": "订单管理",

@@ -284,7 +284,7 @@
   ]
   const columns = FIELDS
 
-  /** 弹窗中展示的全部 29 个维度，顺序与聚水潭导出原表一致 */
+  /** 弹窗中展示的全部 33 个维度，顺序与聚水潭导出原表一致 */
   const DETAIL_FIELDS: FieldConfig[] = [
     { field: 'internalOrderNo', type: 'text' },
     { field: 'onlineOrderNo', type: 'text' },
@@ -299,9 +299,13 @@
     { field: 'paymentTime', type: 'datetime' },
     { field: 'paidAmount', type: 'number' },
     { field: 'deductionAmount', type: 'number' },
+    { field: 'province', type: 'text' },
     { field: 'osn', type: 'text' },
     { field: 'shipTime', type: 'datetime' },
+    { field: 'city', type: 'text' },
+    { field: 'district', type: 'text' },
     { field: 'productCode', type: 'text' },
+    { field: 'street', type: 'text' },
     { field: 'quantity', type: 'number' },
     { field: 'unitPrice', type: 'number' },
     { field: 'storeName', type: 'text' },

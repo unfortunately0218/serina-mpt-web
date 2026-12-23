@@ -153,18 +153,6 @@
               </ElFormItem>
             </template>
 
-            <div class="login-verify-wrap">
-              <LoginDragVerify
-                ref="dragVerify"
-                v-model="isPassing"
-                :text="$t('page.login.sliderText')"
-                :success-text="$t('page.login.sliderSuccessText')"
-              />
-              <p v-if="!isPassing && isClickPass" class="login-error">
-                {{ $t('page.login.placeholder.slider') }}
-              </p>
-            </div>
-
             <ElButton
               class="login-submit"
               type="primary"
@@ -212,7 +200,6 @@
   import { themeAnimation } from '@/utils/ui/animation'
   import { languageOptions } from '@/locales'
   import defaultLogo from '@imgs/common/logo.png'
-  import LoginDragVerify from '@/components/core/views/login/LoginDragVerify.vue'
   import SiteFooter from '@/components/core/others/site-footer/index.vue'
   import type { LanguageEnum } from '@/enums/appEnum'
 
@@ -229,13 +216,9 @@
     formKey.value++
   })
 
-  const dragVerify = ref<{ reset: () => void }>()
-
   const userStore = useUserStore()
   const router = useRouter()
   const route = useRoute()
-  const isPassing = ref(false)
-  const isClickPass = ref(false)
 
   const siteStore = useSiteStore()
   const formRef = ref<FormInstance>()
@@ -311,7 +294,6 @@
 
   const handleTabChange = () => {
     resetCodeFlow()
-    isClickPass.value = false
   }
 
   const changeLanguage = (lang: LanguageEnum) => {
@@ -343,11 +325,6 @@
     try {
       await formRef.value.validateField('contact')
     } catch {
-      return
-    }
-    // 同样需要先通过拖拽验证
-    if (!isPassing.value) {
-      isClickPass.value = true
       return
     }
 
@@ -388,12 +365,6 @@
       // 表单验证
       await formRef.value.validate()
 
-      // 拖拽验证
-      if (!isPassing.value) {
-        isClickPass.value = true
-        return
-      }
-
       loading.value = true
 
       let token: Api.Auth.LoginToken | null | undefined
@@ -429,13 +400,7 @@
       }
     } finally {
       loading.value = false
-      resetDragVerify()
     }
-  }
-
-  // 重置拖拽验证
-  const resetDragVerify = () => {
-    dragVerify.value?.reset()
   }
 
   // 登录成功提示

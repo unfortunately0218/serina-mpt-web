@@ -52,6 +52,7 @@ import { useWorktabStore } from '@/store/modules/worktab'
 import { fetchGetUserInfo } from '@/api/auth'
 import { ApiStatus } from '@/utils/http/status'
 import { isHttpError } from '@/utils/http/error'
+import { tryRestoreSessionFromCookie } from '@/utils/http'
 import { RouteRegistry, MenuProcessor, IframeRouteManager, RoutePermissionValidator } from '../core'
 
 // 路由注册器实例
@@ -69,6 +70,9 @@ let routeInitFailed = false
 
 // 路由初始化进行中标记，防止并发请求
 let routeInitInProgress = false
+
+// 本次页面生命周期内是否已尝试过用共享 Cookie 恢复会话
+let sessionRestoreTried = false
 
 /**
  * 获取 pendingLoading 状态
@@ -155,6 +159,25 @@ async function handleRouteGuard(
   // 启动进度条
   if (settingStore.showNprogress) {
     NProgress.start()
+  }
+
+  // 0. 本地未登录时，尝试用一级域共享 Cookie 静默恢复会话（PC/移动端共用登录态）
+  if (!userStore.isLogin && !sessionRestoreTried) {
+    sessionRestoreTried = true
+    const restored = await tryRestoreSessionFromCookie()
+    if (restored) {
+      userStore.setLoginStatus(true)
+    }
+  }
+
+  // 已在其他端登录后打开登录页，直接进入目标页/首页
+  if (userStore.isLogin && to.path === RoutesAlias.Login) {
+    const redirect = typeof to.query.redirect === 'string' ? to.query.redirect : ''
+    next({
+      path: redirect && redirect !== RoutesAlias.Login ? redirect : '/',
+      replace: true
+    })
+    return
   }
 
   // 1. 检查登录状态

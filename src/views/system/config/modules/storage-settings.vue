@@ -220,6 +220,17 @@
           >
             {{ $t('page.cfgStorage.startMigration') }}
           </ElButton>
+          <ElButton
+            v-if="canCancelMigration && running"
+            type="danger"
+            plain
+            size="small"
+            :loading="cancelling || job?.cancelling === true"
+            :disabled="job?.cancelling === true"
+            @click="doCancel"
+          >
+            {{ $t('page.cfgStorage.stopMigration') }}
+          </ElButton>
         </div>
 
         <div v-if="preview" class="migration-preview">
@@ -257,7 +268,17 @@
         </div>
 
         <div v-if="job" class="migration-status">
-          <ElProgress :percentage="job.percent" :stroke-width="12" />
+          <ElProgress
+            :percentage="job.percent"
+            :stroke-width="12"
+            :status="
+              job.status === 'FAILED'
+                ? 'exception'
+                : job.status === 'CANCELLED'
+                  ? 'warning'
+                  : undefined
+            "
+          />
           <div class="status-line">
             <span>{{ job.message }}</span>
             <ElTag :type="jobTagType" size="small">{{ jobTagText }}</ElTag>
@@ -323,6 +344,7 @@
   import { useI18n } from 'vue-i18n'
   import { batchUpdateConfig, fetchConfigList, updateConfig } from '@/api/config'
   import {
+    cancelStorageMigration,
     getLatestStorageMigration,
     getStorageMigrationStatus,
     previewStorageMigration,
@@ -338,6 +360,10 @@
   const canWrite = inject(
     'systemConfigCanWrite',
     computed(() => true)
+  )
+  const canCancelMigration = inject(
+    'systemConfigCanCancelStorageMigration',
+    computed(() => false)
   )
 
   const PREFIX = 'storage.'
@@ -378,15 +404,22 @@
   const job = ref<StorageMigrationStatus | null>(null)
   const previewing = ref(false)
   const starting = ref(false)
+  const cancelling = ref(false)
   const running = computed(() => job.value?.status === 'RUNNING')
-  const jobTagType = computed<'success' | 'warning' | 'danger'>(() => {
+  const jobTagType = computed<'success' | 'warning' | 'danger' | 'info'>(() => {
     if (job.value?.status === 'RUNNING') return 'warning'
     if (job.value?.status === 'FAILED') return 'danger'
+    if (job.value?.status === 'CANCELLED') return 'info'
     return 'success'
   })
   const jobTagText = computed(() => {
-    if (job.value?.status === 'RUNNING') return t('page.cfgStorage.jobRunning')
+    if (job.value?.status === 'RUNNING') {
+      return job.value.cancelling
+        ? t('page.cfgStorage.jobCancelling')
+        : t('page.cfgStorage.jobRunning')
+    }
     if (job.value?.status === 'FAILED') return t('page.cfgStorage.jobFailed')
+    if (job.value?.status === 'CANCELLED') return t('page.cfgStorage.jobCancelled')
     return t('page.cfgStorage.jobCompleted')
   })
 
@@ -400,6 +433,15 @@
     }
   }
 
+  const handleFinishedJob = async (status: StorageMigrationStatus) => {
+    stopPolling()
+    cancelling.value = false
+    await load()
+    if (status.status === 'COMPLETED') ElMessage.success(status.message)
+    else if (status.status === 'CANCELLED') ElMessage.warning(status.message)
+    else ElMessage.error(status.message)
+  }
+
   const startPolling = (id: string) => {
     stopPolling()
     pollTimer = window.setInterval(async () => {
@@ -407,13 +449,11 @@
         const status = await getStorageMigrationStatus(id)
         job.value = status
         if (status.status !== 'RUNNING') {
-          stopPolling()
-          await load()
-          if (status.status === 'COMPLETED') ElMessage.success(status.message)
-          else ElMessage.error(status.message)
+          await handleFinishedJob(status)
         }
       } catch {
         stopPolling()
+        cancelling.value = false
       }
     }, 1200)
   }
@@ -522,6 +562,36 @@
       // 拦截器已提示
     } finally {
       starting.value = false
+    }
+  }
+
+  const doCancel = async () => {
+    if (!job.value || job.value.status !== 'RUNNING' || !canCancelMigration.value) return
+    try {
+      await ElMessageBox.confirm(
+        t('page.cfgStorage.cancelConfirm'),
+        t('page.cfgStorage.cancelTitle'),
+        {
+          type: 'warning',
+          confirmButtonText: t('page.cfgStorage.stopMigration'),
+          cancelButtonText: t('page.common.cancel')
+        }
+      )
+    } catch {
+      return
+    }
+    cancelling.value = true
+    try {
+      const status = await cancelStorageMigration(job.value.id)
+      job.value = status
+      if (status.status === 'RUNNING') {
+        startPolling(status.id)
+      } else {
+        await handleFinishedJob(status)
+      }
+    } catch {
+      cancelling.value = false
+      // 拦截器已提示
     }
   }
 

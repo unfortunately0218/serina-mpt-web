@@ -11,11 +11,8 @@
         "username": "请输入账号",
         "password": "请输入密码",
         "contact": "请输入手机号 / 邮箱",
-        "code": "请输入验证码",
-        "slider": "请拖动滑块完成验证"
+        "code": "请输入验证码"
       },
-      "sliderText": "按住滑块拖动",
-      "sliderSuccessText": "验证成功",
       "btnText": "登录",
       "code": {
         "sendBtn": "发送验证码",
@@ -167,11 +164,8 @@
         "username": "Enter your account",
         "password": "Enter your password",
         "contact": "Enter phone number / email",
-        "code": "Enter verification code",
-        "slider": "Drag the slider to complete verification"
+        "code": "Enter verification code"
       },
-      "sliderText": "Drag the slider",
-      "sliderSuccessText": "Verified",
       "btnText": "Sign In",
       "code": {
         "sendBtn": "Send Code",

@@ -38,6 +38,9 @@
         <ElTabPane :label="$t('page.systemConfig.pddTab')" name="pdd">
           <PddSettings />
         </ElTabPane>
+        <ElTabPane :label="$t('page.systemConfig.vipTab')" name="vip">
+          <VipSettings />
+        </ElTabPane>
         <ElTabPane :label="$t('page.systemConfig.weatherTab')" name="weather">
           <WeatherSettings />
         </ElTabPane>
@@ -61,6 +64,7 @@
   import SecuritySettings from './modules/security-settings.vue'
   import AikucunSettings from './modules/aikucun-settings.vue'
   import PddSettings from './modules/pdd-settings.vue'
+  import VipSettings from './modules/vip-settings.vue'
   import WeatherSettings from './modules/weather-settings.vue'
   import AiMcpSettings from './modules/ai-mcp-settings.vue'
 
@@ -72,7 +76,11 @@
   const canWrite = computed(
     () => userStore.info.permissions?.includes('system:config:write') === true
   )
+  const canCancelStorageMigration = computed(
+    () => userStore.info.permissions?.includes('system:config:migration-cancel') === true
+  )
   provide('systemConfigCanWrite', canWrite)
+  provide('systemConfigCanCancelStorageMigration', canCancelStorageMigration)
 </script>
 
 <style lang="scss" scoped>

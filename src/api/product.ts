@@ -192,6 +192,8 @@ export interface ProductListVO {
   jdFirstSkuId?: string | null
   /** 拼多多商品状态（上架 / 部分上架 / 下架；配置不完整或未匹配到拼多多商品时为 null） */
   pddStatus?: string | null
+  /** 拼多多商品 ID（用于拼接拼多多商品链接；未匹配时为 null） */
+  pddGoodsId?: string | null
 }
 
 /** 独占 / 保留标签 */
@@ -310,16 +312,26 @@ export interface ProductListParams {
   /** 供应商编码（多值，精确批量筛选） */
   supplierCode?: string[]
   status?: number
+  /** 唯品会状态多选（0-全部下架，1-全部上架，2-部分上架） */
+  statuses?: number[]
   /** 是否已上传到爱库存 */
   aikucunUploaded?: boolean
   /** 爱库存是否在线（上下架） */
   aikucunOnline?: boolean
+  /** 爱库存状态多选（ONLINE / OFFLINE / NOT_UPLOADED） */
+  aikucunStates?: string[]
   /** 天猫出售状态（出售 / 仓库） */
   tmallStatus?: string
+  /** 天猫出售状态多选（出售 / 仓库） */
+  tmallStatuses?: string[]
   /** 京东商品状态（上架 / 部分上架 / 下架） */
   jdStatus?: string
+  /** 京东商品状态多选（上架 / 部分上架 / 下架） */
+  jdStatuses?: string[]
   /** 拼多多商品状态（上架 / 部分上架 / 下架） */
   pddStatus?: string
+  /** 拼多多商品状态多选（上架 / 部分上架 / 下架） */
+  pddStatuses?: string[]
   /** 商品标签（多值，同时包含全部所选标签） */
   tags?: string[]
   /**
@@ -602,26 +614,10 @@ export function fetchProductDetail(id: number) {
   })
 }
 
-/** 商品导出参数：ids 非空时优先导出勾选商品，否则按筛选条件导出 */
-export interface ProductExportParams {
+/** 商品导出参数：ids 非空时优先导出勾选商品，否则按筛选条件导出（筛选口径与商品列表一致） */
+export interface ProductExportParams
+  extends Omit<ProductListParams, 'pageNum' | 'pageSize' | 'sortField' | 'sortOrder'> {
   ids?: number[]
-  name?: string
-  osn?: string[]
-  msn?: string[]
-  category?: string[]
-  brandSn?: string[]
-  supplier?: string[]
-  supplierCode?: string[]
-  status?: number
-  salesTier?: string[]
-  exclusivePlatform?: string[]
-  reservedPlatform?: string[]
-  /** 季节（多值，如 2026冬） */
-  seasons?: string[]
-  /** 是否线下款（按唯品会款号前缀分仓判定） */
-  offlineStyle?: boolean
-  /** 是否清仓款 */
-  clearance?: boolean
   /** 导出维度 key（EXCEL / OFFERING 使用，为空导出全部维度） */
   fields?: string[]
 }
@@ -965,7 +961,7 @@ export function importImagesByKey(key: string) {
 /** 导入任务 */
 export interface ImportTask {
   id: number
-  taskType: 'EXCEL' | 'SIZE' | 'SUPPLIER' | 'IMAGES' | 'TMALL' | 'JD'
+  taskType: 'EXCEL' | 'SIZE' | 'SUPPLIER' | 'IMAGES' | 'TMALL' | 'JD' | 'PDD'
   status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
   storageKey: string
   fileName: string
@@ -1008,6 +1004,13 @@ export function submitTmallTask(key: string, fileName: string) {
 export function submitJdTask(key: string, fileName: string) {
   return request.post<number>({
     url: `/api/product/import/jd/task?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName)}`
+  })
+}
+
+/** 提交拼多多商品信息导入任务 */
+export function submitPddTask(key: string, fileName: string) {
+  return request.post<number>({
+    url: `/api/product/import/pdd/task?key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName)}`
   })
 }
 

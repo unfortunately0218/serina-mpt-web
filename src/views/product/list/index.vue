@@ -100,280 +100,259 @@
               style="width: 160px"
             />
           </ElFormItem>
-        <ElFormItem :label="$t('page.productList.brand')">
-          <ElSelect
-            v-model="searchForm.brandSn"
-            multiple
-            filterable
-            clearable
-            collapse-tags
-            collapse-tags-tooltip
-            :placeholder="$t('page.productList.allBrands')"
-            style="width: 190px"
-          >
-            <ElOption
-              v-for="item in brandOptions"
-              :key="item.brandSn"
-              :label="item.brandName"
-              :value="item.brandSn"
-            />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.supplier')">
-          <div class="supplier-filter-trigger" @click="openSupplierPicker">
-            <ElInput
-              :model-value="supplierFilterText"
-              readonly
-              :placeholder="$t('page.productList.allSuppliers')"
+          <ElFormItem :label="$t('page.productList.brand')">
+            <ElSelect
+              v-model="searchForm.brandSn"
+              multiple
+              filterable
+              clearable
+              collapse-tags
+              collapse-tags-tooltip
+              :placeholder="$t('page.productList.allBrands')"
               style="width: 190px"
             >
-              <template #suffix>
-                <ElIcon
-                  v-if="supplierFilterText"
-                  class="supplier-filter-clear"
-                  @click.stop="clearSupplierFilter"
-                >
-                  <CircleClose />
-                </ElIcon>
-              </template>
-            </ElInput>
-          </div>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.supplierCode')">
-          <BatchSearchInput
-            v-model="searchForm.supplierCode"
-            :title="$t('page.productList.supplierCode')"
-            :placeholder="$t('page.productList.batchPlaceholder')"
-            @search="onSearch"
-          />
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.tags')">
-          <ElSelect
-            v-model="searchForm.tags"
-            multiple
-            filterable
-            clearable
-            collapse-tags
-            collapse-tags-tooltip
-            :placeholder="$t('page.productList.allTags')"
-            style="width: 190px"
-          >
-            <ElOption v-for="item in tagOptions" :key="item" :label="item" :value="item" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.season')">
-          <ElSelect
-            v-model="searchForm.seasons"
-            multiple
-            filterable
-            clearable
-            collapse-tags
-            collapse-tags-tooltip
-            :placeholder="$t('page.productList.allSeasons')"
-            style="width: 150px"
-          >
-            <ElOption v-for="item in seasonOptions" :key="item" :label="item" :value="item" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.platformVip')">
-          <ElSelect
-            v-model="searchForm.status"
-            :placeholder="$t('page.common.all')"
-            clearable
-            style="width: 120px"
-          >
-            <ElOption :label="$t('page.productList.published')" :value="1" />
-            <ElOption :label="$t('page.productList.partiallyPublished')" :value="2" />
-            <ElOption :label="$t('page.productList.unpublished')" :value="0" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.platformTmall')">
-          <ElSelect
-            v-model="searchForm.tmallStatus"
-            :placeholder="$t('page.common.all')"
-            clearable
-            style="width: 110px"
-          >
-            <ElOption :label="$t('page.productList.tmallOnSale')" value="出售" />
-            <ElOption :label="$t('page.productList.tmallWarehouse')" value="仓库" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.platformJd')">
-          <ElSelect
-            v-model="searchForm.jdStatus"
-            :placeholder="$t('page.common.all')"
-            clearable
-            style="width: 110px"
-          >
-            <ElOption :label="$t('page.productList.jdOnShelf')" value="上架" />
-            <ElOption :label="$t('page.productList.partiallyPublished')" value="部分上架" />
-            <ElOption :label="$t('page.productList.jdOffShelf')" value="下架" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem v-if="pddEnabled" :label="$t('page.productList.platformPdd')">
-          <ElSelect
-            v-model="searchForm.pddStatus"
-            :placeholder="$t('page.common.all')"
-            clearable
-            style="width: 110px"
-          >
-            <ElOption :label="$t('page.productList.pddOnShelf')" value="上架" />
-            <ElOption :label="$t('page.productList.partiallyPublished')" value="部分上架" />
-            <ElOption :label="$t('page.productList.pddOffShelf')" value="下架" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.platformAikucun')">
-          <ElSelect
-            v-model="searchForm.aikucunState"
-            :placeholder="$t('page.common.all')"
-            clearable
-            style="width: 110px"
-          >
-            <ElOption :label="$t('page.productList.aikucunOnline')" value="ONLINE" />
-            <ElOption :label="$t('page.productList.aikucunOffline')" value="OFFLINE" />
-            <ElOption :label="$t('page.productList.aikucunNotUploaded')" value="NOT_UPLOADED" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.salesTierFilter')">
-          <ElSelect
-            v-model="searchForm.salesTier"
-            multiple
-            filterable
-            clearable
-            collapse-tags
-            collapse-tags-tooltip
-            :placeholder="$t('page.productList.allTiers')"
-            style="width: 170px"
-          >
-            <ElOptionGroup :label="$t('page.productList.tierGroupLevel')">
-              <ElOption :label="$t('page.productList.tier1')" value="1" />
-              <ElOption :label="$t('page.productList.tier2')" value="2" />
-              <ElOption :label="$t('page.productList.tier3')" value="3" />
-              <ElOption :label="$t('page.productList.tier4')" value="4" />
-              <ElOption :label="$t('page.productList.tier5')" value="5" />
-              <ElOption :label="$t('page.productList.tier6')" value="6" />
-              <ElOption :label="$t('page.productList.tierUncalculated')" value="0" />
-            </ElOptionGroup>
-            <ElOptionGroup :label="$t('page.productList.tierGroupTag')">
-              <ElOption :label="$t('page.productList.tierOffSeason')" value="过季下架款" />
-              <ElOption :label="$t('page.productList.tierOffSeasonHot')" value="非应季爆款" />
-              <ElOption :label="$t('page.productList.tierInSeason')" value="应季款" />
-            </ElOptionGroup>
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.exclusiveFilter')">
-          <ElSelect
-            v-model="searchForm.exclusivePlatform"
-            multiple
-            clearable
-            collapse-tags
-            collapse-tags-tooltip
-            :placeholder="$t('page.productList.allLockPlatforms')"
-            style="width: 150px"
-          >
-            <ElOption v-for="item in lockPlatforms" :key="item" :label="item" :value="item" />
-            <ElOption :label="$t('page.productList.lockNone')" value="NONE" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.reservedFilter')">
-          <ElSelect
-            v-model="searchForm.reservedPlatform"
-            multiple
-            clearable
-            collapse-tags
-            collapse-tags-tooltip
-            :placeholder="$t('page.productList.allLockPlatforms')"
-            style="width: 150px"
-          >
-            <ElOption v-for="item in lockPlatforms" :key="item" :label="item" :value="item" />
-            <ElOption :label="$t('page.productList.lockNone')" value="NONE" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.clearanceFilter')">
-          <ElSelect
-            v-model="searchForm.clearance"
-            :placeholder="$t('page.common.all')"
-            clearable
-            style="width: 120px"
-          >
-            <ElOption :label="$t('page.productList.clearanceOnly')" :value="true" />
-            <ElOption :label="$t('page.productList.clearanceExclude')" :value="false" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.replenishableFilter')">
-          <ElSelect
-            v-model="searchForm.replenishable"
-            :placeholder="$t('page.common.all')"
-            clearable
-            style="width: 110px"
-          >
-            <ElOption :label="$t('page.productList.replenishableYes')" :value="true" />
-            <ElOption :label="$t('page.productList.replenishableNo')" :value="false" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.leadTimeRange')">
-          <div class="range-input">
-            <ElInputNumber
-              v-model="searchForm.leadTimeMin"
-              :min="0"
-              :max="365"
-              :controls="false"
-              :placeholder="$t('page.productList.rangeMin')"
-              class="range-input__item"
+              <ElOption
+                v-for="item in brandOptions"
+                :key="item.brandSn"
+                :label="item.brandName"
+                :value="item.brandSn"
+              />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.supplier')">
+            <div class="supplier-filter-trigger" @click="openSupplierPicker">
+              <ElInput
+                :model-value="supplierFilterText"
+                readonly
+                :placeholder="$t('page.productList.allSuppliers')"
+                style="width: 190px"
+              >
+                <template #suffix>
+                  <ElIcon
+                    v-if="supplierFilterText"
+                    class="supplier-filter-clear"
+                    @click.stop="clearSupplierFilter"
+                  >
+                    <CircleClose />
+                  </ElIcon>
+                </template>
+              </ElInput>
+            </div>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.supplierCode')">
+            <BatchSearchInput
+              v-model="searchForm.supplierCode"
+              :title="$t('page.productList.supplierCode')"
+              :placeholder="$t('page.productList.batchPlaceholder')"
+              @search="onSearch"
             />
-            <span class="range-input__sep">-</span>
-            <ElInputNumber
-              v-model="searchForm.leadTimeMax"
-              :min="0"
-              :max="365"
-              :controls="false"
-              :placeholder="$t('page.productList.rangeMax')"
-              class="range-input__item"
-            />
-          </div>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.moqRange')">
-          <div class="range-input">
-            <ElInputNumber
-              v-model="searchForm.moqMin"
-              :min="0"
-              :max="99999"
-              :controls="false"
-              :placeholder="$t('page.productList.rangeMin')"
-              class="range-input__item"
-            />
-            <span class="range-input__sep">-</span>
-            <ElInputNumber
-              v-model="searchForm.moqMax"
-              :min="0"
-              :max="99999"
-              :controls="false"
-              :placeholder="$t('page.productList.rangeMax')"
-              class="range-input__item"
-            />
-          </div>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.productList.stockRange')">
-          <div class="range-input">
-            <ElInputNumber
-              v-model="searchForm.stockMin"
-              :min="0"
-              :max="9999999"
-              :controls="false"
-              :placeholder="$t('page.productList.rangeMin')"
-              class="range-input__item"
-            />
-            <span class="range-input__sep">-</span>
-            <ElInputNumber
-              v-model="searchForm.stockMax"
-              :min="0"
-              :max="9999999"
-              :controls="false"
-              :placeholder="$t('page.productList.rangeMax')"
-              class="range-input__item"
-            />
-          </div>
-        </ElFormItem>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.tags')">
+            <ElSelect
+              v-model="searchForm.tags"
+              multiple
+              filterable
+              clearable
+              collapse-tags
+              collapse-tags-tooltip
+              :placeholder="$t('page.productList.allTags')"
+              style="width: 190px"
+            >
+              <ElOption v-for="item in tagOptions" :key="item" :label="item" :value="item" />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.season')">
+            <ElSelect
+              v-model="searchForm.seasons"
+              multiple
+              filterable
+              clearable
+              collapse-tags
+              collapse-tags-tooltip
+              :placeholder="$t('page.productList.allSeasons')"
+              style="width: 150px"
+            >
+              <ElOption v-for="item in seasonOptions" :key="item" :label="item" :value="item" />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.platformStatusFilter')">
+            <div class="platform-status-filter">
+              <ElSelect
+                v-model="searchForm.platform"
+                :placeholder="$t('page.productList.selectPlatform')"
+                clearable
+                style="width: 110px"
+                @change="onPlatformChange"
+              >
+                <ElOption :label="$t('page.productList.platformVip')" value="vip" />
+                <ElOption :label="$t('page.productList.platformTmall')" value="tmall" />
+                <ElOption :label="$t('page.productList.platformJd')" value="jd" />
+                <ElOption
+                  v-if="pddEnabled"
+                  :label="$t('page.productList.platformPdd')"
+                  value="pdd"
+                />
+                <ElOption :label="$t('page.productList.platformAikucun')" value="aikucun" />
+              </ElSelect>
+              <ElSelect
+                v-model="searchForm.platformStatus"
+                multiple
+                collapse-tags
+                collapse-tags-tooltip
+                :placeholder="$t('page.productList.selectPlatformStatus')"
+                :disabled="!searchForm.platform"
+                clearable
+                style="width: 150px"
+              >
+                <ElOption
+                  v-for="opt in platformStatusOptions"
+                  :key="String(opt.value)"
+                  :label="opt.label"
+                  :value="opt.value"
+                />
+              </ElSelect>
+            </div>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.salesTierFilter')">
+            <ElSelect
+              v-model="searchForm.salesTier"
+              multiple
+              filterable
+              clearable
+              collapse-tags
+              collapse-tags-tooltip
+              :placeholder="$t('page.productList.allTiers')"
+              style="width: 170px"
+            >
+              <ElOptionGroup :label="$t('page.productList.tierGroupLevel')">
+                <ElOption :label="$t('page.productList.tier1')" value="1" />
+                <ElOption :label="$t('page.productList.tier2')" value="2" />
+                <ElOption :label="$t('page.productList.tier3')" value="3" />
+                <ElOption :label="$t('page.productList.tier4')" value="4" />
+                <ElOption :label="$t('page.productList.tier5')" value="5" />
+                <ElOption :label="$t('page.productList.tier6')" value="6" />
+                <ElOption :label="$t('page.productList.tierUncalculated')" value="0" />
+              </ElOptionGroup>
+              <ElOptionGroup :label="$t('page.productList.tierGroupTag')">
+                <ElOption :label="$t('page.productList.tierOffSeason')" value="过季下架款" />
+                <ElOption :label="$t('page.productList.tierOffSeasonHot')" value="非应季爆款" />
+                <ElOption :label="$t('page.productList.tierInSeason')" value="应季款" />
+              </ElOptionGroup>
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.exclusiveFilter')">
+            <ElSelect
+              v-model="searchForm.exclusivePlatform"
+              multiple
+              clearable
+              collapse-tags
+              collapse-tags-tooltip
+              :placeholder="$t('page.productList.allLockPlatforms')"
+              style="width: 150px"
+            >
+              <ElOption v-for="item in lockPlatforms" :key="item" :label="item" :value="item" />
+              <ElOption :label="$t('page.productList.lockNone')" value="NONE" />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.reservedFilter')">
+            <ElSelect
+              v-model="searchForm.reservedPlatform"
+              multiple
+              clearable
+              collapse-tags
+              collapse-tags-tooltip
+              :placeholder="$t('page.productList.allLockPlatforms')"
+              style="width: 150px"
+            >
+              <ElOption v-for="item in lockPlatforms" :key="item" :label="item" :value="item" />
+              <ElOption :label="$t('page.productList.lockNone')" value="NONE" />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.clearanceFilter')">
+            <ElSelect
+              v-model="searchForm.clearance"
+              :placeholder="$t('page.common.all')"
+              clearable
+              style="width: 120px"
+            >
+              <ElOption :label="$t('page.productList.clearanceOnly')" :value="true" />
+              <ElOption :label="$t('page.productList.clearanceExclude')" :value="false" />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.replenishableFilter')">
+            <ElSelect
+              v-model="searchForm.replenishable"
+              :placeholder="$t('page.common.all')"
+              clearable
+              style="width: 110px"
+            >
+              <ElOption :label="$t('page.productList.replenishableYes')" :value="true" />
+              <ElOption :label="$t('page.productList.replenishableNo')" :value="false" />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.leadTimeRange')">
+            <div class="range-input">
+              <ElInputNumber
+                v-model="searchForm.leadTimeMin"
+                :min="0"
+                :max="365"
+                :controls="false"
+                :placeholder="$t('page.productList.rangeMin')"
+                class="range-input__item"
+              />
+              <span class="range-input__sep">-</span>
+              <ElInputNumber
+                v-model="searchForm.leadTimeMax"
+                :min="0"
+                :max="365"
+                :controls="false"
+                :placeholder="$t('page.productList.rangeMax')"
+                class="range-input__item"
+              />
+            </div>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.moqRange')">
+            <div class="range-input">
+              <ElInputNumber
+                v-model="searchForm.moqMin"
+                :min="0"
+                :max="99999"
+                :controls="false"
+                :placeholder="$t('page.productList.rangeMin')"
+                class="range-input__item"
+              />
+              <span class="range-input__sep">-</span>
+              <ElInputNumber
+                v-model="searchForm.moqMax"
+                :min="0"
+                :max="99999"
+                :controls="false"
+                :placeholder="$t('page.productList.rangeMax')"
+                class="range-input__item"
+              />
+            </div>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.productList.stockRange')">
+            <div class="range-input">
+              <ElInputNumber
+                v-model="searchForm.stockMin"
+                :min="0"
+                :max="9999999"
+                :controls="false"
+                :placeholder="$t('page.productList.rangeMin')"
+                class="range-input__item"
+              />
+              <span class="range-input__sep">-</span>
+              <ElInputNumber
+                v-model="searchForm.stockMax"
+                :min="0"
+                :max="9999999"
+                :controls="false"
+                :placeholder="$t('page.productList.rangeMax')"
+                class="range-input__item"
+              />
+            </div>
+          </ElFormItem>
         </div>
       </ElForm>
     </ElCard>
@@ -388,7 +367,8 @@
         <template #left>
           <div class="toolbar">
             <ElSpace>
-              <ElTag size="small"
+              <ElTag
+                size="small"
                 v-if="selectedProducts.length"
                 class="selection-count"
                 type="primary"
@@ -404,7 +384,8 @@
                   can('product:list:import') ||
                   can('product:list:price-import') ||
                   can('product:list:supplier-edit') ||
-                  can('product:list:jd-import')
+                  can('product:list:jd-import') ||
+                  can('product:list:pdd-import')
                 "
                 placement="bottom-start"
                 trigger="click"
@@ -433,6 +414,9 @@
                     </ElDropdownItem>
                     <ElDropdownItem v-if="can('product:list:jd-import')" command="jd">
                       {{ $t('page.productList.importJd') }}
+                    </ElDropdownItem>
+                    <ElDropdownItem v-if="can('product:list:pdd-import')" command="pdd">
+                      {{ $t('page.productList.importPdd') }}
                     </ElDropdownItem>
                     <ElDropdownItem v-if="can('product:list:price-import')" command="price">
                       {{ $t('page.productList.importPrice') }}
@@ -547,6 +531,7 @@
                 can('product:list:import') ||
                 can('product:list:supplier-edit') ||
                 can('product:list:jd-import') ||
+                can('product:list:pdd-import') ||
                 can('product:list:export') ||
                 can('product:list:offering-export')
               "
@@ -590,11 +575,7 @@
           >
             <template #default="{ row }">
               <div class="product-code">
-                <ElTag size="small"
-                  v-if="row.product.brandName"
-                  effect="plain"
-                  class="brand-tag"
-                >
+                <ElTag size="small" v-if="row.product.brandName" effect="plain" class="brand-tag">
                   {{ row.product.brandName }}
                 </ElTag>
                 <div class="product-title-row">
@@ -645,7 +626,9 @@
             <template #default="{ row }">
               <div class="color-cell">
                 <span class="color-cell__msn">{{ row.msn || '-' }}</span>
-                <ElTag size="small" v-if="row.color" effect="plain">{{ row.color }}</ElTag>
+                <ElTag v-if="row.color" size="small" effect="plain" class="color-cell__tag">{{
+                  row.color
+                }}</ElTag>
               </div>
             </template>
           </ElTableColumn>
@@ -666,7 +649,8 @@
                   <img class="platform-logo" :src="vipLogo" alt="" />
                   {{ $t('page.productList.platformVip') }}:{{ skuStatusTag(row).label }}
                 </ElTag>
-                <ElTag size="small"
+                <ElTag
+                  size="small"
                   v-if="tmallStatusTag(row)"
                   :type="tmallStatusTag(row)!.type"
                   effect="light"
@@ -721,7 +705,8 @@
                   :disabled="!item.tip"
                   placement="top"
                 >
-                  <ElTag size="small"
+                  <ElTag
+                    size="small"
                     :type="item.type"
                     :effect="item.effect"
                     :class="item.bw ? 'tag-bw' : item.black ? 'tag-black' : ''"
@@ -999,7 +984,9 @@
                       'is-editing': isQuickEditing(row, 'replenishable'),
                       'is-readonly': !can('product:list:replenish-edit')
                     }"
-                    :title="can('product:list:replenish-edit') ? $t('page.productList.quickEditHint') : ''"
+                    :title="
+                      can('product:list:replenish-edit') ? $t('page.productList.quickEditHint') : ''
+                    "
                     @click="beginQuickEdit(row, 'replenishable', $event)"
                   >
                     <span
@@ -1011,7 +998,8 @@
                     >
                       <ElSwitch v-model="quickDraft" size="small" @change="onQuickSwitchChange" />
                     </span>
-                    <ElTag size="small"
+                    <ElTag
+                      size="small"
                       v-else
                       :type="replenishableOf(row) ? 'success' : 'danger'"
                       effect="light"
@@ -1035,7 +1023,9 @@
                       'is-editing': isQuickEditing(row, 'leadTimeDays'),
                       'is-readonly': !can('product:list:replenish-edit')
                     }"
-                    :title="can('product:list:replenish-edit') ? $t('page.productList.quickEditHint') : ''"
+                    :title="
+                      can('product:list:replenish-edit') ? $t('page.productList.quickEditHint') : ''
+                    "
                     @click="beginQuickEdit(row, 'leadTimeDays', $event)"
                   >
                     <span
@@ -1067,7 +1057,9 @@
                       'is-editing': isQuickEditing(row, 'replenishMoq'),
                       'is-readonly': !can('product:list:replenish-edit')
                     }"
-                    :title="can('product:list:replenish-edit') ? $t('page.productList.quickEditHint') : ''"
+                    :title="
+                      can('product:list:replenish-edit') ? $t('page.productList.quickEditHint') : ''
+                    "
                     @click="beginQuickEdit(row, 'replenishMoq', $event)"
                   >
                     <span
@@ -1657,7 +1649,7 @@
     return mid ? `https://detail.vip.com/detail-1234-${mid}.html` : undefined
   }
 
-  /** 商品外链下拉：唯品会详情 + 天猫详情 + 京东详情 */
+  /** 商品外链下拉：唯品会详情 + 天猫详情 + 京东详情 + 拼多多详情 */
   const productLinks = (row: ProductListVO): { label: string; url: string }[] => {
     const links: { label: string; url: string }[] = []
     const vip = vipDetailUrl(row)
@@ -1668,6 +1660,11 @@
       links.push({
         label: t('page.productList.openInJd'),
         url: `https://item.jd.com/${row.jdFirstSkuId}.html`
+      })
+    if (row.pddGoodsId)
+      links.push({
+        label: t('page.productList.openInPdd'),
+        url: `https://mobile.yangkeduo.com/goods.html?goods_id=${row.pddGoodsId}`
       })
     return links
   }
@@ -1709,8 +1706,7 @@
     row: ProductListVO
   ): { label: string; type: 'success' | 'info' | 'warning' } | null => {
     if (!row.jdStatus) return null
-    if (row.jdStatus === '上架')
-      return { label: t('page.productList.jdOnShelf'), type: 'success' }
+    if (row.jdStatus === '上架') return { label: t('page.productList.jdOnShelf'), type: 'success' }
     if (row.jdStatus === '部分上架')
       return { label: t('page.productList.partiallyPublished'), type: 'warning' }
     return { label: t('page.productList.jdOffShelf'), type: 'info' }
@@ -1734,8 +1730,7 @@
   ): { label: string; type: 'success' | 'info' | 'warning' } => {
     if (!row.aikucunUploaded)
       return { label: t('page.productList.aikucunNotUploaded'), type: 'info' }
-    if (row.aikucunOnline)
-      return { label: t('page.productList.aikucunOnline'), type: 'success' }
+    if (row.aikucunOnline) return { label: t('page.productList.aikucunOnline'), type: 'success' }
     return { label: t('page.productList.aikucunOffline'), type: 'warning' }
   }
 
@@ -1917,6 +1912,8 @@
     return values.length < total ? `${base}（${values.length}/${total}）` : base
   }
 
+  type PlatformFilter = 'vip' | 'tmall' | 'jd' | 'pdd' | 'aikucun'
+
   interface ProductSearchForm {
     name?: string
     osn: string[]
@@ -1928,16 +1925,10 @@
     tags: string[]
     /** 季节（多选，按款号推导，如 2026冬） */
     seasons: string[]
-    /** 唯品会 SKU 聚合状态：0-全部下架，1-全部上架，2-部分上架 */
-    status?: number | null
-    /** 爱库存状态：ONLINE 在线 / OFFLINE 离线 / NOT_UPLOADED 未上传 */
-    aikucunState?: string | '' | null
-    /** 天猫出售状态（出售 / 仓库） */
-    tmallStatus?: string | '' | null
-    /** 京东商品状态（上架 / 部分上架 / 下架） */
-    jdStatus?: string | '' | null
-    /** 拼多多商品状态（上架 / 部分上架 / 下架） */
-    pddStatus?: string | '' | null
+    /** 平台状态筛选：先选择平台 */
+    platform?: PlatformFilter | null
+    /** 平台状态筛选：再选择该平台对应状态（支持多选） */
+    platformStatus: (string | number)[]
     salesTier: string[]
     exclusivePlatform: string[]
     reservedPlatform: string[]
@@ -1960,11 +1951,8 @@
     supplierCode: [],
     tags: [],
     seasons: [],
-    status: null,
-    aikucunState: null,
-    tmallStatus: null,
-    jdStatus: null,
-    pddStatus: null,
+    platform: null,
+    platformStatus: [],
     salesTier: [],
     exclusivePlatform: [],
     reservedPlatform: [],
@@ -1978,6 +1966,48 @@
   })
 
   const searchForm = ref<ProductSearchForm>(createEmptySearch())
+
+  /** 平台对应状态选项 */
+  const platformStatusOptions = computed<{ label: string; value: string | number }[]>(() => {
+    switch (searchForm.value.platform) {
+      case 'vip':
+        return [
+          { label: t('page.productList.published'), value: 1 },
+          { label: t('page.productList.partiallyPublished'), value: 2 },
+          { label: t('page.productList.unpublished'), value: 0 }
+        ]
+      case 'tmall':
+        return [
+          { label: t('page.productList.tmallOnSale'), value: '出售' },
+          { label: t('page.productList.tmallWarehouse'), value: '仓库' }
+        ]
+      case 'jd':
+        return [
+          { label: t('page.productList.jdOnShelf'), value: '上架' },
+          { label: t('page.productList.partiallyPublished'), value: '部分上架' },
+          { label: t('page.productList.jdOffShelf'), value: '下架' }
+        ]
+      case 'pdd':
+        return [
+          { label: t('page.productList.pddOnShelf'), value: '上架' },
+          { label: t('page.productList.partiallyPublished'), value: '部分上架' },
+          { label: t('page.productList.pddOffShelf'), value: '下架' }
+        ]
+      case 'aikucun':
+        return [
+          { label: t('page.productList.aikucunOnline'), value: 'ONLINE' },
+          { label: t('page.productList.aikucunOffline'), value: 'OFFLINE' },
+          { label: t('page.productList.aikucunNotUploaded'), value: 'NOT_UPLOADED' }
+        ]
+      default:
+        return []
+    }
+  })
+
+  /** 切换平台时重置已选状态 */
+  const onPlatformChange = () => {
+    searchForm.value.platformStatus = []
+  }
   /** 更多筛选项默认收起，仅保留款号/货号/三级分类常驻 */
   const filtersExpanded = ref(false)
   const toggleFilters = () => {
@@ -1999,7 +2029,10 @@
       const raw = localStorage.getItem(SORT_STORAGE_KEY)
       if (!raw) return null
       const parsed = JSON.parse(raw)
-      if (typeof parsed?.field === 'string' && (parsed.order === 'asc' || parsed.order === 'desc')) {
+      if (
+        typeof parsed?.field === 'string' &&
+        (parsed.order === 'asc' || parsed.order === 'desc')
+      ) {
         return { field: parsed.field, order: parsed.order }
       }
     } catch {
@@ -2066,7 +2099,7 @@
   }
 
   const importVisible = ref(false)
-  const importMode = ref<'excel' | 'size' | 'supplier' | 'zip' | 'tmall' | 'jd'>('excel')
+  const importMode = ref<'excel' | 'size' | 'supplier' | 'zip' | 'tmall' | 'jd' | 'pdd'>('excel')
   const priceImportVisible = ref(false)
 
   const onPriceImported = () => {
@@ -2084,7 +2117,7 @@
   const publishIds = ref<number[]>([])
   /** 总开关未拉取前先隐藏入口；状态接口异常时 fail-open 展示 */
   const aikucunEnabled = ref(false)
-  /** 拼多多配置完整后才展示状态列与筛选；未配置完整或接口异常时隐藏 */
+  /** 拼多多已授权或已有导入数据后展示状态列与筛选；接口异常时隐藏 */
   const pddEnabled = ref(false)
 
   // 导出 / 批量删除
@@ -2733,11 +2766,14 @@
   const loadPddStatus = async () => {
     try {
       const s = await fetchPddProductStatus()
-      pddEnabled.value = !!s?.ready
+      pddEnabled.value = !!(s?.ready || s?.hasData)
     } catch {
       pddEnabled.value = false
     }
-    if (!pddEnabled.value) searchForm.value.pddStatus = null
+    if (!pddEnabled.value && searchForm.value.platform === 'pdd') {
+      searchForm.value.platform = null
+      searchForm.value.platformStatus = []
+    }
   }
 
   const onSelectionChange = (rows: ProductListVO[]) => {
@@ -2803,31 +2839,18 @@
       out.clearance = s.clearance
     }
     if (s.seasons?.length) out.seasons = s.seasons
-    if (s.status !== undefined && s.status !== null) {
-      out.status = s.status
-    }
-    if (s.tmallStatus !== undefined && s.tmallStatus !== null && s.tmallStatus !== '') {
-      out.tmallStatus = s.tmallStatus
-    }
-    if (s.jdStatus !== undefined && s.jdStatus !== null && s.jdStatus !== '') {
-      out.jdStatus = s.jdStatus
-    }
-    if (
-      pddEnabled.value &&
-      s.pddStatus !== undefined &&
-      s.pddStatus !== null &&
-      s.pddStatus !== ''
-    ) {
-      out.pddStatus = s.pddStatus
-    }
-    // 爱库存三态：ONLINE 在线 / OFFLINE 已上传但离线 / NOT_UPLOADED 未上传
-    if (s.aikucunState === 'ONLINE') {
-      out.aikucunOnline = true
-    } else if (s.aikucunState === 'OFFLINE') {
-      out.aikucunUploaded = true
-      out.aikucunOnline = false
-    } else if (s.aikucunState === 'NOT_UPLOADED') {
-      out.aikucunUploaded = false
+    if (s.platform && s.platformStatus?.length) {
+      if (s.platform === 'vip') {
+        out.statuses = s.platformStatus.map(Number)
+      } else if (s.platform === 'tmall') {
+        out.tmallStatuses = s.platformStatus.map(String)
+      } else if (s.platform === 'jd') {
+        out.jdStatuses = s.platformStatus.map(String)
+      } else if (s.platform === 'pdd' && pddEnabled.value) {
+        out.pddStatuses = s.platformStatus.map(String)
+      } else if (s.platform === 'aikucun') {
+        out.aikucunStates = s.platformStatus.map(String)
+      }
     }
     if (s.replenishable !== undefined && s.replenishable !== null && s.replenishable !== '') {
       out.replenishable = s.replenishable
@@ -2923,9 +2946,10 @@
     prop: string
     order: 'ascending' | 'descending' | null
   }) => {
-    const next = !prop || !order
-      ? null
-      : { field: prop, order: (order === 'ascending' ? 'asc' : 'desc') as 'asc' | 'desc' }
+    const next =
+      !prop || !order
+        ? null
+        : { field: prop, order: (order === 'ascending' ? 'asc' : 'desc') as 'asc' | 'desc' }
     // default-sort 回填时会再抛一次相同状态，避免重复请求
     if (
       (next?.field ?? null) === (sortState.value?.field ?? null) &&
@@ -3029,7 +3053,7 @@
     }
   }
 
-  const openImport = (mode: 'excel' | 'size' | 'supplier' | 'zip' | 'tmall' | 'jd') => {
+  const openImport = (mode: 'excel' | 'size' | 'supplier' | 'zip' | 'tmall' | 'jd' | 'pdd') => {
     importMode.value = mode
     importVisible.value = true
   }
@@ -3045,7 +3069,8 @@
       command === 'supplier' ||
       command === 'zip' ||
       command === 'tmall' ||
-      command === 'jd'
+      command === 'jd' ||
+      command === 'pdd'
     ) {
       openImport(command)
     }

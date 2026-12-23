@@ -46,7 +46,11 @@
                 }}</ElTag>
                 <ElTag
                   size="small"
-                  v-if="task.taskType !== 'SUPPLIER' && task.taskType !== 'JD'"
+                  v-if="
+                    task.taskType !== 'SUPPLIER' &&
+                    task.taskType !== 'JD' &&
+                    task.taskType !== 'PDD'
+                  "
                 >{{
                   $t('page.productTaskCenter.createdSkus', {
                     count: parsedResult(task).createdSkus
@@ -54,7 +58,11 @@
                 }}</ElTag>
                 <ElTag
                   size="small"
-                  v-if="task.taskType !== 'SUPPLIER' && task.taskType !== 'JD'"
+                  v-if="
+                    task.taskType !== 'SUPPLIER' &&
+                    task.taskType !== 'JD' &&
+                    task.taskType !== 'PDD'
+                  "
                 >{{
                   $t('page.productTaskCenter.updatedSkus', {
                     count: parsedResult(task).updatedSkus
@@ -210,7 +218,8 @@
     return (
       perms?.includes('product:list:import') === true ||
       perms?.includes('product:list:supplier-edit') === true ||
-      perms?.includes('product:list:jd-import') === true
+      perms?.includes('product:list:jd-import') === true ||
+      perms?.includes('product:list:pdd-import') === true
     )
   })
   const canExport = computed(() => {
@@ -242,6 +251,7 @@
     if (type === 'SUPPLIER') return t('page.productTaskCenter.supplierType')
     if (type === 'TMALL') return t('page.productTaskCenter.tmallType')
     if (type === 'JD') return t('page.productTaskCenter.jdType')
+    if (type === 'PDD') return t('page.productTaskCenter.pddType')
     return t('page.productTaskCenter.imageZipType')
   }
 

@@ -200,6 +200,10 @@ export interface JstOrderRow {
   payableAmount?: string | null
   paidAmount?: string | null
   deductionAmount?: string | null
+  province: string
+  city: string
+  district: string
+  street: string
   subOrderNo: string
   nationalCode: string
   onlineSubOrderNo: string
@@ -235,7 +239,7 @@ export interface JstOrderFilterOptions {
   shopNames: string[]
 }
 
-/** 聚水潭订单分页筛选（26 个维度） */
+/** 聚水潭订单分页筛选（33 个维度） */
 export function fetchJstOrderPage(data: JstOrderQuery) {
   return request.post<JstOrderPage>({
     url: '/api/order/jst/page',

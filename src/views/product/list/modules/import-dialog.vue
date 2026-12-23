@@ -80,6 +80,7 @@
     submitImagesTask,
     submitTmallTask,
     submitJdTask,
+    submitPddTask,
     type ProductListParams
   } from '@/api/product'
 
@@ -87,7 +88,7 @@
 
   const props = defineProps<{
     visible: boolean
-    mode: 'excel' | 'size' | 'supplier' | 'zip' | 'tmall' | 'jd'
+    mode: 'excel' | 'size' | 'supplier' | 'zip' | 'tmall' | 'jd' | 'pdd'
     /** 当前筛选条件，用于「连带当前筛选商品」导出模板 */
     filters?: ProductListParams
     /** 当前筛选命中数量 */
@@ -115,7 +116,9 @@
             ? t('page.productImport.tmallTitle')
             : props.mode === 'jd'
               ? t('page.productImport.jdTitle')
-              : t('page.productImport.zipTitle')
+              : props.mode === 'pdd'
+                ? t('page.productImport.pddTitle')
+                : t('page.productImport.zipTitle')
   )
   const bizType = computed(() => (props.mode === 'zip' ? 'archive/zip' : 'archive/excel'))
   const accept = computed(() => (props.mode === 'zip' ? '.zip' : '.xlsx,.xls'))
@@ -128,7 +131,9 @@
           ? t('page.productImport.tmallDropHint')
           : props.mode === 'jd'
             ? t('page.productImport.jdDropHint')
-            : t('page.productImport.excelDropHint')
+            : props.mode === 'pdd'
+              ? t('page.productImport.pddDropHint')
+              : t('page.productImport.excelDropHint')
   )
 
   const submitting = ref(false)
@@ -211,6 +216,8 @@
         await submitTmallTask(res.key, res.fileName)
       } else if (props.mode === 'jd') {
         await submitJdTask(res.key, res.fileName)
+      } else if (props.mode === 'pdd') {
+        await submitPddTask(res.key, res.fileName)
       } else {
         await submitImagesTask(res.key, res.fileName)
       }

@@ -57,6 +57,16 @@ export const productRoutes: AppRouteRecord = {
       }
     },
     {
+      path: 'pdd-product',
+      name: 'ProductPddProduct',
+      component: '/product/pdd-product',
+      meta: {
+        title: 'menus.product.pddProduct',
+        icon: 'ri:shopping-cart-2-line',
+        keepAlive: true
+      }
+    },
+    {
       path: 'clearance',
       name: 'ProductClearance',
       component: '/product/clearance',
@@ -105,6 +115,16 @@ export const productRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.product.pricePlan',
         icon: 'ri:vip-line',
+        keepAlive: true
+      }
+    },
+    {
+      path: 'style-duplicate',
+      name: 'ProductStyleDuplicate',
+      component: '/product/style-duplicate',
+      meta: {
+        title: 'menus.product.styleDuplicate',
+        icon: 'ri:git-merge-line',
         keepAlive: true
       }
     },
